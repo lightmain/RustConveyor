@@ -2,9 +2,11 @@
 
 当前里程碑：**alpha-1.0 已完成**（2026-11-18），Git 标签为 `alpha-1.0`。
 本版本完成单线程、无环的传送带技术验证及尾延迟调查。
-连续跨段交接、环路与多线程仍是 [后续设计方案](docs/reports/2026-11-17-continuous-handoff-design.md)。
+下一版本的单线程连续跨段交接与普通段环路见
+[alpha-1.1 版本规划](docs/plans/plan-alpha-1.1.md)（实施中，含追加的 egui/eframe 观察器）。
+多线程仍是 [后续设计建议](docs/reports/2026-11-17-continuous-handoff-design.md#8-多线程结构)，不在 alpha-1.1 范围。
 
-无图形、单线程、标准库 Rust 传送带实验。算法与帧规则见 [plan-v1.md](docs/plans/plan-v1.md)，
+无图形、单线程、标准库 Rust 传送带实验。当前算法与帧规则见 [alpha-1.0 计划](docs/plans/plan-alpha-1.0.md)，
 完整交付与实验结论见 [开发验收报告](docs/reports/2026-11-17-development-report.md)，
 复现命令见 [commands.md](docs/reports/commands.md)。
 CSV 输出轮的口径修正及 CPU 竞争下的尖峰重测见

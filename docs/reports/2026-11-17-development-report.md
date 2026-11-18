@@ -1,13 +1,13 @@
 # RustConveyor 开发与验收报告
 
-日期：2026-11-17。依据：[实验计划](../plans/plan-v1.md)。
+日期：2026-11-17。依据：[alpha-1.0 实验计划](../plans/plan-alpha-1.0.md)。
 
 ## 交付与结论
 
 已完成计划中的七项任务：小块 AVL 队列、单段运动、端口与整帧调度、
 拓扑编辑、终端与 CSV 监控、基础规模实验、单格汇入扩展。
 实现使用安全 Rust 与标准库，无外部依赖，提供可运行的 release CLI。
-算法与帧规则继续维护在 [plan-v1.md](../plans/plan-v1.md)，运行入口见 [README](../../README.md)。
+算法与帧规则继续维护在 [alpha-1.0 计划](../plans/plan-alpha-1.0.md)，运行入口见 [README](../../README.md)。
 
 最终源码的 `cargo fmt --check`、`cargo clippy --all-targets -- -D warnings`、
 `cargo test`、`cargo test --release` 全部通过；debug 和 release 各通过 36 项测试，
