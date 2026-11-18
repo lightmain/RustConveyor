@@ -437,7 +437,7 @@ impl<'a> Planner<'a> {
             } => Permit::Consumer(quota),
             Output::Downstream { segment, .. } => {
                 let down = self.slots[&segment];
-                if self.sim.object(segment)?.entry == EntryPolicy::Merge {
+                if self.sim.object(segment)?.entry.is_merge() {
                     Permit::Gate(self.gates[i].clone())
                 } else {
                     let frontier = match self.frontiers[down].clone() {
@@ -525,28 +525,30 @@ impl<'a> Planner<'a> {
         }
     }
     fn arbitrate(&mut self, node: usize) -> Result<(), Error> {
-        // Both candidates are evaluated before any quota or space is consumed.
-        let a = self.candidate(node, 0)?;
-        let b = self.candidate(node, 1)?;
-        let priority = self.sim.object(self.ids[node])?.priority;
-        let selected = match (&a, &b) {
-            (Some(a), Some(b)) => {
-                let order = a.0.cmp(b.0);
-                if order.is_lt() {
-                    Some(0)
-                } else if order.is_gt() {
-                    Some(1)
-                } else {
-                    Some(priority)
-                }
-            }
-            (Some(_), None) => Some(0),
-            (None, Some(_)) => Some(1),
-            _ => None,
-        };
+        // All candidates are evaluated before any quota or space is consumed.
+        let o = self.sim.object(self.ids[node])?;
+        let count = o.input_count();
+        let priority = o.priority;
+        let mut candidates: [Option<(Distance, bool, Option<Curve>)>; 3] =
+            std::array::from_fn(|_| None);
+        for (slot, candidate) in candidates.iter_mut().enumerate().take(count) {
+            *candidate = self.candidate(node, slot)?;
+        }
+        let selected = (0..count)
+            .filter(|&slot| candidates[slot].is_some())
+            .min_by(|&a, &b| {
+                candidates[a]
+                    .as_ref()
+                    .unwrap()
+                    .0
+                    .cmp(candidates[b].as_ref().unwrap().0)
+                    .then_with(|| {
+                        ((a + count - priority) % count).cmp(&((b + count - priority) % count))
+                    })
+            });
         let Some(slot) = selected else { return Ok(()) };
         self.work.reservations += 1;
-        let candidate = if slot == 0 { a.unwrap() } else { b.unwrap() };
+        let candidate = candidates[slot].take().unwrap();
         self.winners[node] = Some(slot);
         match self.sim.object(self.ids[node])?.inputs[slot] {
             Input::Producer { .. } => self.producers[node] = Some(slot),
@@ -618,7 +620,7 @@ impl<'a> Planner<'a> {
                     seed: self.seed,
                 });
         }
-        if o.entry == EntryPolicy::Merge {
+        if o.entry.is_merge() {
             self.arbitrate(i)?;
             if self.fault == Some(Fault::AfterReservation) && self.winners[i].is_some() {
                 return Err(Error::Injected);
@@ -663,10 +665,10 @@ pub(crate) fn plan(
     fault: Option<Fault>,
     work: &mut PlanningWork,
 ) -> Result<FramePlan, Error> {
-    if sim
-        .logical_ids()
-        .any(|id| sim.object(id).is_ok_and(|o| o.output_count() > 1))
-    {
+    if sim.logical_ids().any(|id| {
+        sim.object(id)
+            .is_ok_and(|o| o.output_count() > 1 || o.input_count() > 2)
+    }) {
         return crate::branch_plan::plan(sim, fault, work);
     }
     let ids: Vec<_> = sim.logical_ids().collect();

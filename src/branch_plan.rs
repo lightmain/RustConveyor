@@ -263,7 +263,7 @@ impl Planner<'_> {
             let list = self.candidates(i)?;
             for candidate in &list {
                 if let Output::Downstream { segment, .. } = candidate.target
-                    && self.sim.object(segment)?.entry == EntryPolicy::Merge
+                    && self.sim.object(segment)?.entry.is_merge()
                 {
                     targets.insert(self.slots[&segment]);
                 }
@@ -273,7 +273,7 @@ impl Planner<'_> {
             let o = self.sim.object(self.ids[i])?;
             for output in 0..o.output_count() {
                 if let Output::Downstream { segment, .. } = o.output_at(output)?
-                    && self.sim.object(segment)?.entry == EntryPolicy::Merge
+                    && self.sim.object(segment)?.entry.is_merge()
                 {
                     targets.insert(self.slots[&segment]);
                 }
@@ -365,7 +365,7 @@ impl Planner<'_> {
                 continue;
             };
             let target = self.slots[&segment];
-            if self.sim.object(segment)?.entry != EntryPolicy::Merge {
+            if !self.sim.object(segment)?.entry.is_merge() {
                 selected[local] = Some(choice);
                 self.work.tentative_accepts += 1;
                 self.request(
@@ -456,7 +456,7 @@ impl Planner<'_> {
                 self.duration,
                 self.minimum,
                 permit,
-                if o.exit == ExitPolicy::Split { 1 } else { 2 },
+                if o.exit.is_split() { 1 } else { 2 },
                 &mut self.work,
             )?;
             for event in &mut motion.departures {
@@ -525,7 +525,7 @@ pub(crate) fn plan(
     for &id in &ids {
         graph_visits += 1;
         let o = sim.object(id)?;
-        if o.entry != EntryPolicy::Merge {
+        if !o.entry.is_merge() {
             continue;
         }
         let sources: Vec<_> = o.inputs.iter().filter_map(|input| input.source()).collect();
@@ -649,9 +649,7 @@ pub(crate) fn plan(
                 // A merge with only direct producers has no source cohort.
                 for &i in &groups[group] {
                     let o = sim.object(p.ids[i])?;
-                    if o.entry == EntryPolicy::Merge
-                        && o.inputs.iter().all(|input| input.source().is_none())
-                    {
+                    if o.entry.is_merge() && o.inputs.iter().all(|input| input.source().is_none()) {
                         let frontier = p.frontier(i)?;
                         if !frontier.end().cmp(p.minimum).is_lt() {
                             for offset in 0..o.input_count() {

@@ -108,14 +108,10 @@ impl Object {
         self.queue.remaining_distance(self.length as f64).value()
     }
     pub fn input_count(&self) -> usize {
-        if self.entry == EntryPolicy::Merge {
-            2
-        } else {
-            1
-        }
+        self.entry.port_count()
     }
     pub fn output_count(&self) -> usize {
-        if self.exit == ExitPolicy::Split { 2 } else { 1 }
+        self.exit.port_count()
     }
     pub fn output_at(&self, slot: usize) -> Result<Output, Error> {
         if slot >= self.output_count() {
@@ -534,16 +530,8 @@ impl Simulator {
         }
         let mut object =
             Object::ordinary(cells.len() as u32, ItemQueue::new(self.config.minimum), key);
-        object.entry = if cells[0].is_merge() {
-            EntryPolicy::Merge
-        } else {
-            EntryPolicy::Single
-        };
-        object.exit = if cells.last().unwrap().is_split() {
-            ExitPolicy::Split
-        } else {
-            ExitPolicy::Single
-        };
+        object.entry = cells[0].entry_policy();
+        object.exit = cells.last().unwrap().exit_policy();
         object.path = Some(path);
         self.grid.index.absorb(staged);
         for (rank, &cell) in cells.iter().enumerate() {
@@ -642,7 +630,7 @@ impl Simulator {
         entry: EntryPolicy,
         exit: ExitPolicy,
     ) -> Result<(), Error> {
-        if (entry == EntryPolicy::Merge || exit == ExitPolicy::Split)
+        if (entry.is_merge() || exit.is_split())
             && (self.config.minimum > 1.0 || self.config.speed * self.config.dt >= 1.0)
         {
             return Err(Error::InvalidConfig);
@@ -651,16 +639,19 @@ impl Simulator {
         if let (Some(first), Some(last)) = (
             self.boundary_cell(id, true)?,
             self.boundary_cell(id, false)?,
-        ) && (first.is_merge() != (entry == EntryPolicy::Merge)
-            || last.is_split() != (exit == ExitPolicy::Split))
+        ) && (first.entry_policy() != entry || last.exit_policy() != exit)
         {
             return Err(Error::InvalidCell);
         }
-        if entry == EntryPolicy::Merge && exit == ExitPolicy::Split && o.length < 2 {
+        if entry.is_merge() && exit.is_split() && o.length < 2 {
             return Err(Error::UnsupportedObject);
         }
-        if (entry == EntryPolicy::Single && o.inputs[1] != Input::Free)
-            || (exit == ExitPolicy::Single && o.extra_outputs[0] != Output::Free)
+        if o.inputs[entry.port_count()..]
+            .iter()
+            .any(|&input| input != Input::Free)
+            || o.extra_outputs[exit.port_count() - 1..]
+                .iter()
+                .any(|&output| output != Output::Free)
         {
             return Err(Error::OccupiedEndpoint);
         }
@@ -1296,7 +1287,7 @@ impl Simulator {
                     };
                     // Switch to the entry gate before linking, so independent
                     // approach queues do not acquire a transparent seam check.
-                    self.objects.get_mut(&downstream).unwrap().entry = EntryPolicy::Merge;
+                    self.objects.get_mut(&downstream).unwrap().entry = device.entry_policy();
                     self.apply_edit(
                         Edit::Link {
                             upstream,
@@ -1320,7 +1311,7 @@ impl Simulator {
                     else {
                         return Err(Error::Invariant);
                     };
-                    self.objects.get_mut(&upstream).unwrap().exit = ExitPolicy::Split;
+                    self.objects.get_mut(&upstream).unwrap().exit = device.exit_policy();
                     self.apply_edit(
                         Edit::Link {
                             upstream,
@@ -1334,16 +1325,8 @@ impl Simulator {
                 tx.cells.push_back((cell, Some(old)));
                 self.grid.cells.insert(cell, device);
                 let o = self.object(selected)?;
-                let entry = if self.boundary_cell(selected, true)?.unwrap().is_merge() {
-                    EntryPolicy::Merge
-                } else {
-                    EntryPolicy::Single
-                };
-                let exit = if self.boundary_cell(selected, false)?.unwrap().is_split() {
-                    ExitPolicy::Split
-                } else {
-                    ExitPolicy::Single
-                };
+                let entry = self.boundary_cell(selected, true)?.unwrap().entry_policy();
+                let exit = self.boundary_cell(selected, false)?.unwrap().exit_policy();
                 tx.save(selected, o);
                 self.set_policies(selected, entry, exit)?;
                 Ok(EditResult::Rewired(selected))
@@ -1409,16 +1392,8 @@ impl Simulator {
                 }
                 let mut object =
                     Object::ordinary(cells.len() as u32, ItemQueue::new(self.config.minimum), key);
-                object.entry = if cells[0].is_merge() {
-                    EntryPolicy::Merge
-                } else {
-                    EntryPolicy::Single
-                };
-                object.exit = if cells.last().unwrap().is_split() {
-                    ExitPolicy::Split
-                } else {
-                    ExitPolicy::Single
-                };
+                object.entry = cells[0].entry_policy();
+                object.exit = cells.last().unwrap().exit_policy();
                 object.path = Some(path);
                 let id = self.insert(object, tx)?;
                 Ok(EditResult::Created(id))
@@ -1725,14 +1700,14 @@ impl Simulator {
                             o.queue.push_compensated(item, distance, &mut tx.nodes)?;
                             o.queue.set_owner(segment, &mut tx.nodes);
                             if let Some(&slot) = winners.get(&segment) {
-                                o.priority = 1 - slot;
+                                o.priority = (slot + 1) % o.input_count();
                             }
                             self.scalars.stats.transferred += 1;
                         }
                         _ => return Err(Error::Invariant),
                     }
                     let source = self.objects.get_mut(&planned.id).ok_or(Error::Invariant)?;
-                    if source.exit == ExitPolicy::Split {
+                    if source.exit.is_split() {
                         source.output_priority = (event.output_slot + 1) % source.output_count();
                     }
                 }
@@ -1740,7 +1715,7 @@ impl Simulator {
             for planned in &plan.objects {
                 let id = planned.id;
                 let o = self.object(id)?;
-                let quota = if o.entry == EntryPolicy::Merge {
+                let quota = if o.entry.is_merge() {
                     usize::from(planned.producer_slot.is_some())
                 } else {
                     match o.inputs[0] {
@@ -1766,7 +1741,7 @@ impl Simulator {
                     o.queue.push(item, distance, &mut tx.nodes)?;
                     o.queue.set_owner(id, &mut tx.nodes);
                     if let Some(slot) = planned.winner {
-                        o.priority = 1 - slot;
+                        o.priority = (slot + 1) % o.input_count();
                     }
                     self.scalars.stats.produced += 1;
                 }

@@ -8,12 +8,14 @@
 
 后续 [方格世界与多出口核心设计](docs/plans/plan-grid-logic-extension.md)已完成核心实现和验收：
 合并格归下游段首格，分离格归上游段末格，继续使用压缩队列。
-支持双出口选路、联合竞争/落选换路、确认预约、分支环保守调度，
+支持二/三入口合并、二/三出口选路、联合竞争/落选换路、确认预约、分支环保守调度，
 以及稳定格索引、转弯路径、局部设备编辑和整帧撤销。
-新核心共 89 项双模式测试，实测覆盖百万格/物品；
+原核心 89 项双模式测试，二路版本实测覆盖百万格/物品；
 见 [本次报告](docs/reports/2026-11-18-grid-core-development-report.md)、
 [API 验收](docs/reports/grid-core-functional-acceptance.md)和
 [实测汇总](docs/reports/grid-core-measurements.md)。
+三路扩展另新增 [7 项回归](tests/three_ports.rs)，
+接口为 `Cell::merge3` / `Cell::split3`、`EntryPolicy::Merge3` / `ExitPolicy::Split3`。
 GUI 改进仍暂停，版本号暂未另行指定；下列 alpha-1.1 证据对应历史单出口版本。
 
 核心只依赖标准库、安全 Rust；图形依赖仅属于独立的 `conveyor_viewer` crate。
@@ -73,4 +75,4 @@ CSV 缓冲预分配 8192 条，当前轮记录须取得完整循环时间才可�
 简单环以实际空隙发布保守起点，再向上游传播；没有启动机会的紧密环允许停止，
 不使用满环同步旋转。汇入按安全到达时刻仲裁，同刻按轮流优先权。
 不同带速、多线程、复杂设备环的全局公平仍未承诺。
-历史 alpha-1.1 的单出口范围不包含分流；本次扩展已实现上述双出口规则。
+历史 alpha-1.1 的单出口范围不包含分流；本次扩展已实现上述二/三出口规则。

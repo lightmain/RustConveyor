@@ -1,6 +1,7 @@
 //! Geometry has its own identity index and AVL paths. It is never traversed
 //! by the motion planner. Cell identities survive local path split/join.
 use crate::item_queue::Index;
+use crate::ports::{EntryPolicy, ExitPolicy};
 use crate::{Error, LogicalKey, SegmentId};
 use std::collections::BTreeMap;
 
@@ -73,6 +74,38 @@ impl Cell {
             outputs: [Some(outputs[0]), Some(outputs[1]), None],
         }
     }
+    pub fn merge3(position: Coord, inputs: [Direction; 3], output: Direction) -> Self {
+        Self {
+            position,
+            inputs: inputs.map(Some),
+            outputs: [Some(output), None, None],
+        }
+    }
+    pub fn split3(position: Coord, input: Direction, outputs: [Direction; 3]) -> Self {
+        Self {
+            position,
+            inputs: [Some(input), None, None],
+            outputs: outputs.map(Some),
+        }
+    }
+    pub(crate) fn entry_policy(self) -> EntryPolicy {
+        if self.inputs[2].is_some() {
+            EntryPolicy::Merge3
+        } else if self.is_merge() {
+            EntryPolicy::Merge
+        } else {
+            EntryPolicy::Single
+        }
+    }
+    pub(crate) fn exit_policy(self) -> ExitPolicy {
+        if self.outputs[2].is_some() {
+            ExitPolicy::Split3
+        } else if self.is_split() {
+            ExitPolicy::Split
+        } else {
+            ExitPolicy::Single
+        }
+    }
     pub fn is_merge(self) -> bool {
         self.inputs[1].is_some()
     }
@@ -82,8 +115,8 @@ impl Cell {
     pub(crate) fn validate(self) -> Result<(), Error> {
         if self.inputs[0].is_none()
             || self.outputs[0].is_none()
-            || self.inputs[2].is_some()
-            || self.outputs[2].is_some()
+            || (self.inputs[1].is_none() && self.inputs[2].is_some())
+            || (self.outputs[1].is_none() && self.outputs[2].is_some())
             || (self.is_merge() && self.is_split())
         {
             return Err(Error::InvalidCell);

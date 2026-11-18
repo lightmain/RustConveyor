@@ -13,6 +13,9 @@
 
 `Cell::ordinary` 声明一入一出，可转弯；`Cell::merge` 为二入一出，
 必须是路径首格；`Cell::split` 为一入二出，必须是路径末格。
+`Cell::merge3(position, [入口方向; 3], 出口方向)` 支持三入一出，
+`Cell::split3(position, 入口方向, [出口方向; 3])` 支持一入三出。
+三路设备占用四个不同格边；首合并、末分离的归属规则不变。
 首合并、末分离可以共享一条至少两格的路径和同一物品队列。
 每格长 1；没有声明的相邻边保持断开，端口不能占用同一条边。
 
@@ -51,6 +54,9 @@ initial + produced = items + consumed + removed
 双向链接记录来源出口槽与目标入口槽。
 帧外 `set_input`、`set_port_output`、`link_ports` 适用于初始化或边界控制；
 需要同运动一起撤销时使用 Edit。
+无几何段可用 `EntryPolicy::Merge3` / `ExitPolicy::Split3` 启用第三槽，
+旧 Merge/Split 保持两槽。槽号从 0 开始，三路使用 0、1、2。
+缩减端口数之前必须显式断开或清空被取消的槽；格策略须匹配实际声明。
 
 `GridEdit::InputAt { cell, slot, input }` 在指定格前方形成明确入口。
 若原本位于段中，会切断原路线接缝；其余入口需要显式链接。
@@ -67,6 +73,10 @@ initial + produced = items + consumed + removed
 只有一个活动请求/暂定目标；落选或被替换后才尝试下一候选。
 一批候选固定，来源每出口最多请求一次，暂定结果不提前发布轨迹。
 整批通知耗尽后确认，设备每帧最多一件，透明接缝仍支持两端点事件。
+三路与两路沿用同一规则：出口轮流按实际槽数取模，
+三个出口共用一件设备额度；被拒后可以继续尝试第三路，
+三个入口仍只确认一件，探测和拒绝不推进游标。
+出现三入口或多出口时使用联合竞争规划器。
 
 门控交接时刻为目标安全接收时刻；来源先到达出口并等待，
 不会以到达出口的时刻提前改变归属。成功提交使用确认目标，
@@ -95,6 +105,7 @@ rejections/retries/reservations 分开，reservations 表示确认事件，
 
 ```sh
 cargo test --test grid --test branches --test branch_reference --test complexity
+cargo test --test three_ports
 cargo test --workspace
 cargo test --workspace --release
 cargo run --release --bin grid_bench -- results/grid-core.csv 256
@@ -107,3 +118,7 @@ CSV 父目录须已存在。程序将输出实际新核心的 21 组规模数据
 两分离器竞争两合并格、延迟换路替换、正速/零速、启停与回环。
 参考匹配使用穷举稳定分配，逐件轨迹使用复制的平面区间，
 不调用生产规划器或 AVL 队列来得出参考结果。
+三路扩展的 7 项回归另外验证逐件轮流、第三路绕行、
+三分离器/三合并格的三次换路、生产/上游安全时刻竞争、
+第三槽缩减保护、四边校验、删除/改设备与整帧撤销。
+上面的 21 组性能证据对应原二路版本；没有据此宣称三路网络已完成同规模测速。
