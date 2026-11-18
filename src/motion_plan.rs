@@ -1,9 +1,9 @@
 //! Frame-local persistent AVL ropes of stop/move intervals. Follow transforms
 //! replace a prefix, sharing the suffix; queries never chase segment references.
 use crate::item_queue::Distance;
-use crate::ports::{Input, Output};
+use crate::ports::{EntryPolicy, Input, Output};
 use crate::segment::{self, Motion, Permit};
-use crate::simulation::{Fault, ObjectKind, Simulator};
+use crate::simulation::{Fault, Simulator};
 use crate::{Error, SegmentId};
 use std::collections::{BTreeMap, VecDeque};
 use std::rc::Rc;
@@ -29,6 +29,15 @@ impl Drop for Span {
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct PlanningWork {
+    pub outlet_probes: u64,
+    pub candidates: u64,
+    pub requests: u64,
+    pub tentative_replacements: u64,
+    pub rejections: u64,
+    pub retries: u64,
+    pub competition_batches: u64,
+    pub dependency_edges: u64,
+    pub conservative_components: u64,
     pub predictions: u64,
     pub trajectory_released: u64,
     pub trajectory_bytes: u64,
@@ -400,7 +409,7 @@ impl<'a> Planner<'a> {
             start = Distance::new(o.length as f64).combine(self.minimum);
             if let Output::Downstream { segment, .. } = o.output {
                 let down = self.sim.object(segment)?;
-                if down.kind == ObjectKind::Ordinary {
+                if down.entry == EntryPolicy::Single {
                     // Safety horizon <= minimum+Δ < two shortest lengths.
                     // One adjacent boundary suffices; never follow an empty chain.
                     start = Distance::new(o.length as f64).combine(if down.queue.is_empty() {
@@ -426,7 +435,7 @@ impl<'a> Planner<'a> {
             } => Permit::Consumer(quota),
             Output::Downstream { segment, .. } => {
                 let down = self.slots[&segment];
-                if self.sim.object(segment)?.kind == ObjectKind::Junction {
+                if self.sim.object(segment)?.entry == EntryPolicy::Merge {
                     Permit::Gate(self.gates[i].clone())
                 } else {
                     let frontier = match self.frontiers[down].clone() {
@@ -442,14 +451,18 @@ impl<'a> Planner<'a> {
         self.work.predictions += 1;
         let permit = self.permit(i)?;
         let o = self.sim.object(self.ids[i])?;
-        segment::predict(
+        let mut motion = segment::predict(
             &o.queue,
             self.duration,
             self.minimum,
             permit,
-            if o.kind == ObjectKind::Junction { 1 } else { 2 },
+            2,
             &mut self.work,
-        )
+        )?;
+        for event in &mut motion.departures {
+            event.target = o.output;
+        }
+        Ok(motion)
     }
     fn candidate(
         &mut self,
@@ -558,6 +571,8 @@ impl<'a> Planner<'a> {
                         item: queue.at(0)?.0,
                         time: candidate.0,
                         profile,
+                        output_slot: 0,
+                        target: self.sim.object(source)?.output,
                     });
                     // Keep every published movement; only the application
                     // anchor changes to the initial second item's trajectory.
@@ -575,7 +590,7 @@ impl<'a> Planner<'a> {
         } else {
             match o.output {
                 Output::Downstream { segment, .. }
-                    if self.sim.object(segment)?.kind == ObjectKind::Ordinary =>
+                    if self.sim.object(segment)?.entry == EntryPolicy::Single =>
                 {
                     let down = self.slots[&segment];
                     let frontier = match self.frontiers[down].clone() {
@@ -600,7 +615,7 @@ impl<'a> Planner<'a> {
                     seed: self.seed,
                 });
         }
-        if o.kind == ObjectKind::Junction {
+        if o.entry == EntryPolicy::Merge {
             self.arbitrate(i)?;
             if self.fault == Some(Fault::AfterReservation) && self.winners[i].is_some() {
                 return Err(Error::Injected);
@@ -645,6 +660,12 @@ pub(crate) fn plan(
     fault: Option<Fault>,
     work: &mut PlanningWork,
 ) -> Result<FramePlan, Error> {
+    if sim
+        .logical_ids()
+        .any(|id| sim.object(id).is_ok_and(|o| o.output_count() > 1))
+    {
+        return crate::branch_plan::plan(sim, fault, work);
+    }
     let ids: Vec<_> = sim.logical_ids().collect();
     let count = ids.len();
     let mut planner = Planner {
@@ -736,7 +757,7 @@ pub(crate) fn plan(
         if sim.diagnostics_enabled() {
             for object in &objects {
                 for event in &object.motion.departures {
-                    let to = match sim.object(object.id)?.output {
+                    let to = match event.target {
                         Output::Downstream { segment, .. } => Some(segment),
                         _ => None,
                     };

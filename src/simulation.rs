@@ -1,8 +1,9 @@
 //! All fallible frame work shares one local undo journal. External queries
 //! are available only at frame boundaries.
-use crate::item_queue::{Index, ItemQueue, Journal, Work};
+use crate::grid::{Cell, CellId, Coord, Grid, GridEdit, GridLocation};
+use crate::item_queue::{Index, ItemQueue, Journal, Work, with_geometry};
 use crate::motion_plan::{self, PlanningWork};
-use crate::ports::{Input, Output};
+use crate::ports::{EntryPolicy, ExitPolicy, Input, Output};
 use crate::segment::apply_motion;
 use crate::topology::{Edit, EditResult};
 use crate::{Error, ItemId, LogicalKey, SegmentId};
@@ -57,10 +58,15 @@ pub struct Object {
     pub queue: ItemQueue,
     pub length: u32,
     pub kind: ObjectKind,
-    pub inputs: [Input; 2],
+    pub inputs: [Input; 3],
     pub output: Output,
+    pub extra_outputs: [Output; 2],
+    pub entry: EntryPolicy,
+    pub exit: ExitPolicy,
+    pub output_priority: usize,
     pub priority: usize,
     pub key: LogicalKey,
+    path: Option<ItemQueue>,
     active: bool,
 }
 impl Object {
@@ -71,8 +77,13 @@ impl Object {
             kind: self.kind,
             inputs: self.inputs,
             output: self.output,
+            extra_outputs: self.extra_outputs,
+            entry: self.entry,
+            exit: self.exit,
+            output_priority: self.output_priority,
             priority: self.priority,
             key: self.key,
+            path: self.path.as_ref().map(ItemQueue::snapshot),
             active: self.active,
         }
     }
@@ -81,15 +92,47 @@ impl Object {
             queue,
             length,
             kind: ObjectKind::Ordinary,
-            inputs: [Input::Free; 2],
+            inputs: [Input::Free; 3],
             output: Output::Free,
+            extra_outputs: [Output::Free; 2],
+            entry: EntryPolicy::Single,
+            exit: ExitPolicy::Single,
+            output_priority: 0,
             priority: 0,
             key,
+            path: None,
             active: true,
         }
     }
     pub fn entrance_space(&self) -> f64 {
         self.queue.remaining_distance(self.length as f64).value()
+    }
+    pub fn input_count(&self) -> usize {
+        if self.entry == EntryPolicy::Merge {
+            2
+        } else {
+            1
+        }
+    }
+    pub fn output_count(&self) -> usize {
+        if self.exit == ExitPolicy::Split { 2 } else { 1 }
+    }
+    pub fn output_at(&self, slot: usize) -> Result<Output, Error> {
+        if slot >= self.output_count() {
+            return Err(Error::UnsupportedObject);
+        }
+        Ok(if slot == 0 {
+            self.output
+        } else {
+            self.extra_outputs[slot - 1]
+        })
+    }
+    fn write_output(&mut self, slot: usize, output: Output) {
+        if slot == 0 {
+            self.output = output;
+        } else {
+            self.extra_outputs[slot - 1] = output;
+        }
     }
     fn has_entrance_space(&self, required: f64) -> bool {
         self.queue.space_excess(self.length as f64, required) >= 0.0
@@ -110,6 +153,7 @@ pub struct Stats {
     pub produced: u64,
     pub consumed: u64,
     pub transferred: u64,
+    pub removed: u64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -127,6 +171,7 @@ pub enum Fault {
 pub struct Frame {
     pub stats: Stats,
     pub work: Work,
+    pub geometry: Work,
     pub planning: PlanningWork,
     pub edit: Option<EditResult>,
     pub success: bool,
@@ -159,6 +204,8 @@ pub enum Diagnostic {
 
 struct Transaction {
     nodes: Journal,
+    geometry: Journal,
+    cells: LinkedList<(CellId, Option<Cell>)>,
     objects: LinkedList<(SegmentId, Option<Object>)>,
     retired: BTreeSet<SegmentId>,
     keys: VecDeque<LogicalKey>,
@@ -181,6 +228,7 @@ pub struct Simulator {
     objects: BTreeMap<SegmentId, Object>,
     keys: BTreeMap<LogicalKey, SegmentId>,
     index: Index,
+    grid: Grid,
     scalars: Scalars,
     last_attempt: Option<Frame>,
     capture: bool,
@@ -193,6 +241,7 @@ impl Simulator {
             objects: BTreeMap::new(),
             keys: BTreeMap::new(),
             index: Index::default(),
+            grid: Grid::default(),
             scalars: Scalars {
                 stats: Stats::default(),
                 last_segment: 0,
@@ -362,11 +411,10 @@ impl Simulator {
     }
     pub fn set_input(&mut self, id: SegmentId, slot: usize, input: Input) -> Result<(), Error> {
         let object = self.object(id)?;
-        if slot > 1 || (slot == 1 && object.kind != ObjectKind::Junction) {
+        if slot >= object.input_count() {
             return Err(Error::UnsupportedObject);
         }
-        if matches!(object.inputs[slot], Input::Upstream(_)) || matches!(input, Input::Upstream(_))
-        {
+        if object.inputs[slot].source().is_some() || input.source().is_some() {
             return Err(Error::OccupiedEndpoint);
         }
         if let Input::Producer { quota, .. } = input
@@ -378,7 +426,15 @@ impl Simulator {
         Ok(())
     }
     pub fn set_output(&mut self, id: SegmentId, output: Output) -> Result<(), Error> {
-        if matches!(self.object(id)?.output, Output::Downstream { .. })
+        self.set_port_output(id, 0, output)
+    }
+    pub fn set_port_output(
+        &mut self,
+        id: SegmentId,
+        slot: usize,
+        output: Output,
+    ) -> Result<(), Error> {
+        if matches!(self.object(id)?.output_at(slot)?, Output::Downstream { .. })
             || matches!(output, Output::Downstream { .. })
         {
             return Err(Error::OccupiedEndpoint);
@@ -388,7 +444,10 @@ impl Simulator {
         {
             return Err(Error::InvalidConfig);
         }
-        self.objects.get_mut(&id).unwrap().output = output;
+        self.objects
+            .get_mut(&id)
+            .unwrap()
+            .write_output(slot, output);
         Ok(())
     }
     pub fn link(
@@ -397,15 +456,33 @@ impl Simulator {
         downstream: SegmentId,
         input: usize,
     ) -> Result<(), Error> {
+        self.link_ports(upstream, 0, downstream, input)
+    }
+    pub fn link_ports(
+        &mut self,
+        upstream: SegmentId,
+        output: usize,
+        downstream: SegmentId,
+        input: usize,
+    ) -> Result<(), Error> {
         let a = self.object(upstream)?;
         let b = self.object(downstream)?;
-        if input > 1 || (input == 1 && b.kind != ObjectKind::Junction) {
+        if input >= b.input_count() {
             return Err(Error::UnsupportedObject);
         }
-        if a.output != Output::Free || b.inputs[input] != Input::Free {
+        if a.output_at(output)? != Output::Free || b.inputs[input] != Input::Free {
             return Err(Error::OccupiedEndpoint);
         }
-        if b.kind == ObjectKind::Ordinary
+        match (
+            self.boundary_cell(upstream, false)?,
+            self.boundary_cell(downstream, true)?,
+        ) {
+            (Some(a), Some(b)) => a.connects(output, b, input)?,
+            (None, None) => (),
+            _ => return Err(Error::InvalidCell),
+        }
+        if b.entry == EntryPolicy::Single
+            && a.exit == ExitPolicy::Single
             && !b.queue.is_empty()
             && a.queue
                 .translated_head_excess(b.queue.remaining_distance(b.length as f64))
@@ -416,16 +493,90 @@ impl Simulator {
         if upstream == downstream {
             return Err(Error::Cycle);
         }
-        self.objects.get_mut(&upstream).unwrap().output = Output::Downstream {
-            segment: downstream,
-            input,
-        };
-        self.objects.get_mut(&downstream).unwrap().inputs[input] = Input::Upstream(upstream);
+        self.objects.get_mut(&upstream).unwrap().write_output(
+            output,
+            Output::Downstream {
+                segment: downstream,
+                input,
+            },
+        );
+        self.objects.get_mut(&downstream).unwrap().inputs[input] =
+            Input::upstream(upstream, output);
+        Ok(())
+    }
+    pub fn set_policies(
+        &mut self,
+        id: SegmentId,
+        entry: EntryPolicy,
+        exit: ExitPolicy,
+    ) -> Result<(), Error> {
+        if (entry == EntryPolicy::Merge || exit == ExitPolicy::Split)
+            && (self.config.minimum > 1.0 || self.config.speed * self.config.dt >= 1.0)
+        {
+            return Err(Error::InvalidConfig);
+        }
+        let o = self.object(id)?;
+        if let (Some(first), Some(last)) = (
+            self.boundary_cell(id, true)?,
+            self.boundary_cell(id, false)?,
+        ) && (first.is_merge() != (entry == EntryPolicy::Merge)
+            || last.is_split() != (exit == ExitPolicy::Split))
+        {
+            return Err(Error::InvalidCell);
+        }
+        if entry == EntryPolicy::Merge && exit == ExitPolicy::Split && o.length < 2 {
+            return Err(Error::UnsupportedObject);
+        }
+        if (entry == EntryPolicy::Single && o.inputs[1] != Input::Free)
+            || (exit == ExitPolicy::Single && o.extra_outputs[0] != Output::Free)
+        {
+            return Err(Error::OccupiedEndpoint);
+        }
+        let o = self.objects.get_mut(&id).unwrap();
+        o.entry = entry;
+        o.exit = exit;
+        o.priority = 0;
+        o.output_priority = 0;
         Ok(())
     }
     pub fn locate(&self, id: ItemId) -> Result<(SegmentId, f64), Error> {
         let (owner, distance) = self.index.locate(id)?;
         Ok((owner, self.object(owner)?.length as f64 - distance))
+    }
+    pub fn cell_at(&self, position: Coord) -> Option<(CellId, &Cell)> {
+        let id = *self.grid.occupied.get(&position)?;
+        Some((id, &self.grid.cells[&id]))
+    }
+    /// Stable cell identity -> current segment and zero-based path rank.
+    pub fn locate_cell(&self, id: CellId) -> Result<(SegmentId, usize), Error> {
+        let (owner, rank) = with_geometry(|| self.grid.index.locate(ItemId(id.0)))
+            .map_err(|_| Error::InvalidCell)?;
+        self.object(owner)?;
+        Ok((owner, rank as usize - 1))
+    }
+    pub fn grid_location(&self, item: ItemId) -> Result<GridLocation, Error> {
+        let (owner, position) = self.locate(item)?;
+        let o = self.object(owner)?;
+        let path = o.path.as_ref().ok_or(Error::InvalidCell)?;
+        let rank = (position.max(0.0).floor() as usize).min(with_geometry(|| path.len()) - 1);
+        let cell = CellId(with_geometry(|| path.at(rank))?.0.0);
+        Ok(GridLocation {
+            cell,
+            position: self.grid.cells[&cell].position,
+            progress: (position - rank as f64).clamp(0.0, 1.0),
+        })
+    }
+    fn boundary_cell(&self, id: SegmentId, entrance: bool) -> Result<Option<Cell>, Error> {
+        let o = self.object(id)?;
+        o.path
+            .as_ref()
+            .map(|path| {
+                with_geometry(|| {
+                    let rank = if entrance { 0 } else { path.len() - 1 };
+                    Ok(self.grid.cells[&CellId(path.at(rank)?.0.0)])
+                })
+            })
+            .transpose()
     }
     /// O(I log I) diagnostic export, never used for scheduling or statistics.
     pub fn export(&self) -> Result<Vec<(ItemId, SegmentId, f64)>, Error> {
@@ -472,7 +623,7 @@ impl Simulator {
             stats.storage_blocks += object.queue.blocks();
             stats.height = stats.height.max(object.queue.height());
         }
-        if stats.items as u64 != stats.initial + stats.produced - stats.consumed {
+        if stats.items as u64 != stats.initial + stats.produced - stats.consumed - stats.removed {
             return Err(Error::Invariant);
         }
         self.scalars.stats = stats;
@@ -487,6 +638,27 @@ impl Simulator {
                 return Err(Error::Invariant);
             }
             o.queue.validate()?;
+            if let Some(path) = &o.path {
+                path.validate()?;
+                if path.len() != o.length as usize {
+                    return Err(Error::Invariant);
+                }
+                for rank in 0..path.len() {
+                    let cell = CellId(path.at(rank)?.0.0);
+                    if self.locate_cell(cell)? != (id, rank) {
+                        return Err(Error::Invariant);
+                    }
+                    let record = self.grid.cells.get(&cell).ok_or(Error::Invariant)?;
+                    record.validate()?;
+                    if self.grid.occupied.get(&record.position) != Some(&cell) {
+                        return Err(Error::Invariant);
+                    }
+                    if rank + 1 < path.len() {
+                        let next = CellId(path.at(rank + 1)?.0.0);
+                        record.connects(0, self.grid.cells[&next], 0)?;
+                    }
+                }
+            }
             for i in 0..o.queue.len() {
                 let item = o.queue.at(i)?.0;
                 if self.index.locate(item)? != (id, o.queue.prefix_distance(i + 1)?) {
@@ -494,8 +666,8 @@ impl Simulator {
                 }
             }
             for (slot, input) in o.inputs.iter().enumerate() {
-                if let Input::Upstream(source) = input
-                    && self.object(*source)?.output
+                if let Some((source, output)) = input.source()
+                    && self.object(source)?.output_at(output)?
                         != (Output::Downstream {
                             segment: id,
                             input: slot,
@@ -504,11 +676,18 @@ impl Simulator {
                     return Err(Error::Invariant);
                 }
             }
-            if let Output::Downstream { segment, input } = o.output
-                && self.object(segment)?.inputs[input] != Input::Upstream(id)
-            {
-                return Err(Error::Invariant);
+            for output in 0..o.output_count() {
+                if let Output::Downstream { segment, input } = o.output_at(output)?
+                    && self.object(segment)?.inputs[input].source() != Some((id, output))
+                {
+                    return Err(Error::Invariant);
+                }
             }
+        }
+        if self.grid.cells.len() != self.grid.occupied.len()
+            || self.grid.cells.len() != self.grid.index.len()
+        {
+            return Err(Error::Invariant);
         }
         Ok(())
     }
@@ -530,6 +709,9 @@ impl Simulator {
         let id = self.segment_id()?;
         tx.objects.push_back((id, None));
         object.queue.set_owner(id, &mut tx.nodes);
+        if let Some(path) = &mut object.path {
+            with_geometry(|| path.set_owner(id, &mut tx.geometry));
+        }
         self.keys.insert(object.key, id);
         self.objects.insert(id, object);
         Ok(id)
@@ -552,12 +734,14 @@ impl Simulator {
         let old_object = &self.objects[&old];
         let mut neighbors = BTreeSet::new();
         for input in old_object.inputs {
-            if let Input::Upstream(id) = input {
+            if let Some((id, _)) = input.source() {
                 neighbors.insert(id);
             }
         }
-        if let Output::Downstream { segment, .. } = old_object.output {
-            neighbors.insert(segment);
+        for output in 0..old_object.output_count() {
+            if let Output::Downstream { segment, .. } = old_object.output_at(output).unwrap() {
+                neighbors.insert(segment);
+            }
         }
         for id in neighbors {
             tx.neighbors += 1;
@@ -565,19 +749,29 @@ impl Simulator {
             if !object.active {
                 continue;
             }
-            let change = object.inputs.contains(&Input::Upstream(old))
-                || matches!(object.output, Output::Downstream {segment,..} if segment==old);
+            let change = object.inputs.iter().any(|i| i.source().is_some_and(|(s, _)| s == old))
+                || (0..object.output_count()).any(|slot| matches!(object.output_at(slot), Ok(Output::Downstream {segment,..}) if segment==old));
             if change {
                 tx.save(id, object);
                 for input in &mut object.inputs {
-                    if *input == Input::Upstream(old) {
-                        *input = Input::Upstream(outgoing);
+                    if let Some((source, output)) = input.source()
+                        && source == old
+                    {
+                        *input = Input::upstream(outgoing, output);
                     }
                 }
-                if let Output::Downstream { segment, .. } = &mut object.output
-                    && *segment == old
-                {
-                    *segment = incoming;
+                for output in 0..object.output_count() {
+                    if let Output::Downstream { segment, input } = object.output_at(output).unwrap()
+                        && segment == old
+                    {
+                        object.write_output(
+                            output,
+                            Output::Downstream {
+                                segment: incoming,
+                                input,
+                            },
+                        );
+                    }
                 }
             }
         }
@@ -603,6 +797,61 @@ impl Simulator {
     }
     fn apply_edit(&mut self, edit: Edit, tx: &mut Transaction) -> Result<EditResult, Error> {
         match edit {
+            Edit::PortOutput {
+                segment,
+                slot,
+                output,
+            } => {
+                tx.save(segment, self.object(segment)?);
+                self.set_port_output(segment, slot, output)?;
+                Ok(EditResult::Rewired(segment))
+            }
+            Edit::PortInput {
+                segment,
+                slot,
+                input,
+            } => {
+                tx.save(segment, self.object(segment)?);
+                self.set_input(segment, slot, input)?;
+                Ok(EditResult::Rewired(segment))
+            }
+            Edit::Policies {
+                segment,
+                entry,
+                exit,
+            } => {
+                tx.save(segment, self.object(segment)?);
+                self.set_policies(segment, entry, exit)?;
+                Ok(EditResult::Rewired(segment))
+            }
+            Edit::LinkPorts {
+                upstream,
+                output,
+                downstream,
+                input,
+            } => {
+                tx.save(upstream, self.object(upstream)?);
+                tx.save(downstream, self.object(downstream)?);
+                tx.neighbors += 2;
+                self.link_ports(upstream, output, downstream, input)?;
+                Ok(EditResult::Rewired(upstream))
+            }
+            Edit::UnlinkPort { upstream, output } => {
+                let Output::Downstream { segment, input } =
+                    self.object(upstream)?.output_at(output)?
+                else {
+                    return Err(Error::OccupiedEndpoint);
+                };
+                tx.save(upstream, self.object(upstream)?);
+                tx.save(segment, self.object(segment)?);
+                tx.neighbors += 2;
+                self.objects
+                    .get_mut(&upstream)
+                    .unwrap()
+                    .write_output(output, Output::Free);
+                self.objects.get_mut(&segment).unwrap().inputs[input] = Input::Free;
+                Ok(EditResult::Rewired(upstream))
+            }
             Edit::Output { segment, output } => {
                 tx.save(segment, self.object(segment)?);
                 self.set_output(segment, output)?;
@@ -642,8 +891,19 @@ impl Simulator {
                 let (front, back) = self.split_queue(old.queue, old.length, at, tx)?;
                 let mut up = Object::ordinary(at as u32, back, old.key.child(1));
                 up.inputs = old.inputs;
+                up.entry = old.entry;
+                up.priority = old.priority;
                 let mut down = Object::ordinary(old.length - at as u32, front, old.key.child(2));
                 down.output = old.output;
+                down.exit = old.exit;
+                down.extra_outputs = old.extra_outputs;
+                down.output_priority = old.output_priority;
+                if let Some(path) = old.path {
+                    let (up_path, down_path) =
+                        with_geometry(|| path.split_at(at as usize, &mut tx.geometry))?;
+                    up.path = Some(up_path);
+                    down.path = Some(down_path);
+                }
                 let upstream = self.insert(up, tx)?;
                 let downstream = self.insert(down, tx)?;
                 self.replace_links(segment, upstream, downstream, tx);
@@ -660,6 +920,17 @@ impl Simulator {
                 let down = self.object(downstream)?;
                 if up.kind != ObjectKind::Ordinary || down.kind != ObjectKind::Ordinary {
                     return Err(Error::UnsupportedObject);
+                }
+                if up.exit != ExitPolicy::Single || down.entry != EntryPolicy::Single {
+                    return Err(Error::UnsupportedObject);
+                }
+                match (
+                    self.boundary_cell(upstream, false)?,
+                    self.boundary_cell(downstream, true)?,
+                ) {
+                    (Some(a), Some(b)) => a.connects(0, b, 0)?,
+                    (None, None) => (),
+                    _ => return Err(Error::InvalidCell),
                 }
                 if up.output != Output::Free || down.inputs[0] != Input::Free {
                     return Err(Error::OccupiedEndpoint);
@@ -692,7 +963,19 @@ impl Simulator {
                 let queue = ItemQueue::join(down.queue, up.queue, &mut tx.nodes)?;
                 let mut object = Object::ordinary(length, queue, up.key.child(down.key.0));
                 object.inputs = up.inputs;
+                object.entry = up.entry;
+                object.priority = up.priority;
                 object.output = down.output;
+                object.exit = down.exit;
+                object.extra_outputs = down.extra_outputs;
+                object.output_priority = down.output_priority;
+                object.path = match (up.path, down.path) {
+                    (Some(a), Some(b)) => {
+                        Some(with_geometry(|| ItemQueue::join(a, b, &mut tx.geometry))?)
+                    }
+                    (None, None) => None,
+                    _ => return Err(Error::InvalidCell),
+                };
                 let id = self.insert(object, tx)?;
                 self.replace_links(upstream, id, id, tx);
                 self.replace_links(downstream, id, id, tx);
@@ -743,6 +1026,165 @@ impl Simulator {
             }
         }
     }
+    fn validate_path(&self, cells: &[Cell]) -> Result<(), Error> {
+        if cells.is_empty()
+            || cells.len() > (1 << 30)
+            || self.config.minimum > 1.0
+            || self.config.speed * self.config.dt >= 1.0
+        {
+            return Err(Error::InvalidConfig);
+        }
+        let mut occupied = BTreeSet::new();
+        for (rank, &cell) in cells.iter().enumerate() {
+            cell.validate()?;
+            if self.grid.occupied.contains_key(&cell.position) || !occupied.insert(cell.position) {
+                return Err(Error::OccupiedCell);
+            }
+            if (rank != 0 && cell.is_merge()) || (rank + 1 != cells.len() && cell.is_split()) {
+                return Err(Error::InvalidCell);
+            }
+            if let Some(&next) = cells.get(rank + 1) {
+                cell.connects(0, next, 0)?;
+            }
+        }
+        self.grid
+            .last_id
+            .checked_add(cells.len() as u64)
+            .ok_or(Error::IdExhausted)?;
+        Ok(())
+    }
+    fn apply_grid_edit(
+        &mut self,
+        edit: GridEdit,
+        tx: &mut Transaction,
+    ) -> Result<EditResult, Error> {
+        match edit {
+            GridEdit::Create { key, cells } => {
+                self.validate_path(&cells)?;
+                let mut path = ItemQueue::new(1.0);
+                for &cell in &cells {
+                    self.grid.last_id += 1;
+                    let id = CellId(self.grid.last_id);
+                    tx.cells.push_back((id, None));
+                    self.grid.cells.insert(id, cell);
+                    self.grid.occupied.insert(cell.position, id);
+                    with_geometry(|| path.push(ItemId(id.0), 1.0, &mut tx.geometry))?;
+                }
+                let mut object =
+                    Object::ordinary(cells.len() as u32, ItemQueue::new(self.config.minimum), key);
+                object.entry = if cells[0].is_merge() {
+                    EntryPolicy::Merge
+                } else {
+                    EntryPolicy::Single
+                };
+                object.exit = if cells.last().unwrap().is_split() {
+                    ExitPolicy::Split
+                } else {
+                    ExitPolicy::Single
+                };
+                object.path = Some(path);
+                let id = self.insert(object, tx)?;
+                Ok(EditResult::Created(id))
+            }
+            GridEdit::Clear { segment } => {
+                let o = self
+                    .objects
+                    .get_mut(&segment)
+                    .filter(|o| o.active)
+                    .ok_or(Error::InvalidSegment)?;
+                tx.save(segment, o);
+                self.scalars.stats.removed += o.queue.len() as u64;
+                o.queue.clear(&mut tx.nodes);
+                Ok(EditResult::Cleared(segment))
+            }
+            GridEdit::Delete { segment } => {
+                let old = self.object(segment)?;
+                let inputs = old.inputs;
+                let outputs: Vec<_> = (0..old.output_count())
+                    .map(|slot| old.output_at(slot).unwrap())
+                    .collect();
+                for input in inputs {
+                    if let Some((source, output)) = input.source() {
+                        let o = self.objects.get_mut(&source).ok_or(Error::Invariant)?;
+                        tx.save(source, o);
+                        o.write_output(output, Output::Free);
+                        tx.neighbors += 1;
+                    }
+                }
+                for output in outputs {
+                    if let Output::Downstream {
+                        segment: target,
+                        input,
+                    } = output
+                    {
+                        let o = self.objects.get_mut(&target).ok_or(Error::Invariant)?;
+                        tx.save(target, o);
+                        o.inputs[input] = Input::Free;
+                        tx.neighbors += 1;
+                    }
+                }
+                let mut old = self.retire(segment, tx)?;
+                self.scalars.stats.removed += old.queue.len() as u64;
+                old.queue.clear(&mut tx.nodes);
+                if let Some(mut path) = old.path {
+                    for rank in 0..with_geometry(|| path.len()) {
+                        let id = CellId(with_geometry(|| path.at(rank))?.0.0);
+                        let cell = self.grid.cells.remove(&id).ok_or(Error::Invariant)?;
+                        self.grid.occupied.remove(&cell.position);
+                        tx.cells.push_back((id, Some(cell)));
+                    }
+                    with_geometry(|| path.clear(&mut tx.geometry));
+                }
+                Ok(EditResult::Deleted(segment))
+            }
+            GridEdit::Insert { segment, position } => {
+                let o = self.object(segment)?;
+                if !position.is_finite() || position < 0.0 || position > o.length as f64 {
+                    return Err(Error::InsufficientSpace);
+                }
+                let distance = crate::item_queue::Distance::new(o.length as f64)
+                    .minus(crate::item_queue::Distance::new(position));
+                let ordinal = o
+                    .queue
+                    .cut_ordinal(o.length as f64, position, &mut tx.nodes)?;
+                let before = if ordinal == 0 {
+                    crate::item_queue::Distance::default()
+                } else {
+                    o.queue.prefix_compensated(ordinal)?
+                };
+                let after = if ordinal < o.queue.len() {
+                    Some(o.queue.prefix_compensated(ordinal + 1)?)
+                } else {
+                    None
+                };
+                let gap = distance.minus(before);
+                if (ordinal > 0
+                    && gap
+                        .cmp(crate::item_queue::Distance::new(self.config.minimum))
+                        .is_lt())
+                    || after.is_some_and(|a| {
+                        a.minus(distance)
+                            .cmp(crate::item_queue::Distance::new(self.config.minimum))
+                            .is_lt()
+                    })
+                {
+                    return Err(Error::InsufficientSpace);
+                }
+                let item = self.item_id()?;
+                let o = self.objects.get_mut(&segment).unwrap();
+                tx.save(segment, o);
+                let (mut front, mut back) = o.queue.snapshot().split_at(ordinal, &mut tx.nodes)?;
+                front.push_compensated(item, gap, &mut tx.nodes)?;
+                if let Some(after) = after {
+                    back.set_head_compensated(after.minus(distance), &mut tx.nodes)?;
+                }
+                o.queue = ItemQueue::join(front, back, &mut tx.nodes)?;
+                o.queue.set_owner(segment, &mut tx.nodes);
+                self.scalars.stats.initial += 1;
+                Ok(EditResult::Inserted { segment, item })
+            }
+        }
+    }
     fn create_junction(
         &mut self,
         segment: SegmentId,
@@ -750,7 +1192,13 @@ impl Simulator {
         side: Option<SegmentId>,
         tx: &mut Transaction,
     ) -> Result<EditResult, Error> {
+        if self.config.minimum > 1.0 || self.config.speed * self.config.dt >= 1.0 {
+            return Err(Error::InvalidConfig);
+        }
         let old = self.object(segment)?;
+        if old.path.is_some() {
+            return Err(Error::UnsupportedObject);
+        }
         if old.kind != ObjectKind::Ordinary {
             return Err(Error::UnsupportedObject);
         }
@@ -765,26 +1213,22 @@ impl Simulator {
         }
         let old = self.retire(segment, tx)?;
         let length = old.length;
-        let (front, rest) = if c + 1 < length {
-            let (front, rest) = self.split_queue(old.queue, length, (c + 1) as f64, tx)?;
-            (Some(front), rest)
-        } else {
-            (None, old.queue)
-        };
         let (cell, back) = if c > 0 {
-            let (cell, back) = self.split_queue(rest, c + 1, c as f64, tx)?;
+            let (cell, back) = self.split_queue(old.queue, length, c as f64, tx)?;
             (cell, Some(back))
         } else {
-            (rest, None)
+            (old.queue, None)
         };
-        let mut object = Object::ordinary(1, cell, old.key.child(3));
+        let mut object = Object::ordinary(length - c, cell, old.key.child(3));
         object.kind = ObjectKind::Junction;
+        object.entry = EntryPolicy::Merge;
         if back.is_none() {
             object.inputs[0] = old.inputs[0];
         }
-        if front.is_none() {
-            object.output = old.output;
-        }
+        object.output = old.output;
+        object.exit = old.exit;
+        object.extra_outputs = old.extra_outputs;
+        object.output_priority = old.output_priority;
         let node = self.insert(object, tx)?;
         let upstream = if let Some(queue) = back {
             let mut object = Object::ordinary(c, queue, old.key.child(1));
@@ -799,25 +1243,8 @@ impl Simulator {
         } else {
             None
         };
-        let downstream = if let Some(queue) = front {
-            let mut object = Object::ordinary(length - c - 1, queue, old.key.child(2));
-            object.output = old.output;
-            object.inputs[0] = Input::Upstream(node);
-            let id = self.insert(object, tx)?;
-            self.objects.get_mut(&node).unwrap().output = Output::Downstream {
-                segment: id,
-                input: 0,
-            };
-            Some(id)
-        } else {
-            None
-        };
-        self.replace_links(
-            segment,
-            upstream.unwrap_or(node),
-            downstream.unwrap_or(node),
-            tx,
-        );
+        let downstream = None;
+        self.replace_links(segment, upstream.unwrap_or(node), node, tx);
         if let Some(side) = side {
             let object = self.objects.get_mut(&side).unwrap();
             tx.save(side, object);
@@ -836,14 +1263,21 @@ impl Simulator {
     fn execute(
         &mut self,
         edit: Option<Edit>,
+        grid_edit: Option<GridEdit>,
         fault: Option<Fault>,
         tx: &mut Transaction,
         frame: &mut Frame,
     ) -> Result<(), Error> {
         let t = Instant::now();
+        let grid_result = grid_edit
+            .map(|edit| self.apply_grid_edit(edit, tx))
+            .transpose();
+        frame.edit = grid_result?;
         let result = edit.map(|edit| self.apply_edit(edit, tx)).transpose();
         frame.edit_ns = elapsed(t);
-        frame.edit = result?;
+        if let Some(result) = result? {
+            frame.edit = Some(result);
+        }
         if !tx.keys.is_empty() {
             return Err(Error::InvalidConfig);
         }
@@ -892,10 +1326,9 @@ impl Simulator {
         let t = Instant::now();
         let result = (|| {
             for planned in &plan.objects {
-                let output = self.object(planned.id)?.output;
                 for event in &planned.motion.departures {
                     let item = event.item;
-                    match output {
+                    match event.target {
                         Output::Consumer { .. } => self.scalars.stats.consumed += 1,
                         Output::Downstream { segment, .. } => {
                             let o = self.objects.get_mut(&segment).ok_or(Error::Invariant)?;
@@ -913,12 +1346,16 @@ impl Simulator {
                         }
                         _ => return Err(Error::Invariant),
                     }
+                    let source = self.objects.get_mut(&planned.id).ok_or(Error::Invariant)?;
+                    if source.exit == ExitPolicy::Split {
+                        source.output_priority = (event.output_slot + 1) % source.output_count();
+                    }
                 }
             }
             for planned in &plan.objects {
                 let id = planned.id;
                 let o = self.object(id)?;
-                let quota = if o.kind == ObjectKind::Junction {
+                let quota = if o.entry == EntryPolicy::Merge {
                     usize::from(planned.producer_slot.is_some())
                 } else {
                     match o.inputs[0] {
@@ -985,12 +1422,28 @@ impl Simulator {
         keys: &[LogicalKey],
         fault: Option<Fault>,
     ) -> Result<Frame, Error> {
+        self.step_transaction(edit, None, keys, fault)
+    }
+    pub fn step_grid(&mut self, edit: GridEdit, fault: Option<Fault>) -> Result<Frame, Error> {
+        self.step_transaction(None, Some(edit), &[], fault)
+    }
+    fn step_transaction(
+        &mut self,
+        edit: Option<Edit>,
+        grid_edit: Option<GridEdit>,
+        keys: &[LogicalKey],
+        fault: Option<Fault>,
+    ) -> Result<Frame, Error> {
         let total = Instant::now();
         let reads_before = crate::item_queue::read_work();
+        let geometry_before = crate::item_queue::geometry_read_work();
         let allocation_before = crate::allocation::trajectory_counts();
         let before = self.scalars;
+        let cell_id_before = self.grid.last_id;
         let mut tx = Transaction {
             nodes: Journal::new(self.index.clone()),
+            geometry: Journal::new(self.grid.index.clone()),
+            cells: LinkedList::new(),
             objects: LinkedList::new(),
             retired: BTreeSet::new(),
             keys: keys.iter().copied().collect(),
@@ -1001,7 +1454,7 @@ impl Simulator {
             ..Frame::default()
         };
         let execute_start = Instant::now();
-        let result = self.execute(edit, fault, &mut tx, &mut frame);
+        let result = self.execute(edit, grid_edit, fault, &mut tx, &mut frame);
         frame.topology_neighbors = tx.neighbors;
         // execute's local scheduling containers have now been destroyed on
         // both success and error. Account for cleanup and timing scaffolding.
@@ -1015,6 +1468,7 @@ impl Simulator {
         if let Err(error) = result {
             let t = Instant::now();
             frame.work = tx.nodes.rollback();
+            frame.geometry = tx.geometry.rollback();
             frame.work.undo_entries += object_entries;
             while let Some((id, old)) = tx.objects.pop_back() {
                 if let Some(current) = self.objects.get(&id)
@@ -1032,10 +1486,21 @@ impl Simulator {
                 }
             }
             self.scalars = before;
+            self.grid.last_id = cell_id_before;
+            while let Some((id, old)) = tx.cells.pop_back() {
+                if let Some(current) = self.grid.cells.remove(&id) {
+                    self.grid.occupied.remove(&current.position);
+                }
+                if let Some(old) = old {
+                    self.grid.occupied.insert(old.position, id);
+                    self.grid.cells.insert(id, old);
+                }
+            }
             frame.rollback_ns = elapsed(t);
             frame.error = Some(error.clone());
             frame.stats = self.stats();
             finish_counts(&mut frame, reads_before, allocation_before);
+            geometry_counts(&mut frame, geometry_before);
             frame.frame_total_ns = elapsed(total);
             self.last_attempt = Some(frame);
             Err(error)
@@ -1046,16 +1511,24 @@ impl Simulator {
             }
             tx.objects.clear();
             frame.work = tx.nodes.commit();
+            frame.geometry = tx.geometry.commit();
             frame.work.undo_entries += object_entries;
             frame.stats_ns += elapsed(t);
             frame.success = true;
             frame.stats = self.stats();
             finish_counts(&mut frame, reads_before, allocation_before);
+            geometry_counts(&mut frame, geometry_before);
             frame.frame_total_ns = elapsed(total);
             self.last_attempt = Some(frame.clone());
             Ok(frame)
         }
     }
+}
+fn geometry_counts(frame: &mut Frame, reads: crate::item_queue::ReadWork) {
+    let after = crate::item_queue::geometry_read_work();
+    frame.geometry.read_nodes = after.nodes - reads.nodes;
+    frame.geometry.read_blocks = after.blocks - reads.blocks;
+    frame.geometry.read_items = after.items - reads.items;
 }
 fn finish_counts(
     frame: &mut Frame,

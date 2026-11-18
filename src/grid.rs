@@ -1,0 +1,147 @@
+//! Geometry has its own identity index and AVL paths. It is never traversed
+//! by the motion planner. Cell identities survive local path split/join.
+use crate::item_queue::Index;
+use crate::{Error, LogicalKey, SegmentId};
+use std::collections::BTreeMap;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct CellId(pub u64);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Coord {
+    pub x: i32,
+    pub y: i32,
+}
+impl Coord {
+    pub fn neighbor(self, side: Direction) -> Result<Self, Error> {
+        let (dx, dy) = match side {
+            Direction::North => (0, -1),
+            Direction::East => (1, 0),
+            Direction::South => (0, 1),
+            Direction::West => (-1, 0),
+        };
+        Ok(Self {
+            x: self.x.checked_add(dx).ok_or(Error::InvalidCell)?,
+            y: self.y.checked_add(dy).ok_or(Error::InvalidCell)?,
+        })
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Direction {
+    North,
+    East,
+    South,
+    West,
+}
+impl Direction {
+    pub fn opposite(self) -> Self {
+        match self {
+            Self::North => Self::South,
+            Self::East => Self::West,
+            Self::South => Self::North,
+            Self::West => Self::East,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Cell {
+    pub position: Coord,
+    pub inputs: [Option<Direction>; 3],
+    pub outputs: [Option<Direction>; 3],
+}
+impl Cell {
+    pub fn ordinary(position: Coord, input: Direction, output: Direction) -> Self {
+        Self {
+            position,
+            inputs: [Some(input), None, None],
+            outputs: [Some(output), None, None],
+        }
+    }
+    pub fn merge(position: Coord, inputs: [Direction; 2], output: Direction) -> Self {
+        Self {
+            position,
+            inputs: [Some(inputs[0]), Some(inputs[1]), None],
+            outputs: [Some(output), None, None],
+        }
+    }
+    pub fn split(position: Coord, input: Direction, outputs: [Direction; 2]) -> Self {
+        Self {
+            position,
+            inputs: [Some(input), None, None],
+            outputs: [Some(outputs[0]), Some(outputs[1]), None],
+        }
+    }
+    pub fn is_merge(self) -> bool {
+        self.inputs[1].is_some()
+    }
+    pub fn is_split(self) -> bool {
+        self.outputs[1].is_some()
+    }
+    pub(crate) fn validate(self) -> Result<(), Error> {
+        if self.inputs[0].is_none()
+            || self.outputs[0].is_none()
+            || self.inputs[2].is_some()
+            || self.outputs[2].is_some()
+            || (self.is_merge() && self.is_split())
+        {
+            return Err(Error::InvalidCell);
+        }
+        let mut seen = [false; 4];
+        for side in self.inputs.into_iter().chain(self.outputs).flatten() {
+            let slot = match side {
+                Direction::North => 0,
+                Direction::East => 1,
+                Direction::South => 2,
+                Direction::West => 3,
+            };
+            if seen[slot] {
+                return Err(Error::InvalidCell);
+            }
+            seen[slot] = true;
+        }
+        Ok(())
+    }
+    pub(crate) fn connects(self, output: usize, next: Self, input: usize) -> Result<(), Error> {
+        let side = self
+            .outputs
+            .get(output)
+            .copied()
+            .flatten()
+            .ok_or(Error::InvalidCell)?;
+        let back = next
+            .inputs
+            .get(input)
+            .copied()
+            .flatten()
+            .ok_or(Error::InvalidCell)?;
+        if side.opposite() != back || self.position.neighbor(side)? != next.position {
+            return Err(Error::InvalidCell);
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GridLocation {
+    pub cell: CellId,
+    pub position: Coord,
+    pub progress: f64,
+}
+
+#[derive(Clone, Debug)]
+pub enum GridEdit {
+    Create { key: LogicalKey, cells: Vec<Cell> },
+    Delete { segment: SegmentId },
+    Clear { segment: SegmentId },
+    Insert { segment: SegmentId, position: f64 },
+}
+
+#[derive(Default)]
+pub(crate) struct Grid {
+    pub cells: BTreeMap<CellId, Cell>,
+    pub occupied: BTreeMap<Coord, CellId>,
+    pub index: Index,
+    pub last_id: u64,
+}

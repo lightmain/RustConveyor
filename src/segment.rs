@@ -1,6 +1,7 @@
 use crate::item_queue::Distance;
 use crate::item_queue::{ItemQueue, Journal};
 use crate::motion_plan::{Curve, PlanningWork, Position};
+use crate::ports::Output;
 use crate::{Error, ItemId};
 
 #[derive(Clone)]
@@ -16,6 +17,8 @@ pub(crate) struct Departure {
     pub time: Distance,
     /// Position relative to the source's outlet, including continuation.
     pub profile: Position,
+    pub output_slot: usize,
+    pub target: Output,
 }
 #[derive(Clone, Default)]
 pub(crate) struct Motion {
@@ -77,6 +80,8 @@ pub(crate) fn predict(
                 item: queue.at(ordinal)?.0,
                 time,
                 profile: profile.clone(),
+                output_slot: 0,
+                target: Output::Free,
             });
             previous = Some(profile);
             ordinal += 1;

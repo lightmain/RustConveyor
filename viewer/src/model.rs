@@ -207,7 +207,7 @@ impl Model {
                 }),
             ) => {
                 let old = self.paths.remove(&segment).unwrap();
-                self.paths.insert(node, old.slice(at, at + 1.0));
+                self.paths.insert(node, old.slice(at, old.length()));
                 if let Some(id) = upstream {
                     self.paths.insert(id, old.slice(0.0, at));
                 }

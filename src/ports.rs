@@ -5,6 +5,38 @@ pub enum Input {
     Free,
     Producer { enabled: bool, quota: usize },
     Upstream(SegmentId),
+    UpstreamPort { segment: SegmentId, output: usize },
+}
+
+impl Input {
+    pub fn source(self) -> Option<(SegmentId, usize)> {
+        match self {
+            Self::Upstream(segment) => Some((segment, 0)),
+            Self::UpstreamPort { segment, output } => Some((segment, output)),
+            _ => None,
+        }
+    }
+    pub(crate) fn upstream(segment: SegmentId, output: usize) -> Self {
+        if output == 0 {
+            Self::Upstream(segment)
+        } else {
+            Self::UpstreamPort { segment, output }
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum EntryPolicy {
+    #[default]
+    Single,
+    Merge,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ExitPolicy {
+    #[default]
+    Single,
+    Split,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

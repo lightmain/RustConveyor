@@ -13,18 +13,39 @@ pub(crate) struct ReadWork {
 }
 thread_local! {
     static READ_WORK: Cell<ReadWork> = const {Cell::new(ReadWork {nodes: 0, blocks: 0, items: 0})};
+    static GEOMETRY_WORK: Cell<ReadWork> = const {Cell::new(ReadWork {nodes: 0, blocks: 0, items: 0})};
+    static GEOMETRY_READ: Cell<bool> = const {Cell::new(false)};
 }
 pub(crate) fn read_work() -> ReadWork {
     READ_WORK.with(Cell::get)
 }
+pub(crate) fn geometry_read_work() -> ReadWork {
+    GEOMETRY_WORK.with(Cell::get)
+}
+pub(crate) fn with_geometry<T>(f: impl FnOnce() -> T) -> T {
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            GEOMETRY_READ.with(|c| c.set(self.0));
+        }
+    }
+    let previous = GEOMETRY_READ.with(|c| c.replace(true));
+    let _restore = Restore(previous);
+    f()
+}
 fn read(nodes: u64, blocks: u64, items: u64) {
-    READ_WORK.with(|c| {
+    let record = |c: &Cell<ReadWork>| {
         let mut n = c.get();
         n.nodes += nodes;
         n.blocks += blocks;
         n.items += items;
         c.set(n);
-    });
+    };
+    if GEOMETRY_READ.with(Cell::get) {
+        GEOMETRY_WORK.with(record);
+    } else {
+        READ_WORK.with(record);
+    }
 }
 type Link = Rc<NodeCell>;
 type Root = Option<Link>;
@@ -839,7 +860,14 @@ impl ItemQueue {
         }
     }
     pub fn set_head_distance(&mut self, distance: f64, journal: &mut Journal) -> Result<(), Error> {
-        if !distance.is_finite() || distance < 0.0 {
+        self.set_head_compensated(Distance::new(distance), journal)
+    }
+    pub(crate) fn set_head_compensated(
+        &mut self,
+        distance: Distance,
+        journal: &mut Journal,
+    ) -> Result<(), Error> {
+        if !distance.value().is_finite() || distance.cmp(Distance::default()).is_lt() {
             return Err(Error::Numerical);
         }
         let node = first(
@@ -849,7 +877,7 @@ impl ItemQueue {
         );
         journal.save(&node);
         if let Kind::Leaf { items, .. } = &mut node.borrow_mut().kind {
-            items[0].distance = Distance::new(distance);
+            items[0].distance = distance;
         }
         refresh_path(&node, self.minimum, journal);
         Ok(())
@@ -998,6 +1026,29 @@ impl ItemQueue {
         }
         journal.work.pops += 1;
         Ok(Some(id))
+    }
+    /// Removes every identity in O(items + nodes); no repeated head deletion.
+    /// Root ownership is restored by the object's frame snapshot on failure.
+    pub(crate) fn clear(&mut self, journal: &mut Journal) {
+        let mut stack: Vec<_> = self.root.take().into_iter().collect();
+        while let Some(node) = stack.pop() {
+            journal.work.visited_nodes += 1;
+            journal.work.released_nodes += 1;
+            match &node.borrow().kind {
+                Kind::Branch { left, right } => {
+                    stack.push(left.clone());
+                    stack.push(right.clone());
+                }
+                Kind::Leaf { items, .. } => {
+                    journal.work.visited_blocks += 1;
+                    journal.work.visited_items += items.len() as u64;
+                    for item in items {
+                        journal.retired.insert(item.id);
+                        journal.work.pops += 1;
+                    }
+                }
+            }
+        }
     }
     pub fn compress(&mut self, movement: f64, journal: &mut Journal) -> Result<(), Error> {
         self.compress_compensated(Distance::new(movement), journal)

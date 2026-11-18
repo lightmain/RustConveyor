@@ -202,18 +202,14 @@ fn middle_and_end_cells_keep_exact_ownership() {
         assert_eq!(s.object(node).unwrap().kind, ObjectKind::Junction);
         assert_eq!(s.stats().junctions, 1);
         assert_eq!(s.stats().blocks, 4);
-        assert_eq!(
-            s.stats().segments,
-            usize::from(at > 0.0) + usize::from(at < 3.0)
-        );
+        assert_eq!(s.stats().segments, usize::from(at > 0.0));
+        assert_eq!(downstream, None);
+        assert_eq!(s.object(node).unwrap().length, 4 - at as u32);
         for (item, _, pos) in before {
             let (owner, local) = s.locate(item).unwrap();
             if pos < at {
                 assert_eq!(Some(owner), upstream);
                 assert_eq!(local, pos);
-            } else if at < 3.0 && pos >= at + 1.0 {
-                assert_eq!(Some(owner), downstream);
-                assert_eq!(local, pos - at - 1.0);
             } else {
                 assert_eq!(owner, node);
                 assert_eq!(local, pos - at);

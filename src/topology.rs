@@ -1,8 +1,33 @@
 use crate::SegmentId;
-use crate::ports::{Input, Output};
+use crate::ports::{EntryPolicy, ExitPolicy, Input, Output};
 
 #[derive(Clone, Copy, Debug)]
 pub enum Edit {
+    PortOutput {
+        segment: SegmentId,
+        slot: usize,
+        output: Output,
+    },
+    PortInput {
+        segment: SegmentId,
+        slot: usize,
+        input: Input,
+    },
+    LinkPorts {
+        upstream: SegmentId,
+        output: usize,
+        downstream: SegmentId,
+        input: usize,
+    },
+    UnlinkPort {
+        upstream: SegmentId,
+        output: usize,
+    },
+    Policies {
+        segment: SegmentId,
+        entry: EntryPolicy,
+        exit: ExitPolicy,
+    },
     Output {
         segment: SegmentId,
         output: Output,
@@ -37,6 +62,13 @@ pub enum Edit {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EditResult {
+    Created(SegmentId),
+    Deleted(SegmentId),
+    Cleared(SegmentId),
+    Inserted {
+        segment: SegmentId,
+        item: crate::ItemId,
+    },
     Cut {
         upstream: SegmentId,
         downstream: SegmentId,

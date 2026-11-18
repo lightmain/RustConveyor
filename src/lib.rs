@@ -1,6 +1,8 @@
 //! Deterministic conveyor experiment.
 pub mod allocation;
 pub mod alpha_bench;
+mod branch_plan;
+pub mod grid;
 pub mod item_queue;
 pub mod junction;
 pub mod metrics;
@@ -42,6 +44,8 @@ pub enum Error {
     Numerical,
     Invariant,
     Injected,
+    InvalidCell,
+    OccupiedCell,
 }
 
 impl std::fmt::Display for Error {
