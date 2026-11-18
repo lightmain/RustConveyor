@@ -23,7 +23,8 @@ cargo run --release -p conveyor_viewer
 鼠标悬停物品可读精确位置，点击物品会选择其所属段并跟踪该 ItemId；
 也可以在 `Track ItemId` 中输入编号。
 
-`Source / Target` 选择上游/下游对象，`Target input` 选择普通入口0或汇入的入口0/1。
+编辑区的第一下拉框选择上游 `Source`，第二下拉框选择下游 `Target`；
+未选择时均显示 `Choose`。`Target input` 选择普通入口0或汇入的入口0/1。
 `Link ports` 连接端口并保留段边界，`Merge queues` 合并两段自由端点和队列，
 `Unlink source output` 断开上游出口。`Cut source` 在入口坐标的内部整数位置切断；
 `Create junction` 把该坐标开始的一格替换为汇入节点。

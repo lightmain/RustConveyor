@@ -21,3 +21,4 @@ run diagnostics bench --suite diagnostics --operations 10000
 run rings bench --suite alpha11 --frames 10000 --repeats 5
 run topology bench --suite alpha11-edits --operations 10000 --followup-frames 120 --repeats 5
 python3 docs/reports/alpha11_summarize.py > docs/reports/alpha-1.1-measurement-validation.log
+python3 docs/reports/alpha11_evidence.py > docs/reports/alpha-1.1-evidence-generation.log

@@ -26,6 +26,17 @@ cargo run --release -p conveyor_viewer
 脚本区分各组前120帧与后续窗口，后续窗口不一律假定稳态；
 核对时间分项、守恒存储界、固定定稿/预测次数与轨迹创建/析构。
 GUI与位置导出不计入此无界面性能矩阵。
+脚本最后运行 [alpha11_evidence.py](alpha11_evidence.py)，记录源码/发布二进制身份、
+八个进程的时间及RSS；结果见 [资源表](alpha-1.1-runtime-summary.md)。
+当前正式结果为13,210,600行、164分组，校验通过；完整解释见
+[本版报告](2026-11-18-alpha-1.1-development-report.md)。
+
+只重做数据分析与身份记录，不重新测速：
+
+```sh
+python3 docs/reports/alpha11_summarize.py
+python3 docs/reports/alpha11_evidence.py
+```
 
 图形功能与自动回归命令见
 [alpha-1.1-functional-acceptance.md](alpha-1.1-functional-acceptance.md)。

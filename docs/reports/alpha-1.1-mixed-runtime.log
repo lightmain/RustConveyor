@@ -1,0 +1,33 @@
+frame_ns=31500 edit_ns=42 plan_ns=2792 motion_ns=23542 commit_ns=208 stats_ns=4875 I=122885 M=16
+frame_ns=40792 edit_ns=42 plan_ns=3125 motion_ns=32541 commit_ns=250 stats_ns=4708 I=146595 M=16
+frame_ns=17250 edit_ns=42 plan_ns=2958 motion_ns=9375 commit_ns=209 stats_ns=4582 I=170511 M=17
+frame_ns=44333 edit_ns=8042 plan_ns=3792 motion_ns=25458 commit_ns=250 stats_ns=6708 I=122965 M=17
+frame_ns=33792 edit_ns=0 plan_ns=2959 motion_ns=26416 commit_ns=209 stats_ns=4124 I=146865 M=17
+frame_ns=39042 edit_ns=0 plan_ns=2334 motion_ns=32084 commit_ns=208 stats_ns=4332 I=170863 M=16
+frame_ns=38292 edit_ns=0 plan_ns=2917 motion_ns=29833 commit_ns=250 stats_ns=5208 I=122613 M=17
+frame_ns=46250 edit_ns=0 plan_ns=3125 motion_ns=38000 commit_ns=250 stats_ns=4834 I=146260 M=16
+frame_ns=30375 edit_ns=0 plan_ns=3208 motion_ns=22375 commit_ns=209 stats_ns=4542 I=169235 M=17
+frame_ns=35583 edit_ns=0 plan_ns=3292 motion_ns=27208 commit_ns=208 stats_ns=4792 I=122724 M=16
+frame_ns=41542 edit_ns=41 plan_ns=2792 motion_ns=33500 commit_ns=209 stats_ns=4916 I=146468 M=17
+frame_ns=18250 edit_ns=0 plan_ns=2542 motion_ns=11166 commit_ns=250 stats_ns=4250 I=170065 M=16
+frame_ns=44375 edit_ns=0 plan_ns=3875 motion_ns=34042 commit_ns=291 stats_ns=6084 I=122661 M=16
+frame_ns=44750 edit_ns=41 plan_ns=2709 motion_ns=37125 commit_ns=208 stats_ns=4583 I=146148 M=16
+frame_ns=31916 edit_ns=41 plan_ns=2542 motion_ns=24458 commit_ns=250 stats_ns=4583 I=168691 M=16
+       18.66 real        18.44 user         0.13 sys
+            30179328  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                2229  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   3  messages sent
+                   0  messages received
+                   0  signals received
+                  23  voluntary context switches
+                8948  involuntary context switches
+        264278016744  instructions retired
+         75363652669  cycles elapsed
+            23445912  peak memory footprint

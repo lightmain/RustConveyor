@@ -92,3 +92,12 @@ continuous_handoff_uses_space_released_during_frame` exit 101，物品仍在来�
 均 exit 0。
 
 这些是阶段证据，未代替最终 release 矩阵、环测试和 GUI 验收。
+
+## 最终源码复验
+
+最新源码已经从头运行工作区fmt、所有目标clippy、debug/release测试及release构建，
+记录见 [alpha-1.1-verification-final.log](alpha-1.1-verification-final.log)。
+65项测试分别在debug和release通过，共130次，没有失败或忽略。
+新增环、时序汇入、逻辑键、拓扑/消费器事务、深AVL访问和轨迹清理均在其中。
+完整测试目标数量与解释见 [开发验收报告](2026-11-18-alpha-1.1-development-report.md)。
+报告另汇总原生图形回归与正式性能证据，阶段通过率不再作为版本最终通过率。

@@ -1,0 +1,4 @@
+PASS all local Markdown links
+PASS summary / validation agreement: 164 groups, 13210600 rows, 401429 expected failures
+PASS nine data SHA256 entries and AVL teardown
+PASS two Python script syntax checks

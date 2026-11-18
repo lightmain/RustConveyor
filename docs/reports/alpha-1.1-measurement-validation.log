@@ -1,0 +1,27 @@
+Analyzing alpha11-scaling.csv
+Analyzing alpha11-edits.csv
+Analyzing alpha11-mixed.csv
+Analyzing alpha11-junction.csv
+Analyzing alpha11-rollback.csv
+Analyzing alpha11-diagnostics.csv
+Analyzing alpha11-rings.csv
+Analyzing alpha11-topology.csv
+{
+  "groups": 164,
+  "rows": 13210600,
+  "expected_failures": 401429,
+  "allocation": {
+    "allocated_nodes": 230038,
+    "released_nodes": 230038,
+    "requested_node_bytes": 36806080,
+    "peak_nodes": 31282,
+    "live_nodes_after_teardown": 0,
+    "teardown_released_nodes": 31248
+  },
+  "unexpected_failures": 0,
+  "timing_errors": 0,
+  "storage_errors": 0,
+  "planning_errors": 0,
+  "cleanup_errors": 0,
+  "conservation_errors": 0
+}

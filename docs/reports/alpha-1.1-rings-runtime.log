@@ -1,0 +1,108 @@
+alpha11_two_internal repeat=0 I=8 M=2
+alpha11_two_internal repeat=1 I=8 M=2
+alpha11_two_internal repeat=2 I=8 M=2
+alpha11_two_internal repeat=3 I=8 M=2
+alpha11_two_internal repeat=4 I=8 M=2
+alpha11_multi_internal repeat=0 I=128 M=32
+alpha11_multi_internal repeat=1 I=128 M=32
+alpha11_multi_internal repeat=2 I=128 M=32
+alpha11_multi_internal repeat=3 I=128 M=32
+alpha11_multi_internal repeat=4 I=128 M=32
+alpha11_scattered repeat=0 I=128 M=32
+alpha11_scattered repeat=1 I=128 M=32
+alpha11_scattered repeat=2 I=128 M=32
+alpha11_scattered repeat=3 I=128 M=32
+alpha11_scattered repeat=4 I=128 M=32
+alpha11_tight repeat=0 I=128 M=32
+alpha11_tight repeat=1 I=128 M=32
+alpha11_tight repeat=2 I=128 M=32
+alpha11_tight repeat=3 I=128 M=32
+alpha11_tight repeat=4 I=128 M=32
+alpha11_empty_ring repeat=0 I=0 M=8192
+alpha11_empty_ring repeat=1 I=0 M=8192
+alpha11_empty_ring repeat=2 I=0 M=8192
+alpha11_empty_ring repeat=3 I=0 M=8192
+alpha11_empty_ring repeat=4 I=0 M=8192
+alpha11_device_full repeat=0 I=16 M=3
+alpha11_device_full repeat=1 I=16 M=3
+alpha11_device_full repeat=2 I=16 M=3
+alpha11_device_full repeat=3 I=16 M=3
+alpha11_device_full repeat=4 I=16 M=3
+alpha11_long_ring repeat=0 I=64 M=16
+alpha11_long_ring repeat=1 I=64 M=16
+alpha11_long_ring repeat=2 I=64 M=16
+alpha11_long_ring repeat=3 I=64 M=16
+alpha11_long_ring repeat=4 I=64 M=16
+alpha11_long_chain repeat=0 I=64 M=16
+alpha11_long_chain repeat=1 I=64 M=16
+alpha11_long_chain repeat=2 I=64 M=16
+alpha11_long_chain repeat=3 I=64 M=16
+alpha11_long_chain repeat=4 I=64 M=16
+alpha11_long_ring repeat=0 I=512 M=128
+alpha11_long_ring repeat=1 I=512 M=128
+alpha11_long_ring repeat=2 I=512 M=128
+alpha11_long_ring repeat=3 I=512 M=128
+alpha11_long_ring repeat=4 I=512 M=128
+alpha11_long_chain repeat=0 I=512 M=128
+alpha11_long_chain repeat=1 I=512 M=128
+alpha11_long_chain repeat=2 I=512 M=128
+alpha11_long_chain repeat=3 I=512 M=128
+alpha11_long_chain repeat=4 I=512 M=128
+alpha11_long_ring repeat=0 I=4096 M=1024
+alpha11_long_ring repeat=1 I=4096 M=1024
+alpha11_long_ring repeat=2 I=4096 M=1024
+alpha11_long_ring repeat=3 I=4096 M=1024
+alpha11_long_ring repeat=4 I=4096 M=1024
+alpha11_long_chain repeat=0 I=4096 M=1024
+alpha11_long_chain repeat=1 I=4096 M=1024
+alpha11_long_chain repeat=2 I=4096 M=1024
+alpha11_long_chain repeat=3 I=4096 M=1024
+alpha11_long_chain repeat=4 I=4096 M=1024
+alpha11_long_ring repeat=0 I=32768 M=8192
+alpha11_long_ring repeat=1 I=32768 M=8192
+alpha11_long_ring repeat=2 I=32768 M=8192
+alpha11_long_ring repeat=3 I=32768 M=8192
+alpha11_long_ring repeat=4 I=32768 M=8192
+alpha11_long_chain repeat=0 I=32768 M=8192
+alpha11_long_chain repeat=1 I=32768 M=8192
+alpha11_long_chain repeat=2 I=32768 M=8192
+alpha11_long_chain repeat=3 I=32768 M=8192
+alpha11_long_chain repeat=4 I=32768 M=8192
+alpha11_deep_internal repeat=0 I=1000 M=2
+alpha11_deep_internal repeat=1 I=1000 M=2
+alpha11_deep_internal repeat=2 I=1000 M=2
+alpha11_deep_internal repeat=3 I=1000 M=2
+alpha11_deep_internal repeat=4 I=1000 M=2
+alpha11_deep_internal repeat=0 I=10000 M=2
+alpha11_deep_internal repeat=1 I=10000 M=2
+alpha11_deep_internal repeat=2 I=10000 M=2
+alpha11_deep_internal repeat=3 I=10000 M=2
+alpha11_deep_internal repeat=4 I=10000 M=2
+alpha11_deep_internal repeat=0 I=100000 M=2
+alpha11_deep_internal repeat=1 I=100000 M=2
+alpha11_deep_internal repeat=2 I=100000 M=2
+alpha11_deep_internal repeat=3 I=100000 M=2
+alpha11_deep_internal repeat=4 I=100000 M=2
+alpha11_deep_internal repeat=0 I=1000000 M=2
+alpha11_deep_internal repeat=1 I=1000000 M=2
+alpha11_deep_internal repeat=2 I=1000000 M=2
+alpha11_deep_internal repeat=3 I=1000000 M=2
+alpha11_deep_internal repeat=4 I=1000000 M=2
+     1006.56 real      1002.92 user         2.39 sys
+           141508608  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                9271  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   3  messages sent
+                   0  messages received
+                   0  signals received
+                  28  voluntary context switches
+               89645  involuntary context switches
+      15339309367535  instructions retired
+       3972201599474  cycles elapsed
+            84804088  peak memory footprint

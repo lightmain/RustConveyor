@@ -1,0 +1,15 @@
+{
+  "source": "results/alpha11-diagnostics.csv",
+  "rows": 10000,
+  "expected_failures": 1429,
+  "produced": 0,
+  "consumed": 143,
+  "errors": {
+    "unexpected_failures": 0,
+    "timing_errors": 0,
+    "storage_errors": 0,
+    "planning_errors": 0,
+    "cleanup_errors": 0,
+    "conservation_errors": 0
+  }
+}

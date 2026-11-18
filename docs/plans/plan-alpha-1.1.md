@@ -1,7 +1,9 @@
 # RustConveyor alpha-1.1 版本规划
 
-日期：2026-11-18。状态：**实施中；尚未完成新规则、图形观察器与正式验收**。
-当前已完成的版本仍为 [alpha-1.0](plan-alpha-1.0.md)；本文不代表阶段切换、发布或新增 Git 标签。
+日期：2026-11-18。状态：**alpha-1.1 已完成**，Git标签 `alpha-1.1`。
+任务1～14均已完成；65项测试在debug/release均通过，原生界面回归和八套正式矩阵通过。
+证据见 [开发与验收报告](../reports/2026-11-18-alpha-1.1-development-report.md)、
+[执行进度](alpha-1.1-execution.md)及 [功能验收步骤](../reports/alpha-1.1-functional-acceptance.md)。
 
 本版验证单线程连续跨段交接与普通段组成的环。环不使用专用队列、全局相位或同步旋转求解：
 **没有可启动的运动/接收机会时允许堵死；存在可传播的实际空隙时，由空隙决定处理顺序。**
@@ -19,7 +21,7 @@
 | 生产与消费 | 保留明确设备额度、启停与帧末普通生产；生产摆放不是额外运动 |
 | 事务、监控与开发边界 | 继承 alpha-1.0 第 4.6 节、第 6～7 节，增加规划与空间传播工作量 |
 
-这些替代关系在实现并验证后才生效；alpha-1.0 的历史验收结论保留。
+这些替代关系已进入本版实现；alpha-1.0 的历史验收结论保留。
 [旧设计报告](../reports/2026-11-17-continuous-handoff-design.md)第 2～4 节的连续时间、
 跨接缝跟随与 AVL 批量预测可作为设计依据；环路规则以本文为准。
 旧报告第 7 节的 SCC、周期队列、满环同步运动，以及依赖这些机制的实施次序不进入本版。
@@ -233,12 +235,19 @@ P 为实际生成/查询的轨迹片段与约束工作。当前端口度数固�
 一帧编辑：在普通帧成本上加 E 次实际编辑成本
 ```
 
-这是待证明和测速的目标，不是已经成立的新复杂度结论。
+这是验收目标，实测与独立审查分别给出证据，不以计时替代复杂度论证。
 需先验证 `W=O(M+J+A+K)`，并给出 P 的上界；
 只有轨迹和预约工作同样受段/端口/事件数限制后，
 才可归约为 `O((M+J+K) log N)`。
 若片段、重复预测或引用查询随环长/深链出现额外增长，应保留实际项并修正实现，
 不能通过隐藏扫描、截断精度或延后任务维持漂亮公式。
+
+完成后的 [独立审查](../reviews/2026-11-18-alpha-1.1-implementation-review.md)
+给出 `W=O(S+A+K)`、结构访问口径 `P=O((S+K)log(S+K+2))`，其中 `S=M+J`。
+实际物品/对象/轨迹树成本直接求和为
+`O((S+A+K)[log(I+2)+log(S+K+2)])`，在固定端口度数与额度下达到普通帧目标。
+不把已经包含对数结构访问的P再次乘logN。完整矩阵1,321万行验证固定次数定稿、
+存储与清理边界；测速本身不作为渐近复杂度证明。
 
 初始化、全量验证及位置导出仍是诊断接口，可按实际规模计费，不能进入帧或编辑热路径。
 计时继承原 CSV 口径；额外记录起点数、预测/定稿次数、通知数、入队/出队次数、
@@ -280,7 +289,7 @@ Rust 自带测试框架；重要规则先写并实际运行正确失败的测试
 
 ## 9. 实施任务与验证入口
 
-以下任务开始按依赖实施，完成状态与证据随阶段更新。源代码与测试沿用 `src/`、`tests/`；规则维护在本文，
+以下任务保留原依赖与验收条件，任务1～14均已完成。源代码与测试沿用 `src/`、`tests/`；规则维护在本文，
 新测速结果进入 `docs/reports/`，独立审查证据进入 `docs/reviews/`。
 继续使用标准库、安全 Rust、`snake_case` 命名与显式 `Result`；
 不因规划需要引入第三方依赖。接口风格例如
@@ -291,10 +300,10 @@ Rust 自带测试框架；重要规则先写并实际运行正确失败的测试
 | --- | --- | --- | --- |
 | 1. 连续接缝参考与 RED | 无 | `tests/support/reference.rs`、`tests/flow.rs`、`tests/motion.rs` | 独立参考与第 2 节数值例；运行 `cargo test --test flow` 确认现实现因旧交接规则失败 |
 | 2. AVL 只读轨迹预测 | 1 | `src/item_queue.rs`、`src/segment.rs`、`tests/motion.rs`、`tests/complexity.rs` | 输出/停止轨迹与批量运动一致，无逐件展开；`cargo test --test motion --test complexity` |
-| 3. 无环连续规划与应用 | 2 | `src/simulation.rs`、`src/ports.rs`、`src/motion_plan.rs`（拟新增）、`tests/flow.rs` | 同帧空间、剩余时间、拆段等价；`cargo test --test flow` |
+| 3. 无环连续规划与应用 | 2 | `src/simulation.rs`、`src/ports.rs`、`src/motion_plan.rs`、`tests/flow.rs` | 同帧空间、剩余时间、拆段等价；`cargo test --test flow` |
 | 4. 时序汇入 | 3 | `src/junction.rs`、`src/simulation.rs`、`src/ports.rs`、`tests/junction.rs` | 到达时刻、近接缝竞争、隔离入口、轮流优先及生产额度正确；`cargo test --test junction` |
 | 5. 局部拓扑与允许闭合 | 3 | `src/topology.rs`、`src/simulation.rs`、`tests/edits.rs` | 配置边界与逻辑键继承，移除全链查环/改接扫描，拒绝自链接/最后合段；`cargo test --test edits` |
-| 6. 空间起点与普通环 | 4、5 | `src/motion_plan.rs`、`src/simulation.rs`、`tests/loops.rs`（拟新增）、`tests/complexity.rs` | 第 4 节规则、内部/微小空隙进展与有界队列；创建测试后运行 `cargo test --test loops --test complexity` |
+| 6. 空间起点与普通环 | 4、5 | `src/motion_plan.rs`、`src/simulation.rs`、`tests/loops.rs`、`tests/complexity.rs` | 第 4 节规则、内部/微小空隙进展与有界队列；`cargo test --test loops --test complexity` |
 | 7. 规划状态撤销 | 6；事务随前项同步维护 | `src/simulation.rs`、`src/motion_plan.rs`、`tests/flow.rs`、`tests/edits.rs`、`tests/loops.rs` | 扩展故障点、撤销和再次执行一致，无全量恢复；运行上述三个测试目标 |
 | 8. 工作量与计时 | 3；环指标需 6 | `src/metrics.rs`、`src/main.rs`、`tests/metrics.rs`、`tests/complexity.rs` | W/P、查询深度与清理成本进入 CSV；`cargo test --test metrics --test complexity` |
 | 9. 性能案例与正式实验 | 7、8 | `src/scenarios.rs`、`src/main.rs`、`docs/reports/commands.md`、本版测速报告 | 完成第 7 节矩阵与工作量论证；新增 suite 实现后记录完整命令与实测限制 |
@@ -314,15 +323,15 @@ cargo test
 cargo test --release
 ```
 
-现有可运行的回归测速入口见 [commands.md](../reports/commands.md)；
-新环/连续交接 suite 尚未加入 CLI，不提供虚构的可运行命令。
-其实现后补充固定种子、规模、重复次数、输出路径和编辑后跟踪帧数，
-再运行正式实验。本轮用户已要求使用 Git 进行版本管理，按阶段创建提交；
+完整可运行的测速入口见 [commands.md](../reports/commands.md) 和
+[run-alpha11.sh](../reports/run-alpha11.sh)。新增 `alpha11` 与 `alpha11-edits`
+suite已加入CLI，使用显式逻辑键、二进制微隙、5次重复及120帧编辑跟踪。
+本轮用户已要求使用 Git 进行版本管理，按阶段创建提交；
 最终完成后才标记 alpha-1.1，未要求推送远端。
 
-本次规划的验收是范围与状态清楚、继承/替代关系一致、任务可验证、文档链接有效。
-实现完成的验收另需新规则测试、release 实验、独立审查与相应证据，
-不能把本次文档检查表述为算法已经通过。
+原规划审阅仅验证范围、继承关系、任务与链接，不能作为算法通过证据。
+本次版本完成另有新规则测试、release矩阵、核心/观察器/统计独立审查和完整记录，
+具体结论与限制以本版开发验收报告为准。
 
 ## 10. 图形化观察器（追加任务）
 

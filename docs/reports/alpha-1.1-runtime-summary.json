@@ -1,0 +1,73 @@
+{
+  "source_revision": "53a2246861d7a4e05f2b7c56b5d0318be6ecd60b",
+  "binary_sha256": {
+    "rust_conveyor": "7f1d8a8577a64f4c81e44fba683af5cd3cfce42b7c7f270e78a9bee7161be84d",
+    "conveyor_viewer": "407fcb39b09a576e869dfccbd7229eaa51774151979c9a302be5e446002c2833"
+  },
+  "runtimes": [
+    {
+      "suite": "scaling",
+      "real_seconds": 551.62,
+      "user_seconds": 543.45,
+      "system_seconds": 5.03,
+      "maximum_rss_bytes": 105529344,
+      "csv_bytes": 431188414
+    },
+    {
+      "suite": "edits",
+      "real_seconds": 15.86,
+      "user_seconds": 15.47,
+      "system_seconds": 0.19,
+      "maximum_rss_bytes": 26083328,
+      "csv_bytes": 602328301
+    },
+    {
+      "suite": "mixed",
+      "real_seconds": 18.66,
+      "user_seconds": 18.44,
+      "system_seconds": 0.13,
+      "maximum_rss_bytes": 30179328,
+      "csv_bytes": 109779144
+    },
+    {
+      "suite": "junction",
+      "real_seconds": 7.07,
+      "user_seconds": 7.0,
+      "system_seconds": 0.03,
+      "maximum_rss_bytes": 19136512,
+      "csv_bytes": 29158534
+    },
+    {
+      "suite": "rollback",
+      "real_seconds": 42.0,
+      "user_seconds": 41.67,
+      "system_seconds": 0.22,
+      "maximum_rss_bytes": 91619328,
+      "csv_bytes": 82740544
+    },
+    {
+      "suite": "diagnostics",
+      "real_seconds": 1.44,
+      "user_seconds": 1.42,
+      "system_seconds": 0.01,
+      "maximum_rss_bytes": 105562112,
+      "csv_bytes": 2132102
+    },
+    {
+      "suite": "rings",
+      "real_seconds": 1006.56,
+      "user_seconds": 1002.92,
+      "system_seconds": 2.39,
+      "maximum_rss_bytes": 141508608,
+      "csv_bytes": 197121086
+    },
+    {
+      "suite": "topology",
+      "real_seconds": 142.09,
+      "user_seconds": 141.42,
+      "system_seconds": 0.36,
+      "maximum_rss_bytes": 15958016,
+      "csv_bytes": 1276203684
+    }
+  ]
+}
