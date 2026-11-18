@@ -7,7 +7,9 @@ mod reference;
 #[test]
 fn continuous_handoff_uses_space_released_during_frame() {
     let mut sim = Simulator::new(Config::default()).unwrap();
-    let a = sim.add_segment(1, &[0.01]).unwrap();
+    // The decimal example has an exact 0.25 gap. Construct the same legal
+    // gap in binary rather than a ~1e-17 real compensated shortfall.
+    let a = sim.add_segment(1, &[0.25 - (1.0 - 0.76)]).unwrap();
     let b = sim.add_segment(1, &[0.76]).unwrap();
     sim.link(a, b, 0).unwrap();
     let expected = reference::continuous_route(
@@ -35,6 +37,83 @@ fn handoff_at_frame_start_spends_only_one_frame_of_motion() {
     sim.step(None, None).unwrap();
     assert_eq!(sim.locate(ItemId(1)).unwrap().0, b);
     assert!((sim.locate(ItemId(1)).unwrap().1 - sim.config().dt).abs() < 1e-12);
+}
+
+#[test]
+fn continuous_handoff_stops_with_the_actual_frontier_mid_frame() {
+    let mut sim = Simulator::new(Config::default()).unwrap();
+    let b = sim.add_segment(1, &[0.01, 0.25, 0.25, 0.25]).unwrap();
+    let space = sim.object(b).unwrap().entrance_space();
+    let a = sim.add_segment(1, &[0.25 - space]).unwrap();
+    sim.link(a, b, 0).unwrap();
+    sim.step(None, None).unwrap();
+    assert_eq!(sim.locate(ItemId(5)).unwrap().0, b);
+    assert!(sim.locate(ItemId(5)).unwrap().1.abs() < 1e-12);
+    assert!((sim.locate(ItemId(4)).unwrap().1 - 0.25).abs() < 1e-12);
+    sim.validate().unwrap();
+}
+
+#[test]
+fn empty_target_keeps_the_next_boundary_in_its_safety_horizon() {
+    let mut sim = Simulator::new(Config {
+        minimum: 1.0,
+        dt: 0.25,
+        ..Config::default()
+    })
+    .unwrap();
+    let a = sim.add_segment(1, &[0.0]).unwrap();
+    let empty = sim.add_segment(1, &[]).unwrap();
+    let b = sim.add_segment(1, &[1.0]).unwrap();
+    let c = sim.add_segment(1, &[0.0, 1.0]).unwrap();
+    sim.link(a, empty, 0).unwrap();
+    sim.link(empty, b, 0).unwrap();
+    sim.link(b, c, 0).unwrap();
+    sim.step(None, None).unwrap();
+    assert_eq!(sim.locate(ItemId(1)).unwrap(), (empty, 0.0));
+    assert_eq!(sim.locate(ItemId(2)).unwrap(), (b, 0.0));
+    sim.validate().unwrap();
+}
+
+#[test]
+fn transparent_port_counts_both_endpoints_when_delta_equals_minimum() {
+    let mut sim = Simulator::new(Config {
+        dt: 0.25,
+        ..Config::default()
+    })
+    .unwrap();
+    let a = sim.add_segment(1, &[0.0, 0.25]).unwrap();
+    let b = sim.add_segment(1, &[]).unwrap();
+    sim.link(a, b, 0).unwrap();
+    let frame = sim.step(None, None).unwrap();
+    assert_eq!(frame.stats.transferred, 2);
+    assert_eq!(sim.locate(ItemId(1)).unwrap(), (b, 0.25));
+    assert_eq!(sim.locate(ItemId(2)).unwrap(), (b, 0.0));
+    sim.validate().unwrap();
+}
+
+#[test]
+fn segment_length_configuration_is_checked_before_allocating_ids() {
+    for minimum in [1.0, 1.25] {
+        let mut sim = Simulator::new(Config {
+            minimum,
+            dt: 0.25,
+            ..Config::default()
+        })
+        .unwrap();
+        if minimum == 1.0 {
+            assert!(sim.add_segment(1, &[]).is_ok());
+        } else {
+            assert_eq!(sim.add_segment(1, &[]), Err(Error::InvalidConfig));
+            assert_eq!(sim.add_segment(2, &[]).unwrap().0, 1);
+        }
+    }
+    let mut sim = Simulator::new(Config {
+        minimum: 1.0,
+        dt: 1.0,
+        ..Config::default()
+    })
+    .unwrap();
+    assert_eq!(sim.add_segment(1, &[]), Err(Error::InvalidConfig));
 }
 
 #[test]
@@ -71,29 +150,29 @@ fn production_uses_post_motion_space_and_compact_placement() {
 }
 
 #[test]
-fn transfers_wait_until_next_frame_and_keep_ids() {
+fn transfers_continue_in_the_same_frame_and_keep_ids() {
     let mut s = Simulator::new(Config::default()).unwrap();
     let a = s.add_segment(1, &[0.0]).unwrap();
     let b = s.add_segment(1, &[]).unwrap();
     s.link(a, b, 0).unwrap();
     s.step(None, None).unwrap();
-    assert_eq!(s.locate(ItemId(1)).unwrap(), (b, 0.0));
-    s.step(None, None).unwrap();
+    assert_eq!(s.locate(ItemId(1)).unwrap().0, b);
     assert!((s.locate(ItemId(1)).unwrap().1 - 1.0 / 60.0).abs() < 1e-12);
+    s.step(None, None).unwrap();
+    assert!((s.locate(ItemId(1)).unwrap().1 - 2.0 / 60.0).abs() < 1e-12);
     assert_eq!(s.stats().transferred, 1);
     s.validate().unwrap();
 }
 
 #[test]
-fn target_space_is_reserved_before_motion() {
+fn target_released_space_is_used_at_the_safe_arrival_time() {
     let mut s = Simulator::new(Config::default()).unwrap();
-    let a = s.add_segment(1, &[0.0]).unwrap();
+    let a = s.add_segment(1, &[0.25 - (1.0 - 0.76)]).unwrap();
     let b = s.add_segment(1, &[0.76]).unwrap();
     s.link(a, b, 0).unwrap();
     s.step(None, None).unwrap();
-    assert_eq!(s.locate(ItemId(1)).unwrap().0, a);
-    s.step(None, None).unwrap();
     assert_eq!(s.locate(ItemId(1)).unwrap().0, b);
+    assert!((s.locate(ItemId(1)).unwrap().1 - (1.0 / 60.0 - 0.01)).abs() < 1e-12);
 }
 
 #[test]
@@ -392,9 +471,8 @@ fn transfer_keeps_low_order_entrance_distance() {
     sim.link(source, target, 0).unwrap();
     let frame = sim.step(None, None).unwrap();
     assert_eq!(frame.stats.transferred, 1);
-    assert_eq!(sim.locate(ItemId(1)).unwrap(), (target, 0.0));
-    // Rounding the received gap before storing it would leave a nonzero
-    // low-order overfill or shortfall instead of an exact entrance placement.
-    assert_eq!(sim.object(target).unwrap().entrance_space(), 0.0);
+    assert_eq!(sim.locate(ItemId(1)).unwrap().0, target);
+    // The received gap preserves the low part while the new tail spends Δ.
+    assert!((sim.object(target).unwrap().entrance_space() - sim.config().dt).abs() < 1e-30);
     sim.validate().unwrap();
 }

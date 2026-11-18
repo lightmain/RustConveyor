@@ -30,39 +30,28 @@ pub struct Reference {
 }
 impl Reference {
     pub fn step(&mut self, producer: bool, consumer: bool, delta: f64) {
-        let mut permits = vec![false; self.queues.len()];
-        for (i, permit) in permits.iter_mut().enumerate().take(self.queues.len() - 1) {
-            let next = &self.queues[i + 1];
-            let space = next.last().map_or(self.lengths[i + 1], |x| x.1);
-            *permit = space >= 0.25
-                && self.queues[i]
-                    .first()
-                    .is_some_and(|x| x.1 + delta >= self.lengths[i]);
+        let mut offsets = Vec::with_capacity(self.lengths.len() + 1);
+        offsets.push(0.0);
+        for length in &self.lengths {
+            offsets.push(offsets.last().unwrap() + length);
         }
-        let last = permits.len() - 1;
-        permits[last] = consumer;
-        let mut incoming = Vec::new();
-        for (i, queue) in self.queues.iter_mut().enumerate() {
-            if permits[i]
-                && queue
-                    .first()
-                    .is_some_and(|x| x.1 + delta >= self.lengths[i])
-            {
-                let item = queue.remove(0).0;
-                if i == last {
-                    self.consumed += 1;
-                } else {
-                    incoming.push((i + 1, item));
-                }
-            }
-            let mut ahead = self.lengths[i] + 0.25;
-            for item in queue.iter_mut() {
-                item.1 = (item.1 + delta).min(ahead - 0.25);
-                ahead = item.1;
-            }
+        let length = *offsets.last().unwrap();
+        let mut all = Vec::new();
+        for i in (0..self.queues.len()).rev() {
+            all.extend(self.queues[i].drain(..).map(|(id, p)| (id, p + offsets[i])));
         }
-        for (i, item) in incoming {
-            self.queues[i].push((item, 0.0));
+        let mut quota = usize::from(consumer);
+        let mut ahead = length + 0.25;
+        for (id, position) in all {
+            let next = (position + delta).min(ahead - 0.25);
+            if quota > 0 && next >= length {
+                quota -= 1;
+                self.consumed += 1;
+                continue;
+            }
+            let i = (offsets.partition_point(|&o| o <= next) - 1).min(self.queues.len() - 1);
+            self.queues[i].push((id, next - offsets[i]));
+            ahead = next;
         }
         if producer {
             let space = self.queues[0].last().map_or(self.lengths[0], |x| x.1);

@@ -3,6 +3,7 @@ pub mod allocation;
 pub mod item_queue;
 pub mod junction;
 pub mod metrics;
+pub mod motion_plan;
 pub mod ports;
 pub mod scenarios;
 pub mod segment;

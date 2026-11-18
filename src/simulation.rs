@@ -1,8 +1,9 @@
 //! All fallible frame work shares one local undo journal. External queries
 //! are available only at frame boundaries.
 use crate::item_queue::{Index, ItemQueue, Journal, Work};
+use crate::motion_plan::{self, PlanningWork};
 use crate::ports::{Input, Output};
-use crate::segment::advance;
+use crate::segment::apply_motion;
 use crate::topology::{Edit, EditResult};
 use crate::{Error, ItemId, SegmentId};
 use std::cell::RefCell;
@@ -130,6 +131,7 @@ pub enum Fault {
 pub struct Frame {
     pub stats: Stats,
     pub work: Work,
+    pub planning: PlanningWork,
     pub edit: Option<EditResult>,
     pub success: bool,
     pub error: Option<Error>,
@@ -169,10 +171,6 @@ struct Scalars {
     stats: Stats,
     last_segment: u32,
     last_item: u64,
-}
-enum Candidate {
-    Existing(SegmentId),
-    Producer,
 }
 
 pub struct Simulator {
@@ -259,6 +257,8 @@ impl Simulator {
     ) -> Result<SegmentId, Error> {
         if length == 0
             || length > 1 << 30
+            || self.config.minimum > length as f64
+            || self.config.speed * self.config.dt >= length as f64
             || (self.stats().items as u64)
                 .checked_add(count as u64)
                 .is_none_or(|n| n > 1 << 53)
@@ -364,6 +364,14 @@ impl Simulator {
         }
         if a.output != Output::Free || b.inputs[input] != Input::Free {
             return Err(Error::OccupiedEndpoint);
+        }
+        if b.kind == ObjectKind::Ordinary
+            && !b.queue.is_empty()
+            && a.queue
+                .translated_head_excess(b.queue.remaining_distance(b.length as f64))
+                .is_some_and(|gap| gap < 0.0)
+        {
+            return Err(Error::InsufficientSpace);
         }
         self.check_cycle(upstream, downstream)?;
         let next = Rc::downgrade(&self.object(downstream)?.topology);
@@ -748,18 +756,6 @@ impl Simulator {
             downstream,
         })
     }
-    fn candidate(&self, input: Input) -> Option<Candidate> {
-        match input {
-            Input::Upstream(id) => self
-                .object(id)
-                .ok()
-                .and_then(|o| o.queue.head_distance())
-                .filter(|&d| d <= self.config.speed * self.config.dt)
-                .map(|_| Candidate::Existing(id)),
-            Input::Producer { enabled: true, .. } => Some(Candidate::Producer),
-            _ => None,
-        }
-    }
     fn execute(
         &mut self,
         edit: Option<Edit>,
@@ -775,77 +771,29 @@ impl Simulator {
             return Err(Error::Injected);
         }
         let t = Instant::now();
-        let mut ids = Vec::with_capacity(self.objects.len());
-        ids.extend(self.active_ids());
-        let mut quotas = BTreeMap::new();
-        let mut producers = BTreeSet::new();
-        let mut winners = BTreeMap::new();
-        for &id in &ids {
-            let o = self.object(id)?;
-            let q = match o.output {
-                Output::Consumer {
-                    enabled: true,
-                    quota,
-                } => {
-                    if o.kind == ObjectKind::Junction {
-                        1
-                    } else {
-                        quota
-                    }
-                }
-                _ => 0,
-            };
-            quotas.insert(id, q);
-        }
-        for &target in &ids {
-            let o = self.object(target)?;
-            if !o.has_entrance_space(self.config.minimum) {
-                continue;
-            }
-            if o.kind == ObjectKind::Junction {
-                let a = o.priority;
-                let b = 1 - a;
-                let winner = self
-                    .candidate(o.inputs[a])
-                    .map(|c| (a, c))
-                    .or_else(|| self.candidate(o.inputs[b]).map(|c| (b, c)));
-                if let Some((slot, candidate)) = winner {
-                    winners.insert(target, slot);
-                    match candidate {
-                        Candidate::Existing(source) => {
-                            quotas.insert(source, 1);
-                        }
-                        Candidate::Producer => {
-                            producers.insert(target);
-                        }
-                    }
-                }
-            } else if let Some(Candidate::Existing(source)) = self.candidate(o.inputs[0]) {
-                quotas.insert(source, 1);
-            }
-        }
+        let plan = motion_plan::plan(self)?;
+        let winners: BTreeMap<_, _> = plan
+            .objects
+            .iter()
+            .filter_map(|p| p.winner.map(|slot| (p.id, slot)))
+            .collect();
+        frame.planning = plan.work;
         frame.boundary_plan_ns = elapsed(t);
         let t = Instant::now();
-        let mut departures = LinkedList::new();
         let mut motion_result = Ok(());
-        for (number, &id) in ids.iter().enumerate() {
+        for (number, planned) in plan.objects.iter().enumerate() {
+            let id = planned.id;
             let o = self.objects.get_mut(&id).unwrap();
             tx.save(id, o);
-            match advance(
+            if let Err(e) = apply_motion(
                 &mut o.queue,
-                self.config.speed * self.config.dt,
-                quotas[&id],
+                &planned.motion,
+                crate::item_queue::Distance::new(self.config.speed * self.config.dt),
                 &mut tx.nodes,
+                &mut frame.planning,
             ) {
-                Ok(items) => {
-                    for item in items {
-                        departures.push_back((item, o.output));
-                    }
-                }
-                Err(e) => {
-                    motion_result = Err(e);
-                    break;
-                }
+                motion_result = Err(e);
+                break;
             }
             o.queue.set_owner(id, &mut tx.nodes);
             if fault == Some(Fault::AfterMotion(number + 1)) {
@@ -857,30 +805,35 @@ impl Simulator {
         motion_result?;
         let t = Instant::now();
         let result = (|| {
-            for (item, output) in departures {
-                match output {
-                    Output::Consumer { .. } => self.scalars.stats.consumed += 1,
-                    Output::Downstream { segment, .. } => {
-                        let o = self.objects.get_mut(&segment).ok_or(Error::Invariant)?;
-                        tx.save(segment, o);
-                        if !o.has_entrance_space(self.config.minimum) {
-                            return Err(Error::InsufficientSpace);
+            for planned in &plan.objects {
+                let output = self.object(planned.id)?.output;
+                for event in &planned.motion.departures {
+                    let item = event.item;
+                    match output {
+                        Output::Consumer { .. } => self.scalars.stats.consumed += 1,
+                        Output::Downstream { segment, .. } => {
+                            let o = self.objects.get_mut(&segment).ok_or(Error::Invariant)?;
+                            tx.save(segment, o);
+                            let distance = o
+                                .queue
+                                .remaining_distance(o.length as f64)
+                                .minus(event.profile.end());
+                            o.queue.push_compensated(item, distance, &mut tx.nodes)?;
+                            o.queue.set_owner(segment, &mut tx.nodes);
+                            if let Some(&slot) = winners.get(&segment) {
+                                o.priority = 1 - slot;
+                            }
+                            self.scalars.stats.transferred += 1;
                         }
-                        let distance = o.queue.remaining_distance(o.length as f64);
-                        o.queue.push_compensated(item, distance, &mut tx.nodes)?;
-                        o.queue.set_owner(segment, &mut tx.nodes);
-                        if let Some(&slot) = winners.get(&segment) {
-                            o.priority = 1 - slot;
-                        }
-                        self.scalars.stats.transferred += 1;
+                        _ => return Err(Error::Invariant),
                     }
-                    _ => return Err(Error::Invariant),
                 }
             }
-            for &id in &ids {
+            for planned in &plan.objects {
+                let id = planned.id;
                 let o = self.object(id)?;
                 let quota = if o.kind == ObjectKind::Junction {
-                    usize::from(producers.contains(&id))
+                    usize::from(planned.producer_slot.is_some())
                 } else {
                     match o.inputs[0] {
                         Input::Producer {
@@ -904,7 +857,7 @@ impl Simulator {
                     };
                     o.queue.push(item, distance, &mut tx.nodes)?;
                     o.queue.set_owner(id, &mut tx.nodes);
-                    if let Some(&slot) = winners.get(&id) {
+                    if let Some(slot) = planned.winner {
                         o.priority = 1 - slot;
                     }
                     self.scalars.stats.produced += 1;

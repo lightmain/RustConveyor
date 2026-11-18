@@ -60,3 +60,35 @@ Step6：cov_config=null，CHECK_TARGETS=TARGETS，CHECK_COV_MODE=skip。
 Step7：`utree flush --repo-path <workspace>` exit 0，generation_duration_min=4.1。
 范围、缺陷分析、生成用例、
 验证结果分别见上文；整个 alpha-1.1 最终回归结果将在正式报告补充。
+
+## 连续规划实施复验
+
+已经加入补偿空隙摘要、只读边界预测、持久化停走 AVL 轨迹、
+下游定稿通知上游、原有队列批量应用和剩余时间交接。
+拓扑闭合尚未对外启用；逻辑键和环验收是下一阶段。
+
+测试初态复核发现两处需要校正：
+
+- 十进制数值例的 `0.01 + (1−0.76)` 在二进制补偿下略小于 0.25；
+  用 `0.25−(1−0.76)` 构造合法源距离。预期值容差仍为 1e-12，
+  没有用容差放行真实接缝不足。
+- 汇入来源原本在节点编辑帧前创建，编辑帧已经把两件压到各自出口，
+  因此那次失败不能证明“先到优先”。改为编辑帧后创建来源。
+
+以 `git archive beb19ae` 提取不变的旧源码到被忽略的
+`target/alpha-1.1-red-proof`，仅校正这两处测试 fixture：
+`cargo test -p rust_conveyor --test junction earlier_safe_arrival_wins_before_round_robin_priority`
+exit 101，较早来源未接收；`cargo test -p rust_conveyor --test flow
+continuous_handoff_uses_space_released_during_frame` exit 101，物品仍在来源。
+这两次是正确初态下的 RED 证据，不依赖此前有误的 fixture。
+
+新源码 `cargo test -p rust_conveyor` 在扩展边界测试前 41 项全通过；
+扩展后 `cargo test -p rust_conveyor --test flow --test junction --test complexity`
+28 项全通过（19+6+3）。边界覆盖帧中停止、空目标的再下游、
+Δ=d_min 双端点、段长配置和低位入口距离。
+长链规模 10/100/1,000/10,000 段，验证每段定稿一次、无保守起点预测、
+每关系一次通知、轨迹节点/查询计数均低于 40 倍段数、查询深度小于 32。
+`cargo fmt -p rust_conveyor` 与 `cargo clippy -p rust_conveyor --all-targets -- -D warnings`
+均 exit 0。
+
+这些是阶段证据，未代替最终 release 矩阵、环测试和 GUI 验收。

@@ -38,7 +38,7 @@ impl Distance {
         }
     }
 
-    fn add(&mut self, change: f64) {
+    pub(crate) fn add(&mut self, change: f64) {
         let sum = self.main + change;
         let part = sum - self.main;
         let error = (self.main - (sum - part)) + (change - part);
@@ -47,12 +47,12 @@ impl Distance {
         self.correction = low - (self.main - sum);
     }
 
-    fn combine(mut self, other: Self) -> Self {
+    pub(crate) fn combine(mut self, other: Self) -> Self {
         self.add(other.main);
         self.add(other.correction);
         self
     }
-    fn scaled(count: usize, minimum: f64) -> Self {
+    pub(crate) fn scaled(count: usize, minimum: f64) -> Self {
         let main = count as f64 * minimum;
         Self {
             main,
@@ -64,6 +64,24 @@ impl Distance {
     }
     fn excess(self, minimum: f64) -> f64 {
         (self.main - minimum) + self.correction
+    }
+    pub(crate) fn minus(self, other: Self) -> Self {
+        self.combine(Self {
+            main: -other.main,
+            correction: -other.correction,
+        })
+    }
+    pub(crate) fn cmp(self, other: Self) -> std::cmp::Ordering {
+        let diff = self.minus(other);
+        diff.main
+            .total_cmp(&0.0)
+            .then_with(|| diff.correction.total_cmp(&0.0))
+    }
+    pub(crate) fn min(self, other: Self) -> Self {
+        if self.cmp(other).is_gt() { other } else { self }
+    }
+    pub(crate) fn max(self, other: Self) -> Self {
+        if self.cmp(other).is_lt() { other } else { self }
     }
 }
 
@@ -91,7 +109,7 @@ struct Summary {
     count: usize,
     blocks: usize,
     distance: Distance,
-    excess: f64,
+    excess: Distance,
     has_head: bool,
 }
 
@@ -265,8 +283,9 @@ fn refresh(node: &Link, minimum: f64, journal: &mut Journal) {
                     .iter()
                     .enumerate()
                     .filter(|(i, _)| !(*has_head && *i == 0))
-                    .map(|(_, x)| x.distance.excess(minimum))
-                    .sum(),
+                    .fold(Distance::default(), |sum, (_, x)| {
+                        sum.combine(x.distance.minus(Distance::new(minimum)))
+                    }),
                 has_head: *has_head,
             }
         }
@@ -278,7 +297,7 @@ fn refresh(node: &Link, minimum: f64, journal: &mut Journal) {
                 count: a.count + b.count,
                 blocks: a.blocks + b.blocks,
                 distance: a.distance.combine(b.distance),
-                excess: a.excess + b.excess,
+                excess: a.excess.combine(b.excess),
                 has_head: a.has_head || b.has_head,
             }
         }
@@ -299,7 +318,7 @@ fn tight(node: &Link, minimum: f64, journal: &mut Journal) {
     let mut n = node.borrow_mut();
     n.tight = true;
     n.summary.distance = Distance::scaled(n.summary.count, minimum);
-    n.summary.excess = 0.0;
+    n.summary.excess = Distance::default();
     journal.work.lazy_covers += 1;
 }
 
@@ -607,17 +626,17 @@ fn item_at(
 // Head-excluding zero-excess branches are skipped without opening leaves.
 fn compress_node(
     node: &Link,
-    budget: &mut f64,
+    budget: &mut Distance,
     minimum: f64,
     journal: &mut Journal,
 ) -> Result<bool, Error> {
     journal.work.visited_nodes += 1;
     let excess = node.borrow().summary.excess;
-    if excess == 0.0 {
+    if excess.value() == 0.0 {
         return Ok(false);
     }
-    if !node.borrow().summary.has_head && *budget >= excess {
-        *budget -= excess;
+    if !node.borrow().summary.has_head && !budget.cmp(excess).is_lt() {
+        *budget = budget.minus(excess);
         tight(node, minimum, journal);
         return Ok(false);
     }
@@ -632,15 +651,15 @@ fn compress_node(
                 if *has_head && i == 0 {
                     continue;
                 }
-                let gap = item.distance.excess(minimum);
-                if gap < 0.0 {
+                let gap = item.distance.minus(Distance::new(minimum));
+                if gap.cmp(Distance::default()).is_lt() {
                     return Err(Error::Numerical);
                 }
-                if gap <= *budget {
-                    *budget -= gap;
+                if !gap.cmp(*budget).is_gt() {
+                    *budget = budget.minus(gap);
                     item.distance = Distance::new(minimum);
                 } else {
-                    item.distance.add(-*budget);
+                    item.distance = item.distance.minus(*budget);
                     if item.distance.excess(minimum) < 0.0 {
                         if item.distance.excess(minimum) < -1e-7 {
                             return Err(Error::Numerical);
@@ -648,7 +667,7 @@ fn compress_node(
                         item.distance = Distance::new(minimum);
                         journal.work.numerical_repairs += 1;
                     }
-                    *budget = 0.0;
+                    *budget = Distance::default();
                     stopped = true;
                     break;
                 }
@@ -730,7 +749,24 @@ impl ItemQueue {
         Some(head.combine(offset).excess(self.minimum))
     }
     pub fn excess(&self) -> f64 {
+        stats(&self.root).excess.value()
+    }
+    pub(crate) fn excess_compensated(&self) -> Distance {
         stats(&self.root).excess
+    }
+    pub(crate) fn prefix_compensated(&self, count: usize) -> Result<Distance, Error> {
+        if count == 0 {
+            return Ok(Distance::default());
+        }
+        prefix_state(
+            self.root.as_ref().ok_or(Error::InvalidItem)?,
+            count,
+            false,
+            self.minimum,
+        )
+    }
+    pub(crate) fn head_compensated(&self) -> Option<Distance> {
+        self.prefix_compensated(1).ok()
     }
     pub fn at(&self, at: usize) -> Result<(ItemId, f64), Error> {
         item_at(
@@ -778,7 +814,15 @@ impl ItemQueue {
         Ok(())
     }
     pub fn subtract_head(&mut self, movement: f64, journal: &mut Journal) -> Result<(), Error> {
-        if !movement.is_finite() || movement < 0.0 {
+        self.subtract_head_compensated(Distance::new(movement), journal)
+    }
+    pub(crate) fn subtract_head_compensated(
+        &mut self,
+        movement: Distance,
+        journal: &mut Journal,
+    ) -> Result<(), Error> {
+        let movement_value = movement.value();
+        if !movement_value.is_finite() || movement_value < 0.0 {
             return Err(Error::Numerical);
         }
         let node = first(
@@ -789,14 +833,14 @@ impl ItemQueue {
         journal.save(&node);
         if let Kind::Leaf { items, .. } = &mut node.borrow_mut().kind {
             let before = items[0].distance;
-            items[0].distance.add(-movement);
+            items[0].distance = items[0].distance.minus(movement);
             if items[0].distance.value() < 0.0 && items[0].distance.value() >= -1e-7 {
                 items[0].distance = Distance::new(0.0);
                 journal.work.numerical_repairs += 1;
             }
             if items[0].distance.value() < 0.0
                 || !items[0].distance.value().is_finite()
-                || (movement > 0.0
+                || (movement_value > 0.0
                     && items[0].distance.main == before.main
                     && items[0].distance.correction == before.correction)
             {
@@ -915,7 +959,14 @@ impl ItemQueue {
         Ok(Some(id))
     }
     pub fn compress(&mut self, movement: f64, journal: &mut Journal) -> Result<(), Error> {
-        if !movement.is_finite() || movement < 0.0 {
+        self.compress_compensated(Distance::new(movement), journal)
+    }
+    pub(crate) fn compress_compensated(
+        &mut self,
+        movement: Distance,
+        journal: &mut Journal,
+    ) -> Result<(), Error> {
+        if !movement.value().is_finite() || movement.value() < 0.0 {
             return Err(Error::Numerical);
         }
         if let Some(root) = &self.root {
@@ -1203,14 +1254,15 @@ fn validate_node(
                     distance_sum(items.iter())
                 },
                 excess: if is_tight {
-                    0.0
+                    Distance::default()
                 } else {
                     items
                         .iter()
                         .enumerate()
                         .filter(|(i, _)| !(*has_head && *i == 0))
-                        .map(|(_, x)| x.distance.excess(minimum))
-                        .sum()
+                        .fold(Distance::default(), |sum, (_, x)| {
+                            sum.combine(x.distance.minus(Distance::new(minimum)))
+                        })
                 },
                 has_head: *has_head,
             }
@@ -1226,7 +1278,7 @@ fn validate_node(
                 count: a.count + b.count,
                 blocks: a.blocks + b.blocks,
                 distance: a.distance.combine(b.distance),
-                excess: a.excess + b.excess,
+                excess: a.excess.combine(b.excess),
                 has_head: a.has_head || b.has_head,
             }
         }
@@ -1236,7 +1288,7 @@ fn validate_node(
         || actual.blocks != n.summary.blocks
         || (!inherited_tight
             && ((actual.distance.value() - n.summary.distance.value()).abs() > 1e-8
-                || (actual.excess - n.summary.excess).abs() > 1e-15))
+                || actual.excess.minus(n.summary.excess).value().abs() > 1e-15))
     {
         return Err(Error::Invariant);
     }

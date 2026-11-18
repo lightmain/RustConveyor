@@ -7,8 +7,6 @@ use rust_conveyor::{Error, ItemId};
 fn earlier_safe_arrival_wins_before_round_robin_priority() {
     let mut sim = Simulator::new(Config::default()).unwrap();
     let old = sim.add_segment(1, &[]).unwrap();
-    let a = sim.add_segment(1, &[0.012]).unwrap();
-    let b = sim.add_segment(1, &[0.005]).unwrap();
     let frame = sim
         .step(
             Some(Edit::Junction {
@@ -22,6 +20,10 @@ fn earlier_safe_arrival_wins_before_round_robin_priority() {
     let EditResult::Junction { node, .. } = frame.edit.unwrap() else {
         panic!()
     };
+    // Build sources after the edit frame so their different arrival times
+    // have not already been compressed against their closed free outlets.
+    let a = sim.add_segment(1, &[0.012]).unwrap();
+    let b = sim.add_segment(1, &[0.005]).unwrap();
     sim.link(a, node, 0).unwrap();
     sim.link(b, node, 1).unwrap();
     assert_eq!(sim.object(node).unwrap().priority, 0);
