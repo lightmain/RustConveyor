@@ -322,7 +322,7 @@ fn long_delayed_reconnections_preserve_legal_seams() {
 }
 
 #[test]
-fn chain_edit_rollback_keeps_cycle_checks_and_reciprocal_links() {
+fn chain_edit_rollback_keeps_reciprocal_links_and_allows_closure() {
     let mut sim = Simulator::new(Config::default()).unwrap();
     let mut ids = Vec::new();
     for _ in 0..128 {
@@ -341,7 +341,6 @@ fn chain_edit_rollback_keeps_cycle_checks_and_reciprocal_links() {
             Error::Injected
         );
         sim.validate().unwrap();
-        assert_eq!(sim.link(ids[127], ids[0], 0).unwrap_err(), Error::Cycle);
         let f = sim.step(Some(edit), None).unwrap();
         let EditResult::Cut {
             upstream,
@@ -364,6 +363,8 @@ fn chain_edit_rollback_keeps_cycle_checks_and_reciprocal_links() {
         };
         ids[64] = next;
         sim.validate().unwrap();
-        assert_eq!(sim.link(ids[127], ids[0], 0).unwrap_err(), Error::Cycle);
     }
+    sim.link(ids[127], ids[0], 0).unwrap();
+    sim.step(None, None).unwrap();
+    sim.validate().unwrap();
 }

@@ -3,7 +3,7 @@
 use crate::item_queue::Distance;
 use crate::ports::{Input, Output};
 use crate::segment::{self, Motion, Permit};
-use crate::simulation::{ObjectKind, Simulator};
+use crate::simulation::{Fault, ObjectKind, Simulator};
 use crate::{Error, SegmentId};
 use std::collections::{BTreeMap, VecDeque};
 use std::rc::Rc;
@@ -233,6 +233,18 @@ fn inverse(
     }
 }
 impl Curve {
+    fn movement_start(&self) -> Option<Distance> {
+        fn first(root: &Span) -> Option<Distance> {
+            if !root.moving.cmp(zero()).is_gt() {
+                return None;
+            }
+            match &root.kind {
+                Kind::Run(_) => Some(zero()),
+                Kind::Branch(a, b) => first(a).or_else(|| first(b).map(|t| a.duration.combine(t))),
+            }
+        }
+        self.0.as_ref().and_then(|r| first(r))
+    }
     pub(crate) fn uniform(duration: Distance, moving: bool, work: &mut PlanningWork) -> Self {
         Self(run(duration, moving, work))
     }
@@ -348,6 +360,7 @@ struct Planner<'a> {
     duration: Distance,
     minimum: Distance,
     work: PlanningWork,
+    fault: Option<Fault>,
 }
 impl<'a> Planner<'a> {
     fn static_frontier(&mut self, i: usize) -> Result<Position, Error> {
@@ -496,15 +509,28 @@ impl<'a> Planner<'a> {
                 self.gates[i] = candidate.2;
                 if let Some(motion) = &mut self.motions[i] {
                     let profile = motion.anchor.as_ref().ok_or(Error::Invariant)?.clone();
+                    let queue = &self.sim.object(source)?.queue;
+                    let anchor = if queue.len() > 1 {
+                        self.work.boundary_queries += 1;
+                        let distance = queue.prefix_compensated(2)?;
+                        Some(Position {
+                            start: zero().minus(distance),
+                            curve: profile.curve.follow(
+                                distance.combine(profile.start).minus(self.minimum),
+                                &mut self.work,
+                            ),
+                        })
+                    } else {
+                        None
+                    };
                     motion.departures.push(segment::Departure {
-                        item: self.sim.object(source)?.queue.at(0)?.0,
+                        item: queue.at(0)?.0,
                         time: candidate.0,
                         profile,
                     });
-                    // Retained followers were already fixed against this head.
-                    // Preserve their application anchor after the ownership event.
-                    // This exceptional frozen source is applied by its final
-                    // movement, then the boundary head is popped at frame end.
+                    // Keep every published movement; only the application
+                    // anchor changes to the initial second item's trajectory.
+                    motion.anchor = anchor;
                 }
             }
             _ => return Err(Error::Invariant),
@@ -538,12 +564,18 @@ impl<'a> Planner<'a> {
         self.work.finalizations += 1;
         if o.kind == ObjectKind::Junction {
             self.arbitrate(i)?;
+            if self.fault == Some(Fault::AfterReservation) && self.winners[i].is_some() {
+                return Err(Error::Injected);
+            }
         }
         if let Output::Downstream { segment, .. } = o.output {
             let target = self.slots[&segment];
             for event in &self.motions[i].as_ref().unwrap().departures {
                 self.work.reservations += 1;
                 self.frontiers[target] = Some(event.profile.clone());
+                if self.fault == Some(Fault::AfterReservation) {
+                    return Err(Error::Injected);
+                }
             }
         }
         for input in o.inputs {
@@ -570,8 +602,13 @@ impl<'a> Planner<'a> {
         Ok(())
     }
 }
-pub(crate) fn plan(sim: &Simulator) -> Result<FramePlan, Error> {
-    let ids: Vec<_> = sim.active_ids().collect();
+pub(crate) fn plan(
+    sim: &Simulator,
+    fault: Option<Fault>,
+    work: &mut PlanningWork,
+) -> Result<FramePlan, Error> {
+    let mut ids: Vec<_> = sim.active_ids().collect();
+    ids.sort_by_key(|&id| sim.object(id).unwrap().key);
     let count = ids.len();
     let mut planner = Planner {
         slots: ids.iter().enumerate().map(|(i, &id)| (id, i)).collect(),
@@ -586,65 +623,73 @@ pub(crate) fn plan(sim: &Simulator) -> Result<FramePlan, Error> {
         duration: Distance::new(sim.config().speed * sim.config().dt),
         minimum: Distance::new(sim.config().minimum),
         work: PlanningWork::default(),
+        fault,
     };
-    for i in 0..count {
-        if !matches!(
-            sim.object(planner.ids[i])?.output,
-            Output::Downstream { .. }
-        ) {
-            planner.ready.push_back(i);
-            planner.work.enqueues += 1;
+    let result = (|| {
+        for i in 0..count {
+            if !matches!(
+                sim.object(planner.ids[i])?.output,
+                Output::Downstream { .. }
+            ) {
+                planner.ready.push_back(i);
+                planner.work.enqueues += 1;
+            }
         }
-    }
-    planner.drain()?;
-    let mut seeds = Vec::new();
-    for i in 0..count {
-        if planner.motions[i].is_some() {
-            continue;
-        }
-        planner.work.seed_predictions += 1;
-        let prediction = planner.prediction(i)?;
-        let o = sim.object(planner.ids[i])?;
-        if prediction
-            .tail
-            .as_ref()
-            .is_some_and(|tail| tail.curve.end().cmp(zero()).is_gt())
-            || o.queue.is_empty()
-        {
-            seeds.push((planner.ids[i], i, prediction));
-        }
-    }
-    seeds.sort_by_key(|(key, _, _)| *key);
-    for (_, i, motion) in seeds {
-        if planner.motions[i].is_some() {
-            continue;
-        }
-        planner.work.seeds += 1;
-        planner.finalize(i, motion)?;
         planner.drain()?;
-    }
-    for i in 0..count {
-        if planner.motions[i].is_none() {
+        let mut seeds = Vec::new();
+        for i in 0..count {
+            if planner.motions[i].is_some() {
+                continue;
+            }
+            planner.work.seed_predictions += 1;
             let prediction = planner.prediction(i)?;
-            planner.finalize(i, prediction)?;
+            let o = sim.object(planner.ids[i])?;
+            let opportunity = prediction
+                .tail
+                .as_ref()
+                .and_then(|tail| tail.curve.movement_start())
+                .or_else(|| o.queue.is_empty().then_some(zero()));
+            if let Some(time) = opportunity {
+                seeds.push((time, o.key, i, prediction));
+            }
+        }
+        seeds.sort_by(|a, b| a.0.cmp(b.0).then_with(|| a.1.cmp(&b.1)));
+        for (_, _, i, motion) in seeds {
+            if planner.motions[i].is_some() {
+                continue;
+            }
+            planner.work.seeds += 1;
+            planner.finalize(i, motion)?;
+            if fault == Some(Fault::AfterSeed) {
+                return Err(Error::Injected);
+            }
             planner.drain()?;
         }
-    }
-    let objects = planner
-        .ids
-        .iter()
-        .enumerate()
-        .map(|(i, &id)| PlannedObject {
-            id,
-            motion: planner.motions[i].take().unwrap(),
-            producer_slot: planner.producers[i],
-            winner: planner.winners[i],
+        for i in 0..count {
+            if planner.motions[i].is_none() {
+                let prediction = planner.prediction(i)?;
+                planner.finalize(i, prediction)?;
+                planner.drain()?;
+            }
+        }
+        let objects = planner
+            .ids
+            .iter()
+            .enumerate()
+            .map(|(i, &id)| PlannedObject {
+                id,
+                motion: planner.motions[i].take().unwrap(),
+                producer_slot: planner.producers[i],
+                winner: planner.winners[i],
+            })
+            .collect();
+        Ok(FramePlan {
+            objects,
+            work: planner.work,
         })
-        .collect();
-    Ok(FramePlan {
-        objects,
-        work: planner.work,
-    })
+    })();
+    *work = planner.work;
+    result
 }
 
 #[cfg(test)]

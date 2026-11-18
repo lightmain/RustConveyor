@@ -74,8 +74,13 @@ impl Distance {
     pub(crate) fn cmp(self, other: Self) -> std::cmp::Ordering {
         let diff = self.minus(other);
         diff.main
-            .total_cmp(&0.0)
-            .then_with(|| diff.correction.total_cmp(&0.0))
+            .partial_cmp(&0.0)
+            .expect("finite compensated distance")
+            .then_with(|| {
+                diff.correction
+                    .partial_cmp(&0.0)
+                    .expect("finite correction")
+            })
     }
     pub(crate) fn min(self, other: Self) -> Self {
         if self.cmp(other).is_gt() { other } else { self }

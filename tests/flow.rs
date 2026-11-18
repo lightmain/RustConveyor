@@ -2,8 +2,109 @@ use rust_conveyor::ports::{Input, Output};
 use rust_conveyor::simulation::{Config, Fault, Simulator};
 use rust_conveyor::{Error, ItemId};
 #[path = "support/reference.rs"]
+#[allow(dead_code)]
 mod reference;
 
+#[test]
+fn random_integer_splits_match_single_route_through_stop_and_resume() {
+    use rust_conveyor::{LogicalKey, SegmentId};
+    for trial in 0..12 {
+        for reverse in [false, true] {
+            let mut seed = 0xA11CEu64 + trial;
+            let mut boundaries = vec![0u32, 16];
+            for _ in 0..8 {
+                seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+                boundaries.push(1 + (seed % 15) as u32);
+            }
+            boundaries.sort();
+            boundaries.dedup();
+            let mut positions = Vec::new();
+            let mut position = 15.875;
+            while position > 0.0 {
+                positions.push(position);
+                seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+                position -= 0.25 + (seed % 5) as f64 / 32.0;
+            }
+            let config = Config {
+                dt: 0.25,
+                ..Config::default()
+            };
+            let mut single = Simulator::new(config).unwrap();
+            let distances: Vec<_> = positions
+                .iter()
+                .enumerate()
+                .map(|(i, &p)| {
+                    if i == 0 {
+                        16.0 - p
+                    } else {
+                        positions[i - 1] - p
+                    }
+                })
+                .collect();
+            let one = single
+                .add_segment_with_key(LogicalKey(100), 16, &distances)
+                .unwrap();
+            let mut split = Simulator::new(config).unwrap();
+            let count = boundaries.len() - 1;
+            let mut ids = vec![SegmentId(0); count];
+            let mut mapped = vec![ItemId(0); positions.len()];
+            for j in 0..count {
+                let i = if reverse { count - 1 - j } else { j };
+                let selected: Vec<_> = positions
+                    .iter()
+                    .enumerate()
+                    .filter(|&(_, &p)| p >= boundaries[i] as f64 && p < boundaries[i + 1] as f64)
+                    .map(|(k, &p)| (k, p - boundaries[i] as f64))
+                    .collect();
+                let length = boundaries[i + 1] - boundaries[i];
+                let distances: Vec<_> = selected
+                    .iter()
+                    .enumerate()
+                    .map(|(k, &(_, p))| {
+                        if k == 0 {
+                            length as f64 - p
+                        } else {
+                            selected[k - 1].1 - p
+                        }
+                    })
+                    .collect();
+                ids[i] = split
+                    .add_segment_with_key(LogicalKey(i as u128), length, &distances)
+                    .unwrap();
+                for (k, &(ordinal, _)) in selected.iter().enumerate() {
+                    mapped[ordinal] = split.object(ids[i]).unwrap().queue.at(k).unwrap().0;
+                }
+            }
+            for pair in ids.windows(2) {
+                split.link(pair[0], pair[1], 0).unwrap();
+            }
+            for frame in 0..240 {
+                let enabled = frame % 80 >= 40;
+                let output = Output::Consumer { enabled, quota: 1 };
+                single.set_output(one, output).unwrap();
+                split.set_output(*ids.last().unwrap(), output).unwrap();
+                single.step(None, None).unwrap();
+                split.step(None, None).unwrap();
+                for (i, &item) in mapped.iter().enumerate() {
+                    match (single.locate(ItemId(i as u64 + 1)), split.locate(item)) {
+                        (Ok((_, p)), Ok((owner, local))) => {
+                            let index = ids.iter().position(|&id| id == owner).unwrap();
+                            let actual = local + boundaries[index] as f64;
+                            assert!(
+                                (p - actual).abs() < 1e-12,
+                                "trial={trial} frame={frame}: {p}/{actual}"
+                            );
+                        }
+                        (Err(Error::InvalidItem), Err(Error::InvalidItem)) => {}
+                        other => panic!("trial={trial} frame={frame}: {other:?}"),
+                    }
+                }
+                assert_eq!(single.stats().consumed, split.stats().consumed);
+            }
+            split.validate().unwrap();
+        }
+    }
+}
 #[test]
 fn continuous_handoff_uses_space_released_during_frame() {
     let mut sim = Simulator::new(Config::default()).unwrap();

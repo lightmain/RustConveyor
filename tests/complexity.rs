@@ -1,5 +1,49 @@
+use rust_conveyor::LogicalKey;
 use rust_conveyor::simulation::{Config, Fault, Simulator};
 use rust_conveyor::topology::{Edit, EditResult};
+
+#[test]
+fn long_ring_uses_bounded_predictions_and_fragments_with_internal_micro_gap() {
+    for count in [16, 128, 1024, 8192] {
+        let slack = 1.0 / 128.0 / count as f64;
+        let minimum = (1.0 - slack) / 4.0;
+        let mut sim = Simulator::new(Config {
+            minimum,
+            ..Config::default()
+        })
+        .unwrap();
+        let mut ids = Vec::new();
+        for i in 0..count {
+            let head = 0.125 - (count - 1 - i) as f64 * slack;
+            ids.push(
+                sim.add_segment_with_key(
+                    LogicalKey(i as u128),
+                    1,
+                    &[
+                        head,
+                        minimum,
+                        minimum + if i == 0 { 1.0 / 128.0 } else { 0.0 },
+                        minimum,
+                    ],
+                )
+                .unwrap(),
+            );
+        }
+        for i in 0..count {
+            sim.link(ids[i], ids[(i + 1) % count], 0).unwrap();
+        }
+        for _ in 0..4 {
+            let f = sim.step(None, None).unwrap();
+            assert_eq!(f.planning.finalizations, count as u64);
+            assert!(f.planning.seed_predictions <= count as u64);
+            assert!(f.planning.notifications <= count as u64);
+            assert!(f.planning.enqueues <= count as u64);
+            assert!(f.planning.trajectory_nodes < 80 * count as u64);
+            assert!(f.planning.trajectory_queries < 80 * count as u64);
+            assert!(f.planning.query_depth < 32);
+        }
+    }
+}
 
 #[test]
 fn long_chain_plans_once_and_does_not_chase_trajectory_references() {

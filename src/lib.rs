@@ -16,11 +16,22 @@ pub struct ItemId(pub u64);
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SegmentId(pub u32);
 
+/// Stable scheduling identity. Supply explicit keys when comparing worlds
+/// constructed in different orders; handles are storage identities only.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct LogicalKey(pub u128);
+impl LogicalKey {
+    pub(crate) fn child(self, role: u128) -> Self {
+        Self(self.0.wrapping_mul(0x9e3779b97f4a7c15).rotate_left(31) ^ role)
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Error {
     InvalidConfig,
     InvalidSegment,
     InvalidItem,
+    DuplicateKey,
     InvalidCut,
     OccupiedEndpoint,
     UnsupportedObject,

@@ -1,7 +1,143 @@
 use rust_conveyor::ports::{Input, Output};
 use rust_conveyor::simulation::{Config, Fault, ObjectKind, Simulator};
 use rust_conveyor::topology::{Edit, EditResult};
-use rust_conveyor::{Error, ItemId};
+use rust_conveyor::{Error, ItemId, LogicalKey};
+
+#[test]
+fn frozen_ring_source_keeps_follower_motion_when_head_is_admitted_later() {
+    for followers in [0, 1, 2] {
+        let mut sim = Simulator::new(Config::default()).unwrap();
+        let old = sim.add_segment_with_key(LogicalKey(100), 1, &[]).unwrap();
+        let f = sim
+            .step_with_keys(
+                Some(Edit::Junction {
+                    segment: old,
+                    at: 0.0,
+                    side: None,
+                }),
+                &[LogicalKey(20)],
+                None,
+            )
+            .unwrap();
+        let EditResult::Junction { node, .. } = f.edit.unwrap() else {
+            panic!()
+        };
+        let mut distances = vec![0.005];
+        if followers > 0 {
+            distances.push(0.26);
+        }
+        if followers > 1 {
+            distances.push(0.25);
+        }
+        let source = sim
+            .add_segment_with_key(LogicalKey(10), 1, &distances)
+            .unwrap();
+        sim.link(source, node, 0).unwrap();
+        sim.link(node, source, 0).unwrap();
+        let before = sim.export().unwrap();
+        assert_eq!(
+            sim.step(None, Some(Fault::AfterReservation)).unwrap_err(),
+            Error::Injected
+        );
+        assert_eq!(sim.export().unwrap(), before);
+        assert!(sim.last_attempt().unwrap().planning.finalizations > 0);
+        sim.validate().unwrap();
+        let f = sim.step(None, None).unwrap();
+        assert_eq!(f.planning.seeds, 1);
+        assert_eq!(sim.locate(ItemId(1)).unwrap(), (node, 0.0));
+        if followers > 0 {
+            assert!((sim.locate(ItemId(2)).unwrap().1 - 0.75).abs() < 1e-12);
+        }
+        sim.validate().unwrap();
+    }
+}
+
+#[test]
+fn safe_arrival_tie_is_round_robin_and_unselected_near_head_stays_isolated() {
+    let mut sim = Simulator::new(Config {
+        dt: 1.0 / 64.0,
+        ..Config::default()
+    })
+    .unwrap();
+    let old = sim.add_segment(1, &[0.7734375]).unwrap();
+    let f = sim
+        .step(
+            Some(Edit::Junction {
+                segment: old,
+                at: 0.0,
+                side: None,
+            }),
+            None,
+        )
+        .unwrap();
+    let EditResult::Junction { node, .. } = f.edit.unwrap() else {
+        panic!()
+    };
+    // After the edit frame, the node's tail starts at .2421875.
+    // Safe admission is .0078125, later than both raw head arrivals.
+    let a = sim.add_segment(1, &[0.001, 0.25]).unwrap();
+    let b = sim.add_segment(1, &[0.002, 0.25]).unwrap();
+    sim.link(a, node, 0).unwrap();
+    sim.link(b, node, 1).unwrap();
+    let f = sim.step(None, None).unwrap();
+    // Safe times tie, so priority 0 wins; b remains isolated.
+    assert_eq!(f.stats.transferred, 1);
+    assert_eq!(sim.locate(ItemId(2)).unwrap().0, node);
+    assert_eq!(sim.locate(ItemId(4)).unwrap(), (b, 1.0));
+    assert_eq!(sim.locate(ItemId(5)).unwrap(), (b, 0.75));
+    sim.validate().unwrap();
+}
+
+#[test]
+fn boundary_arrival_at_frame_end_precedes_producer_end_even_with_other_priority() {
+    let mut sim = Simulator::new(Config {
+        dt: 0.25,
+        ..Config::default()
+    })
+    .unwrap();
+    let old = sim.add_segment(1, &[]).unwrap();
+    let f = sim
+        .step(
+            Some(Edit::Junction {
+                segment: old,
+                at: 0.0,
+                side: None,
+            }),
+            None,
+        )
+        .unwrap();
+    let EditResult::Junction { node, .. } = f.edit.unwrap() else {
+        panic!()
+    };
+    sim.set_input(
+        node,
+        0,
+        Input::Producer {
+            enabled: true,
+            quota: 1,
+        },
+    )
+    .unwrap();
+    sim.step(None, None).unwrap();
+    assert_eq!(sim.object(node).unwrap().priority, 1);
+    sim.set_input(node, 0, Input::Free).unwrap();
+    sim.set_input(
+        node,
+        1,
+        Input::Producer {
+            enabled: true,
+            quota: 1,
+        },
+    )
+    .unwrap();
+    let a = sim.add_segment(1, &[0.25]).unwrap();
+    sim.link(a, node, 0).unwrap();
+    sim.step(None, None).unwrap();
+    assert_eq!(sim.stats().produced, 1);
+    assert_eq!(sim.locate(ItemId(2)).unwrap(), (node, 0.0));
+    assert_eq!(sim.object(node).unwrap().priority, 1);
+    sim.validate().unwrap();
+}
 
 #[test]
 fn earlier_safe_arrival_wins_before_round_robin_priority() {

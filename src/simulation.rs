@@ -5,10 +5,8 @@ use crate::motion_plan::{self, PlanningWork};
 use crate::ports::{Input, Output};
 use crate::segment::apply_motion;
 use crate::topology::{Edit, EditResult};
-use crate::{Error, ItemId, SegmentId};
-use std::cell::RefCell;
-use std::collections::{BTreeMap, BTreeSet, LinkedList};
-use std::rc::{Rc, Weak};
+use crate::{Error, ItemId, LogicalKey, SegmentId};
+use std::collections::{BTreeMap, BTreeSet, LinkedList, VecDeque};
 use std::time::Instant;
 
 #[derive(Clone, Copy, Debug)]
@@ -55,11 +53,6 @@ pub enum ObjectKind {
     Junction,
 }
 
-#[derive(Default)]
-struct TopologyLink {
-    next: RefCell<Weak<TopologyLink>>,
-}
-
 pub struct Object {
     pub queue: ItemQueue,
     pub length: u32,
@@ -67,8 +60,8 @@ pub struct Object {
     pub inputs: [Input; 2],
     pub output: Output,
     pub priority: usize,
+    pub key: LogicalKey,
     active: bool,
-    topology: Rc<TopologyLink>,
 }
 impl Object {
     fn snapshot(&self) -> Self {
@@ -79,11 +72,11 @@ impl Object {
             inputs: self.inputs,
             output: self.output,
             priority: self.priority,
+            key: self.key,
             active: self.active,
-            topology: self.topology.clone(),
         }
     }
-    fn ordinary(length: u32, queue: ItemQueue) -> Self {
+    fn ordinary(length: u32, queue: ItemQueue, key: LogicalKey) -> Self {
         Self {
             queue,
             length,
@@ -91,8 +84,8 @@ impl Object {
             inputs: [Input::Free; 2],
             output: Output::Free,
             priority: 0,
+            key,
             active: true,
-            topology: Rc::new(TopologyLink::default()),
         }
     }
     pub fn entrance_space(&self) -> f64 {
@@ -122,6 +115,9 @@ pub struct Stats {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Fault {
     AfterEdit,
+    AfterSeed,
+    AfterReservation,
+    AfterPlan,
     AfterMotion(usize),
     AfterCommit,
     FinalCheck,
@@ -147,23 +143,13 @@ pub struct Frame {
 
 struct Transaction {
     nodes: Journal,
-    objects: LinkedList<(SegmentId, Option<ObjectUndo>)>,
+    objects: LinkedList<(SegmentId, Option<Object>)>,
     retired: BTreeSet<SegmentId>,
-}
-struct ObjectUndo {
-    object: Object,
-    next: Weak<TopologyLink>,
+    keys: VecDeque<LogicalKey>,
 }
 impl Transaction {
     fn save(&mut self, id: SegmentId, object: &Object) {
-        let next = object.topology.next.borrow().clone();
-        self.objects.push_back((
-            id,
-            Some(ObjectUndo {
-                object: object.snapshot(),
-                next,
-            }),
-        ));
+        self.objects.push_back((id, Some(object.snapshot())));
     }
 }
 #[derive(Clone, Copy)]
@@ -176,6 +162,7 @@ struct Scalars {
 pub struct Simulator {
     config: Config,
     objects: BTreeMap<SegmentId, Object>,
+    keys: BTreeMap<LogicalKey, SegmentId>,
     index: Index,
     scalars: Scalars,
     last_attempt: Option<Frame>,
@@ -186,6 +173,7 @@ impl Simulator {
         Ok(Self {
             config,
             objects: BTreeMap::new(),
+            keys: BTreeMap::new(),
             index: Index::default(),
             scalars: Scalars {
                 stats: Stats::default(),
@@ -247,6 +235,14 @@ impl Simulator {
     pub fn add_segment(&mut self, length: u32, distances: &[f64]) -> Result<SegmentId, Error> {
         self.add_generated(length, distances.len(), |i| distances[i])
     }
+    pub fn add_segment_with_key(
+        &mut self,
+        key: LogicalKey,
+        length: u32,
+        distances: &[f64],
+    ) -> Result<SegmentId, Error> {
+        self.add_generated_with_key(key, length, distances.len(), |i| distances[i])
+    }
     /// Initialization only: commits each bounded chunk rather than keeping an
     /// initial-world-sized undo journal. The object is published after validation.
     pub fn add_generated(
@@ -255,6 +251,19 @@ impl Simulator {
         count: usize,
         distance: impl Fn(usize) -> f64,
     ) -> Result<SegmentId, Error> {
+        let key = LogicalKey(self.scalars.last_segment as u128 + 1);
+        self.add_generated_with_key(key, length, count, distance)
+    }
+    pub fn add_generated_with_key(
+        &mut self,
+        key: LogicalKey,
+        length: u32,
+        count: usize,
+        distance: impl Fn(usize) -> f64,
+    ) -> Result<SegmentId, Error> {
+        if self.keys.contains_key(&key) {
+            return Err(Error::DuplicateKey);
+        }
         if length == 0
             || length > 1 << 30
             || self.config.minimum > length as f64
@@ -307,10 +316,13 @@ impl Simulator {
             return Err(Error::InsufficientSpace);
         }
         self.index.absorb(staged_index);
-        self.objects.insert(id, Object::ordinary(length, queue));
+        self.objects
+            .insert(id, Object::ordinary(length, queue, key));
+        self.keys.insert(key, id);
         self.scalars.stats.initial += count as u64;
         if let Err(error) = self.collect_stats() {
             self.objects.remove(&id);
+            self.keys.remove(&key);
             for offset in 0..count {
                 self.index
                     .remove(ItemId(start.last_item + offset as u64 + 1));
@@ -373,28 +385,15 @@ impl Simulator {
         {
             return Err(Error::InsufficientSpace);
         }
-        self.check_cycle(upstream, downstream)?;
-        let next = Rc::downgrade(&self.object(downstream)?.topology);
-        *self.object(upstream)?.topology.next.borrow_mut() = next;
+        if upstream == downstream {
+            return Err(Error::Cycle);
+        }
         self.objects.get_mut(&upstream).unwrap().output = Output::Downstream {
             segment: downstream,
             input,
         };
         self.objects.get_mut(&downstream).unwrap().inputs[input] = Input::Upstream(upstream);
         Ok(())
-    }
-    fn check_cycle(&self, upstream: SegmentId, downstream: SegmentId) -> Result<(), Error> {
-        let goal = self.object(upstream)?.topology.clone();
-        let mut current = self.object(downstream)?.topology.clone();
-        for _ in 0..=self.objects.len() {
-            if Rc::ptr_eq(&current, &goal) {
-                return Err(Error::Cycle);
-            }
-            let next = current.next.borrow().upgrade();
-            let Some(next) = next else { return Ok(()) };
-            current = next;
-        }
-        Err(Error::Cycle)
     }
     pub fn locate(&self, id: ItemId) -> Result<(SegmentId, f64), Error> {
         let (owner, distance) = self.index.locate(id)?;
@@ -456,6 +455,9 @@ impl Simulator {
             return Err(Error::Invariant);
         }
         for (&id, o) in &self.objects {
+            if self.keys.get(&o.key) != Some(&id) {
+                return Err(Error::Invariant);
+            }
             o.queue.validate()?;
             for i in 0..o.queue.len() {
                 let item = o.queue.at(i)?.0;
@@ -479,23 +481,21 @@ impl Simulator {
             {
                 return Err(Error::Invariant);
             }
-            match (o.output, o.topology.next.borrow().upgrade()) {
-                (Output::Downstream { segment, .. }, Some(next))
-                    if Rc::ptr_eq(&next, &self.object(segment)?.topology) => {}
-                (Output::Free | Output::Consumer { .. }, None) => {}
-                _ => return Err(Error::Invariant),
-            }
         }
         Ok(())
     }
     fn insert(&mut self, object: Object, tx: &mut Transaction) -> Result<SegmentId, Error> {
+        let mut object = object;
+        if let Some(key) = tx.keys.pop_front() {
+            object.key = key;
+        }
+        if self.keys.contains_key(&object.key) {
+            return Err(Error::DuplicateKey);
+        }
         let id = self.segment_id()?;
         tx.objects.push_back((id, None));
-        let mut object = object;
-        if let Output::Downstream { segment, .. } = object.output {
-            *object.topology.next.borrow_mut() = Rc::downgrade(&self.object(segment)?.topology);
-        }
         object.queue.set_owner(id, &mut tx.nodes);
+        self.keys.insert(object.key, id);
         self.objects.insert(id, object);
         Ok(id)
     }
@@ -503,6 +503,7 @@ impl Simulator {
         let object = self.object(id)?.snapshot();
         tx.save(id, self.objects.get(&id).unwrap());
         self.objects.get_mut(&id).unwrap().active = false;
+        self.keys.remove(&object.key);
         tx.retired.insert(id);
         Ok(object)
     }
@@ -513,8 +514,18 @@ impl Simulator {
         outgoing: SegmentId,
         tx: &mut Transaction,
     ) {
-        let next = Rc::downgrade(&self.objects[&incoming].topology);
-        for (&id, object) in &mut self.objects {
+        let old_object = &self.objects[&old];
+        let mut neighbors = BTreeSet::new();
+        for input in old_object.inputs {
+            if let Input::Upstream(id) = input {
+                neighbors.insert(id);
+            }
+        }
+        if let Output::Downstream { segment, .. } = old_object.output {
+            neighbors.insert(segment);
+        }
+        for id in neighbors {
+            let object = self.objects.get_mut(&id).unwrap();
             if !object.active {
                 continue;
             }
@@ -531,7 +542,6 @@ impl Simulator {
                     && *segment == old
                 {
                     *segment = incoming;
-                    *object.topology.next.borrow_mut() = next.clone();
                 }
             }
         }
@@ -567,9 +577,9 @@ impl Simulator {
                 }
                 let old = self.retire(segment, tx)?;
                 let (front, back) = self.split_queue(old.queue, old.length, at, tx)?;
-                let mut up = Object::ordinary(at as u32, back);
+                let mut up = Object::ordinary(at as u32, back, old.key.child(1));
                 up.inputs = old.inputs;
-                let mut down = Object::ordinary(old.length - at as u32, front);
+                let mut down = Object::ordinary(old.length - at as u32, front, old.key.child(2));
                 down.output = old.output;
                 let upstream = self.insert(up, tx)?;
                 let downstream = self.insert(down, tx)?;
@@ -591,7 +601,12 @@ impl Simulator {
                 if up.output != Output::Free || down.inputs[0] != Input::Free {
                     return Err(Error::OccupiedEndpoint);
                 }
-                self.check_cycle(upstream, downstream)?;
+                if upstream == downstream
+                    || up.inputs.contains(&Input::Upstream(downstream))
+                    || matches!(down.output, Output::Downstream { segment, .. } if segment == upstream)
+                {
+                    return Err(Error::Cycle);
+                }
                 let length = up
                     .length
                     .checked_add(down.length)
@@ -612,7 +627,7 @@ impl Simulator {
                     )?;
                 }
                 let queue = ItemQueue::join(down.queue, up.queue, &mut tx.nodes)?;
-                let mut object = Object::ordinary(length, queue);
+                let mut object = Object::ordinary(length, queue, up.key.child(down.key.0));
                 object.inputs = up.inputs;
                 object.output = down.output;
                 let id = self.insert(object, tx)?;
@@ -639,15 +654,15 @@ impl Simulator {
                     if self.object(source)?.output != Output::Free {
                         return Err(Error::OccupiedEndpoint);
                     }
-                    self.check_cycle(source, node)?;
+                    if source == node {
+                        return Err(Error::Cycle);
+                    }
                 }
                 if let Input::Upstream(source) = old {
                     let object = self.objects.get_mut(&source).ok_or(Error::Invariant)?;
                     tx.save(source, object);
                     object.output = Output::Free;
-                    *object.topology.next.borrow_mut() = Weak::new();
                 }
-                let next = Rc::downgrade(&self.object(node)?.topology);
                 if let Input::Upstream(source) = input {
                     let object = self.objects.get_mut(&source).ok_or(Error::Invariant)?;
                     tx.save(source, object);
@@ -655,7 +670,6 @@ impl Simulator {
                         segment: node,
                         input: slot,
                     };
-                    *object.topology.next.borrow_mut() = next;
                 }
                 let object = self.objects.get_mut(&node).unwrap();
                 tx.save(node, object);
@@ -680,7 +694,9 @@ impl Simulator {
             if self.object(side)?.output != Output::Free {
                 return Err(Error::OccupiedEndpoint);
             }
-            self.check_cycle(side, segment)?;
+            if side == segment {
+                return Err(Error::Cycle);
+            }
         }
         let old = self.retire(segment, tx)?;
         let length = old.length;
@@ -696,7 +712,7 @@ impl Simulator {
         } else {
             (rest, None)
         };
-        let mut object = Object::ordinary(1, cell);
+        let mut object = Object::ordinary(1, cell, old.key.child(3));
         object.kind = ObjectKind::Junction;
         if back.is_none() {
             object.inputs[0] = old.inputs[0];
@@ -706,7 +722,7 @@ impl Simulator {
         }
         let node = self.insert(object, tx)?;
         let upstream = if let Some(queue) = back {
-            let mut object = Object::ordinary(c, queue);
+            let mut object = Object::ordinary(c, queue, old.key.child(1));
             object.inputs = old.inputs;
             object.output = Output::Downstream {
                 segment: node,
@@ -719,16 +735,14 @@ impl Simulator {
             None
         };
         let downstream = if let Some(queue) = front {
-            let mut object = Object::ordinary(length - c - 1, queue);
+            let mut object = Object::ordinary(length - c - 1, queue, old.key.child(2));
             object.output = old.output;
             object.inputs[0] = Input::Upstream(node);
             let id = self.insert(object, tx)?;
-            let next = Rc::downgrade(&self.object(id)?.topology);
             self.objects.get_mut(&node).unwrap().output = Output::Downstream {
                 segment: id,
                 input: 0,
             };
-            *self.object(node)?.topology.next.borrow_mut() = next;
             Some(id)
         } else {
             None
@@ -740,14 +754,12 @@ impl Simulator {
             tx,
         );
         if let Some(side) = side {
-            let next = Rc::downgrade(&self.object(node)?.topology);
             let object = self.objects.get_mut(&side).unwrap();
             tx.save(side, object);
             object.output = Output::Downstream {
                 segment: node,
                 input: 1,
             };
-            *object.topology.next.borrow_mut() = next;
             self.objects.get_mut(&node).unwrap().inputs[1] = Input::Upstream(side);
         }
         Ok(EditResult::Junction {
@@ -767,11 +779,19 @@ impl Simulator {
         let result = edit.map(|edit| self.apply_edit(edit, tx)).transpose();
         frame.edit_ns = elapsed(t);
         frame.edit = result?;
+        if !tx.keys.is_empty() {
+            return Err(Error::InvalidConfig);
+        }
         if fault == Some(Fault::AfterEdit) {
             return Err(Error::Injected);
         }
         let t = Instant::now();
-        let plan = motion_plan::plan(self)?;
+        let result = motion_plan::plan(self, fault, &mut frame.planning);
+        frame.boundary_plan_ns = elapsed(t);
+        let plan = result?;
+        if fault == Some(Fault::AfterPlan) {
+            return Err(Error::Injected);
+        }
         let winners: BTreeMap<_, _> = plan
             .objects
             .iter()
@@ -889,12 +909,23 @@ impl Simulator {
         Ok(())
     }
     pub fn step(&mut self, edit: Option<Edit>, fault: Option<Fault>) -> Result<Frame, Error> {
+        self.step_with_keys(edit, &[], fault)
+    }
+    /// Explicit edit keys in creation order: cut up/down; connect merged;
+    /// junction node/up(if any)/down(if any). Omitted keys derive from parents.
+    pub fn step_with_keys(
+        &mut self,
+        edit: Option<Edit>,
+        keys: &[LogicalKey],
+        fault: Option<Fault>,
+    ) -> Result<Frame, Error> {
         let total = Instant::now();
         let before = self.scalars;
         let mut tx = Transaction {
             nodes: Journal::new(self.index.clone()),
             objects: LinkedList::new(),
             retired: BTreeSet::new(),
+            keys: keys.iter().copied().collect(),
         };
         let mut frame = Frame {
             before: before.stats,
@@ -916,9 +947,16 @@ impl Simulator {
             frame.work = tx.nodes.rollback();
             frame.work.undo_entries += object_entries;
             while let Some((id, old)) = tx.objects.pop_back() {
+                if let Some(current) = self.objects.get(&id)
+                    && current.active
+                {
+                    self.keys.remove(&current.key);
+                }
                 if let Some(old) = old {
-                    *old.object.topology.next.borrow_mut() = old.next;
-                    self.objects.insert(id, old.object);
+                    if old.active {
+                        self.keys.insert(old.key, id);
+                    }
+                    self.objects.insert(id, old);
                 } else {
                     self.objects.remove(&id);
                 }
