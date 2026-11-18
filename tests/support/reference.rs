@@ -2,6 +2,25 @@
 //! no tree, lazy covers, distance caches or simulator operations.
 use rust_conveyor::ItemId;
 
+/// An open, equal-speed route in absolute coordinates. The storage seams do
+/// not participate in movement. This is intentionally O(items) diagnostics.
+pub fn continuous_route(
+    positions: &[(ItemId, f64)],
+    length: f64,
+    minimum: f64,
+    delta: f64,
+) -> Vec<(ItemId, f64)> {
+    let mut ahead = length + minimum;
+    positions
+        .iter()
+        .map(|&(id, position)| {
+            let next = (position + delta).min(ahead - minimum);
+            ahead = next;
+            (id, next)
+        })
+        .collect()
+}
+
 pub struct Reference {
     pub queues: Vec<Vec<(ItemId, f64)>>,
     pub lengths: Vec<f64>,

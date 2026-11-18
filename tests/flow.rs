@@ -5,6 +5,52 @@ use rust_conveyor::{Error, ItemId};
 mod reference;
 
 #[test]
+fn continuous_handoff_uses_space_released_during_frame() {
+    let mut sim = Simulator::new(Config::default()).unwrap();
+    let a = sim.add_segment(1, &[0.01]).unwrap();
+    let b = sim.add_segment(1, &[0.76]).unwrap();
+    sim.link(a, b, 0).unwrap();
+    let expected = reference::continuous_route(
+        &[(ItemId(2), 1.24), (ItemId(1), 0.99)],
+        2.0,
+        0.25,
+        1.0 / 60.0,
+    );
+    sim.step(None, None).unwrap();
+    for (item, position) in expected {
+        let (owner, local) = sim.locate(item).unwrap();
+        assert_eq!(owner, b);
+        assert!((local - (position - 1.0)).abs() < 1e-12);
+    }
+    assert_eq!(sim.stats().transferred, 1);
+    sim.validate().unwrap();
+}
+
+#[test]
+fn handoff_at_frame_start_spends_only_one_frame_of_motion() {
+    let mut sim = Simulator::new(Config::default()).unwrap();
+    let a = sim.add_segment(1, &[0.0]).unwrap();
+    let b = sim.add_segment(1, &[]).unwrap();
+    sim.link(a, b, 0).unwrap();
+    sim.step(None, None).unwrap();
+    assert_eq!(sim.locate(ItemId(1)).unwrap().0, b);
+    assert!((sim.locate(ItemId(1)).unwrap().1 - sim.config().dt).abs() < 1e-12);
+}
+
+#[test]
+fn ordinary_link_rejects_illegal_continuous_initial_spacing_atomically() {
+    let mut sim = Simulator::new(Config::default()).unwrap();
+    let a = sim.add_segment(1, &[0.0]).unwrap();
+    let b = sim.add_segment(1, &[0.76]).unwrap();
+    let before = sim.export().unwrap();
+    assert_eq!(sim.link(a, b, 0), Err(Error::InsufficientSpace));
+    assert_eq!(sim.export().unwrap(), before);
+    assert_eq!(sim.object(a).unwrap().output, Output::Free);
+    assert_eq!(sim.object(b).unwrap().inputs[0], Input::Free);
+    sim.validate().unwrap();
+}
+
+#[test]
 fn production_uses_post_motion_space_and_compact_placement() {
     let mut s = Simulator::new(Config::default()).unwrap();
     let a = s.add_segment(4, &[3.76]).unwrap();

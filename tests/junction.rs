@@ -4,6 +4,35 @@ use rust_conveyor::topology::{Edit, EditResult};
 use rust_conveyor::{Error, ItemId};
 
 #[test]
+fn earlier_safe_arrival_wins_before_round_robin_priority() {
+    let mut sim = Simulator::new(Config::default()).unwrap();
+    let old = sim.add_segment(1, &[]).unwrap();
+    let a = sim.add_segment(1, &[0.012]).unwrap();
+    let b = sim.add_segment(1, &[0.005]).unwrap();
+    let frame = sim
+        .step(
+            Some(Edit::Junction {
+                segment: old,
+                at: 0.0,
+                side: None,
+            }),
+            None,
+        )
+        .unwrap();
+    let EditResult::Junction { node, .. } = frame.edit.unwrap() else {
+        panic!()
+    };
+    sim.link(a, node, 0).unwrap();
+    sim.link(b, node, 1).unwrap();
+    assert_eq!(sim.object(node).unwrap().priority, 0);
+    sim.step(None, None).unwrap();
+    assert_eq!(sim.locate(ItemId(2)).unwrap().0, node);
+    assert_eq!(sim.locate(ItemId(1)).unwrap().0, a);
+    assert!((sim.locate(ItemId(2)).unwrap().1 - (sim.config().dt - 0.005)).abs() < 1e-12);
+    sim.validate().unwrap();
+}
+
+#[test]
 fn middle_and_end_cells_keep_exact_ownership() {
     for at in [0.0, 1.0, 3.0] {
         let mut s = Simulator::new(Config {
