@@ -6,6 +6,10 @@
 历史里程碑 `alpha-1.0` 的源码、报告与数据保持独立。
 多线程仍是 [后续设计建议](docs/reports/2026-11-17-continuous-handoff-design.md#8-多线程结构)，不在 alpha-1.1 范围。
 
+当前后续工作转向 [方格世界与多出口核心设计](docs/plans/plan-grid-logic-extension.md)：
+合并格归下游段首格，分离格归上游段末格，继续使用压缩队列。
+该扩展尚未实施，GUI 改进暂停；下列 alpha-1.1 验收证据对应已完成的单出口实现。
+
 核心只依赖标准库、安全 Rust；图形依赖仅属于独立的 `conveyor_viewer` crate。
 默认 Cargo 目标仍是核心 CLI。启动观察器并按
 [功能验收步骤](docs/reports/alpha-1.1-functional-acceptance.md)观察接缝、合并、环与汇入：
