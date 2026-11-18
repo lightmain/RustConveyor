@@ -32,11 +32,13 @@ pub struct PlanningWork {
     pub outlet_probes: u64,
     pub candidates: u64,
     pub requests: u64,
+    pub tentative_accepts: u64,
     pub tentative_replacements: u64,
     pub rejections: u64,
     pub retries: u64,
     pub competition_batches: u64,
     pub dependency_edges: u64,
+    pub graph_visits: u64,
     pub conservative_components: u64,
     pub predictions: u64,
     pub trajectory_released: u64,
@@ -573,6 +575,7 @@ impl<'a> Planner<'a> {
                         profile,
                         output_slot: 0,
                         target: self.sim.object(source)?.output,
+                        attempt: 1,
                     });
                     // Keep every published movement; only the application
                     // anchor changes to the initial second item's trajectory.

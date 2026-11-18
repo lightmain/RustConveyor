@@ -5,7 +5,7 @@ use crate::item_queue::Distance;
 use crate::motion_plan::{Curve, FramePlan, PlannedObject, PlanningWork, Position};
 use crate::ports::{EntryPolicy, ExitPolicy, Input, Output};
 use crate::segment::{self, Motion, Permit};
-use crate::simulation::{Diagnostic, Fault, Simulator};
+use crate::simulation::{DepartureId, Diagnostic, Fault, RequestState, Simulator};
 use crate::{Error, SegmentId};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
@@ -17,12 +17,15 @@ struct Candidate {
     permit: Permit,
 }
 
-fn root(parent: &mut [usize], mut i: usize) -> usize {
+fn root(parent: &mut [usize], mut i: usize, visits: &mut u64) -> usize {
+    *visits += 1;
     let mut r = i;
     while parent[r] != r {
+        *visits += 1;
         r = parent[r];
     }
     while parent[i] != i {
+        *visits += 1;
         let next = parent[i];
         parent[i] = r;
         i = next;
@@ -31,23 +34,27 @@ fn root(parent: &mut [usize], mut i: usize) -> usize {
 }
 
 /// Iterative Kosaraju: graph depth never consumes the Rust call stack.
-fn components(edges: &[Vec<usize>]) -> (Vec<usize>, Vec<Vec<usize>>) {
+fn components(edges: &[Vec<usize>], visits: &mut u64) -> (Vec<usize>, Vec<Vec<usize>>) {
     let n = edges.len();
     let mut reverse = vec![Vec::new(); n];
     for (a, neighbors) in edges.iter().enumerate() {
+        *visits += 1;
         for &b in neighbors {
+            *visits += 1;
             reverse[b].push(a);
         }
     }
     let mut visited = vec![false; n];
     let mut order = Vec::with_capacity(n);
     for seed in 0..n {
+        *visits += 1;
         if visited[seed] {
             continue;
         }
         visited[seed] = true;
         let mut stack = vec![(seed, 0)];
         while let Some((a, index)) = stack.last_mut() {
+            *visits += 1;
             if *index == edges[*a].len() {
                 order.push(*a);
                 stack.pop();
@@ -64,6 +71,7 @@ fn components(edges: &[Vec<usize>]) -> (Vec<usize>, Vec<Vec<usize>>) {
     let mut owner = vec![usize::MAX; n];
     let mut groups = Vec::new();
     for &seed in order.iter().rev() {
+        *visits += 1;
         if owner[seed] != usize::MAX {
             continue;
         }
@@ -72,8 +80,10 @@ fn components(edges: &[Vec<usize>]) -> (Vec<usize>, Vec<Vec<usize>>) {
         let mut stack = vec![seed];
         owner[seed] = label;
         while let Some(a) = stack.pop() {
+            *visits += 1;
             members.push(a);
             for &b in &reverse[a] {
+                *visits += 1;
                 if owner[b] == usize::MAX {
                     owner[b] = label;
                     stack.push(b);
@@ -99,9 +109,31 @@ struct Planner<'a> {
     work: PlanningWork,
     diagnostics: Vec<Diagnostic>,
     fault: Option<Fault>,
+    base_scratch: usize,
 }
 
 impl Planner<'_> {
+    fn request(
+        &mut self,
+        i: usize,
+        ordinal: usize,
+        attempt: usize,
+        target: Output,
+        state: RequestState,
+    ) {
+        if self.sim.diagnostics_enabled() {
+            self.diagnostics.push(Diagnostic::Request {
+                id: DepartureId {
+                    frame: self.sim.stats().frame + 1,
+                    source: self.sim.object(self.ids[i]).unwrap().key,
+                    ordinal,
+                },
+                attempt,
+                target,
+                state,
+            });
+        }
+    }
     fn static_frontier(&mut self, i: usize) -> Result<Position, Error> {
         let o = self.sim.object(self.ids[i])?;
         self.work.boundary_queries += 1;
@@ -265,6 +297,20 @@ impl Planner<'_> {
                     }
                     self.work.candidates += 1;
                     self.work.requests += 1;
+                    self.work.tentative_accepts += 1;
+                    self.request(
+                        target,
+                        2 + slot,
+                        1,
+                        Output::Downstream {
+                            segment: self.ids[target],
+                            input: slot,
+                        },
+                        RequestState::Proposed,
+                    );
+                    if self.fault == Some(Fault::AfterRequest) {
+                        return Err(Error::Injected);
+                    }
                 }
             }
         }
@@ -283,14 +329,52 @@ impl Planner<'_> {
                 self.work.retries += 1;
             }
             let candidate = &candidates[local][choice];
+            if matches!(candidate.permit, Permit::Transparent(_))
+                && self
+                    .sim
+                    .object(self.ids[members[local]])?
+                    .queue
+                    .head_compensated()
+                    .is_none_or(|head| head.cmp(self.duration).is_gt())
+            {
+                // A constraint on an ordinary seam is not an item request.
+                selected[local] = Some(choice);
+                continue;
+            }
             self.work.requests += 1;
+            self.request(
+                members[local],
+                0,
+                choice + 1,
+                candidate.target,
+                RequestState::Proposed,
+            );
+            if self.fault == Some(Fault::AfterRequest) {
+                return Err(Error::Injected);
+            }
             let Output::Downstream { segment, input } = candidate.target else {
                 selected[local] = Some(choice);
+                self.work.tentative_accepts += 1;
+                self.request(
+                    members[local],
+                    0,
+                    choice + 1,
+                    candidate.target,
+                    RequestState::Tentative,
+                );
                 continue;
             };
             let target = self.slots[&segment];
             if self.sim.object(segment)?.entry != EntryPolicy::Merge {
                 selected[local] = Some(choice);
+                self.work.tentative_accepts += 1;
+                self.request(
+                    members[local],
+                    0,
+                    choice + 1,
+                    candidate.target,
+                    RequestState::Tentative,
+                );
                 continue;
             }
             let previous = held.get(&target).copied();
@@ -301,19 +385,57 @@ impl Planner<'_> {
                     self.work.tentative_replacements += 1;
                     self.work.rejections += 1;
                     if let Some(old) = old_source {
+                        let old_choice = selected[old].ok_or(Error::Invariant)?;
+                        self.request(
+                            members[old],
+                            0,
+                            old_choice + 1,
+                            candidates[old][old_choice].target,
+                            RequestState::Replaced,
+                        );
                         selected[old] = None;
                         queue.push_back(old);
                         self.work.enqueues += 1;
                     }
+                    if self.fault == Some(Fault::AfterReplacement) {
+                        return Err(Error::Injected);
+                    }
                 }
                 held.insert(target, (Some(local), input, candidate.time));
                 selected[local] = Some(choice);
+                self.work.tentative_accepts += 1;
+                self.request(
+                    members[local],
+                    0,
+                    choice + 1,
+                    candidate.target,
+                    RequestState::Tentative,
+                );
             } else {
                 self.work.rejections += 1;
+                self.request(
+                    members[local],
+                    0,
+                    choice + 1,
+                    candidate.target,
+                    RequestState::Rejected,
+                );
                 queue.push_back(local);
                 self.work.enqueues += 1;
             }
         }
+        let batch_bytes = candidates.capacity() * std::mem::size_of::<Vec<Candidate>>()
+            + candidates
+                .iter()
+                .map(|v| v.capacity() * std::mem::size_of::<Candidate>())
+                .sum::<usize>()
+            + next.capacity() * std::mem::size_of::<usize>()
+            + selected.capacity() * std::mem::size_of::<Option<usize>>()
+            + queue.capacity() * std::mem::size_of::<usize>()
+            + held.len() * std::mem::size_of::<(usize, (Option<usize>, usize, Distance))>()
+            + targets.len() * std::mem::size_of::<usize>()
+            + members.len() * std::mem::size_of::<Motion>();
+        self.work.scratch_bytes = self.work.scratch_bytes.max(self.base_scratch + batch_bytes);
         // All proposals and replacement notifications are drained before
         // changing any frontier, admission quota, or source motion.
         for (&target, &(source, slot, _)) in &held {
@@ -339,8 +461,14 @@ impl Planner<'_> {
             )?;
             for event in &mut motion.departures {
                 let c = candidate.ok_or(Error::Invariant)?;
+                if matches!(c.permit, Permit::Gate(_)) {
+                    // Reaching the source outlet precedes admission when the
+                    // target opens later. Transfer ownership at admission.
+                    event.time = c.time;
+                }
                 event.output_slot = c.outlet;
                 event.target = c.target;
+                event.attempt = selected[local].unwrap() + 1;
                 self.work.reservations += 1;
             }
             motions.push(motion);
@@ -392,7 +520,10 @@ pub(crate) fn plan(
     let count = ids.len();
     let slots: BTreeMap<_, _> = ids.iter().enumerate().map(|(i, &id)| (id, i)).collect();
     let mut parent: Vec<_> = (0..count).collect();
+    let mut sizes = vec![1usize; count];
+    let mut graph_visits = 0;
     for &id in &ids {
+        graph_visits += 1;
         let o = sim.object(id)?;
         if o.entry != EntryPolicy::Merge {
             continue;
@@ -400,9 +531,15 @@ pub(crate) fn plan(
         let sources: Vec<_> = o.inputs.iter().filter_map(|input| input.source()).collect();
         if let Some(&(a, _)) = sources.first() {
             for &(b, _) in &sources[1..] {
-                let a = root(&mut parent, slots[&a]);
-                let b = root(&mut parent, slots[&b]);
-                parent[b] = a;
+                let mut a = root(&mut parent, slots[&a], &mut graph_visits);
+                let mut b = root(&mut parent, slots[&b], &mut graph_visits);
+                if a != b {
+                    if sizes[a] < sizes[b] {
+                        std::mem::swap(&mut a, &mut b);
+                    }
+                    parent[b] = a;
+                    sizes[a] += sizes[b];
+                }
             }
         }
     }
@@ -410,7 +547,7 @@ pub(crate) fn plan(
     let mut groups: Vec<Vec<usize>> = Vec::new();
     let mut group_of = vec![0; count];
     for (i, group_slot) in group_of.iter_mut().enumerate() {
-        let r = root(&mut parent, i);
+        let r = root(&mut parent, i, &mut graph_visits);
         let next = groups.len();
         let group = *group_map.entry(r).or_insert(next);
         if group == groups.len() {
@@ -423,6 +560,7 @@ pub(crate) fn plan(
     for (i, &id) in ids.iter().enumerate() {
         let o = sim.object(id)?;
         for outlet in 0..o.output_count() {
+            graph_visits += 1;
             if let Output::Downstream { segment, .. } = o.output_at(outlet)? {
                 edges[group_of[i]].push(group_of[slots[&segment]]);
             }
@@ -432,12 +570,13 @@ pub(crate) fn plan(
         neighbors.sort_unstable();
         neighbors.dedup();
     }
-    let (component_of, components) = components(&edges);
+    let (component_of, components) = components(&edges, &mut graph_visits);
     let mut dependents = vec![Vec::new(); components.len()];
     let mut pending = vec![0; components.len()];
     let mut unique = BTreeSet::new();
     for (a, neighbors) in edges.iter().enumerate() {
         for &b in neighbors {
+            graph_visits += 1;
             let from = component_of[a];
             let to = component_of[b];
             if from != to && unique.insert((from, to)) {
@@ -446,6 +585,32 @@ pub(crate) fn plan(
             }
         }
     }
+    fn nested_bytes(v: &[Vec<usize>]) -> usize {
+        std::mem::size_of_val(v)
+            + v.iter()
+                .map(|a| a.capacity() * std::mem::size_of::<usize>())
+                .sum::<usize>()
+    }
+    // Allocated vector capacity and tree payload, not allocator/BTree overhead.
+    let base_scratch = ids.capacity() * std::mem::size_of::<SegmentId>()
+        + (parent.capacity()
+            + sizes.capacity()
+            + group_of.capacity()
+            + component_of.capacity()
+            + pending.capacity())
+            * std::mem::size_of::<usize>()
+        + nested_bytes(&groups)
+        + nested_bytes(&edges)
+        + nested_bytes(&components)
+        + nested_bytes(&dependents)
+        + slots.len() * std::mem::size_of::<(SegmentId, usize)>()
+        + group_map.len() * std::mem::size_of::<(usize, usize)>()
+        + unique.len() * std::mem::size_of::<(usize, usize)>()
+        + count
+            * (std::mem::size_of::<Option<Position>>()
+                + std::mem::size_of::<Option<Motion>>()
+                + 2 * std::mem::size_of::<Option<usize>>())
+        + components.len() * std::mem::size_of::<usize>();
     let mut p = Planner {
         sim,
         ids,
@@ -458,10 +623,13 @@ pub(crate) fn plan(
         minimum: Distance::new(sim.config().minimum),
         work: PlanningWork {
             dependency_edges: edges.iter().map(|e| e.len() as u64).sum(),
+            graph_visits,
+            scratch_bytes: base_scratch,
             ..PlanningWork::default()
         },
         diagnostics: Vec::new(),
         fault,
+        base_scratch,
     };
     let result = (|| {
         let mut ready: VecDeque<_> = pending
@@ -489,9 +657,28 @@ pub(crate) fn plan(
                             for offset in 0..o.input_count() {
                                 let slot = (o.priority + offset) % o.input_count();
                                 if matches!(o.inputs[slot], Input::Producer { enabled: true, .. }) {
+                                    p.work.candidates += 1;
+                                    p.work.requests += 1;
+                                    p.work.tentative_accepts += 1;
+                                    p.request(
+                                        i,
+                                        2 + slot,
+                                        1,
+                                        Output::Downstream {
+                                            segment: p.ids[i],
+                                            input: slot,
+                                        },
+                                        RequestState::Proposed,
+                                    );
+                                    if fault == Some(Fault::AfterRequest) {
+                                        return Err(Error::Injected);
+                                    }
                                     p.winners[i] = Some(slot);
                                     p.producers[i] = Some(slot);
                                     p.work.reservations += 1;
+                                    if fault == Some(Fault::AfterReservation) {
+                                        return Err(Error::Injected);
+                                    }
                                     break;
                                 }
                             }

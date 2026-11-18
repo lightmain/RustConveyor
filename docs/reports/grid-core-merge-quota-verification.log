@@ -1,0 +1,15 @@
+2026-11-18 additional migration regression; both commands exited 0.
+
+cargo test --test junction
+running 10 tests
+test folded_merge_has_no_hidden_one_item_gate_at_first_cell_tail ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+
+cargo test --test junction --release
+running 10 tests
+test folded_merge_has_no_hidden_one_item_gate_at_first_cell_tail ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+
+The workspace verification log covers the preceding 88 tests in each mode.
+This addition raises the distinct total to 89 (24 beyond the 65-test baseline).
+No implementation code changed after the recorded workspace verification.

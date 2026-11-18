@@ -474,6 +474,7 @@ impl eframe::App for Viewer {
                 egui::ScrollArea::vertical().max_height(90.0).show(ui,|ui|{
                     for d in f.diagnostics.iter().filter(|_|f.success) {
                         ui.monospace(match d {
+                            Diagnostic::Request {id,attempt,target,state} => format!("Request {:?} #{} -> {:?}: {:?}",id,attempt,target,state),
                             Diagnostic::Planned {segment,seed} => format!("Plan S{} {}",segment.0,if *seed {"[space seed]"} else {"[ready / blocked]"}),
                             Diagnostic::Transfer {item,from,to,time} => format!("Item {}: S{} -> {:?} at t={:.9}s within frame",item.0,from.0,to.map(|s|s.0),time),
                         });

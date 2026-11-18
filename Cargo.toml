@@ -2,6 +2,7 @@
 name = "rust_conveyor"
 version = "0.1.1"
 edition = "2024"
+default-run = "rust_conveyor"
 
 [lib]
 path = "src/lib.rs"

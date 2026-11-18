@@ -160,6 +160,8 @@ pub struct Stats {
 pub enum Fault {
     AfterEdit,
     AfterSeed,
+    AfterRequest,
+    AfterReplacement,
     AfterReservation,
     AfterPlan,
     AfterMotion(usize),
@@ -186,10 +188,87 @@ pub struct Frame {
     pub before: Stats,
     pub topology_neighbors: u64,
     pub diagnostics: Vec<Diagnostic>,
+    /// Shared confirmation records, retained only with capture_diagnostics.
+    pub reservations: Vec<Reservation>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct DepartureId {
+    pub frame: u64,
+    pub source: LogicalKey,
+    pub ordinal: usize,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RequestState {
+    Proposed,
+    Tentative,
+    Rejected,
+    Replaced,
+}
+
+#[derive(Clone)]
+pub struct Reservation {
+    pub id: DepartureId,
+    pub item: Option<ItemId>,
+    pub source: Option<SegmentId>,
+    pub output_slot: Option<usize>,
+    pub target: Output,
+    pub attempt: usize,
+    pub time: f64,
+    profile: Option<motion_plan::Position>,
+    speed: f64,
+    dt: f64,
+}
+impl std::fmt::Debug for Reservation {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Reservation")
+            .field("id", &self.id)
+            .field("item", &self.item)
+            .field("source", &self.source)
+            .field("output_slot", &self.output_slot)
+            .field("target", &self.target)
+            .field("attempt", &self.attempt)
+            .field("time", &self.time)
+            .finish()
+    }
+}
+impl Reservation {
+    /// Position relative to the source outlet (target entrance after transfer).
+    pub fn position_at(&self, seconds: f64) -> Result<f64, Error> {
+        if !seconds.is_finite() || seconds < 0.0 || seconds > self.dt {
+            return Err(Error::InvalidConfig);
+        }
+        Ok(self.profile.as_ref().map_or(0.0, |p| {
+            p.at(
+                crate::item_queue::Distance::new(seconds * self.speed),
+                &mut PlanningWork::default(),
+            )
+            .value()
+        }))
+    }
+}
+impl Frame {
+    pub fn reservations_from(&self, source: SegmentId) -> impl Iterator<Item = &Reservation> {
+        self.reservations
+            .iter()
+            .filter(move |r| r.source == Some(source))
+    }
+    pub fn reservations_into(&self, target: SegmentId) -> impl Iterator<Item = &Reservation> {
+        self.reservations.iter().filter(
+            move |r| matches!(r.target, Output::Downstream { segment, .. } if segment == target),
+        )
+    }
 }
 
 #[derive(Clone, Debug)]
 pub enum Diagnostic {
+    Request {
+        id: DepartureId,
+        attempt: usize,
+        target: Output,
+        state: RequestState,
+    },
     Planned {
         segment: SegmentId,
         seed: bool,
@@ -424,6 +503,59 @@ impl Simulator {
         }
         self.objects.get_mut(&id).unwrap().inputs[slot] = input;
         Ok(())
+    }
+    /// Initialization without advancing time. Geometry journals are committed
+    /// in bounded chunks; identities are published only after the path is built.
+    pub fn add_grid_path(&mut self, key: LogicalKey, cells: &[Cell]) -> Result<SegmentId, Error> {
+        self.validate_path(cells)?;
+        if self.keys.contains_key(&key) {
+            return Err(Error::DuplicateKey);
+        }
+        let before = self.scalars;
+        let id = self.segment_id()?;
+        let staged = Index::default();
+        let mut path = ItemQueue::new(1.0);
+        let first = self.grid.last_id;
+        let result = (|| {
+            for (chunk_index, chunk) in cells.chunks(256).enumerate() {
+                let mut journal = Journal::new(staged.clone());
+                for rank in 0..chunk.len() {
+                    let cell = CellId(first + (chunk_index * 256 + rank) as u64 + 1);
+                    with_geometry(|| path.push(ItemId(cell.0), 1.0, &mut journal))?;
+                }
+                with_geometry(|| path.set_owner(id, &mut journal));
+                journal.commit();
+            }
+            Ok::<_, Error>(())
+        })();
+        if let Err(error) = result {
+            self.scalars = before;
+            return Err(error);
+        }
+        let mut object =
+            Object::ordinary(cells.len() as u32, ItemQueue::new(self.config.minimum), key);
+        object.entry = if cells[0].is_merge() {
+            EntryPolicy::Merge
+        } else {
+            EntryPolicy::Single
+        };
+        object.exit = if cells.last().unwrap().is_split() {
+            ExitPolicy::Split
+        } else {
+            ExitPolicy::Single
+        };
+        object.path = Some(path);
+        self.grid.index.absorb(staged);
+        for (rank, &cell) in cells.iter().enumerate() {
+            let cell_id = CellId(first + rank as u64 + 1);
+            self.grid.cells.insert(cell_id, cell);
+            self.grid.occupied.insert(cell.position, cell_id);
+        }
+        self.grid.last_id += cells.len() as u64;
+        self.keys.insert(key, id);
+        self.objects.insert(id, object);
+        self.collect_stats()?;
+        Ok(id)
     }
     pub fn set_output(&mut self, id: SegmentId, output: Output) -> Result<(), Error> {
         self.set_port_output(id, 0, output)
@@ -1059,6 +1191,211 @@ impl Simulator {
         tx: &mut Transaction,
     ) -> Result<EditResult, Error> {
         match edit {
+            GridEdit::DeleteCell { cell } => {
+                let (owner, rank) = self.locate_cell(cell)?;
+                let mut selected = owner;
+                let mut upstream = None;
+                let mut downstream = None;
+                if rank > 0 {
+                    let EditResult::Cut {
+                        upstream: up,
+                        downstream: down,
+                    } = self.apply_edit(
+                        Edit::Cut {
+                            segment: selected,
+                            at: rank as f64,
+                        },
+                        tx,
+                    )?
+                    else {
+                        return Err(Error::Invariant);
+                    };
+                    upstream = Some(up);
+                    selected = down;
+                }
+                if self.object(selected)?.length > 1 {
+                    let EditResult::Cut {
+                        upstream: up,
+                        downstream: down,
+                    } = self.apply_edit(
+                        Edit::Cut {
+                            segment: selected,
+                            at: 1.0,
+                        },
+                        tx,
+                    )?
+                    else {
+                        return Err(Error::Invariant);
+                    };
+                    selected = up;
+                    downstream = Some(down);
+                }
+                self.apply_grid_edit(GridEdit::Delete { segment: selected }, tx)?;
+                Ok(EditResult::CellDeleted {
+                    cell,
+                    upstream,
+                    downstream,
+                })
+            }
+            GridEdit::Replace { cell, device } => {
+                device.validate()?;
+                let (owner, rank) = self.locate_cell(cell)?;
+                let old = self.grid.cells[&cell];
+                if old.position != device.position {
+                    return Err(Error::InvalidCell);
+                }
+                // Primary routes and occupied external ports must remain valid.
+                // Adding a side port never connects an undeclared neighbor.
+                if rank > 0 {
+                    let path = self
+                        .object(owner)?
+                        .path
+                        .as_ref()
+                        .ok_or(Error::InvalidCell)?;
+                    let previous = CellId(with_geometry(|| path.at(rank - 1))?.0.0);
+                    self.grid.cells[&previous].connects(0, device, 0)?;
+                } else {
+                    for slot in 0..self.object(owner)?.input_count() {
+                        let input = self.object(owner)?.inputs[slot];
+                        if input != Input::Free && old.inputs[slot] != device.inputs[slot] {
+                            return Err(Error::OccupiedEndpoint);
+                        }
+                    }
+                }
+                if rank + 1 < self.object(owner)?.length as usize {
+                    let path = self
+                        .object(owner)?
+                        .path
+                        .as_ref()
+                        .ok_or(Error::InvalidCell)?;
+                    let next = CellId(with_geometry(|| path.at(rank + 1))?.0.0);
+                    device.connects(0, self.grid.cells[&next], 0)?;
+                } else {
+                    for slot in 0..self.object(owner)?.output_count() {
+                        if self.object(owner)?.output_at(slot)? != Output::Free
+                            && old.outputs[slot] != device.outputs[slot]
+                        {
+                            return Err(Error::OccupiedEndpoint);
+                        }
+                    }
+                }
+                let mut selected = owner;
+                if device.is_merge() && rank > 0 {
+                    let EditResult::Cut {
+                        upstream,
+                        downstream,
+                    } = self.apply_edit(
+                        Edit::Cut {
+                            segment: selected,
+                            at: rank as f64,
+                        },
+                        tx,
+                    )?
+                    else {
+                        return Err(Error::Invariant);
+                    };
+                    // Switch to the entry gate before linking, so independent
+                    // approach queues do not acquire a transparent seam check.
+                    self.objects.get_mut(&downstream).unwrap().entry = EntryPolicy::Merge;
+                    self.apply_edit(
+                        Edit::Link {
+                            upstream,
+                            downstream,
+                            input: 0,
+                        },
+                        tx,
+                    )?;
+                    selected = downstream;
+                } else if device.is_split() && rank + 1 < self.object(owner)?.length as usize {
+                    let EditResult::Cut {
+                        upstream,
+                        downstream,
+                    } = self.apply_edit(
+                        Edit::Cut {
+                            segment: selected,
+                            at: (rank + 1) as f64,
+                        },
+                        tx,
+                    )?
+                    else {
+                        return Err(Error::Invariant);
+                    };
+                    self.objects.get_mut(&upstream).unwrap().exit = ExitPolicy::Split;
+                    self.apply_edit(
+                        Edit::Link {
+                            upstream,
+                            downstream,
+                            input: 0,
+                        },
+                        tx,
+                    )?;
+                    selected = upstream;
+                }
+                tx.cells.push_back((cell, Some(old)));
+                self.grid.cells.insert(cell, device);
+                let o = self.object(selected)?;
+                let entry = if self.boundary_cell(selected, true)?.unwrap().is_merge() {
+                    EntryPolicy::Merge
+                } else {
+                    EntryPolicy::Single
+                };
+                let exit = if self.boundary_cell(selected, false)?.unwrap().is_split() {
+                    ExitPolicy::Split
+                } else {
+                    ExitPolicy::Single
+                };
+                tx.save(selected, o);
+                self.set_policies(selected, entry, exit)?;
+                Ok(EditResult::Rewired(selected))
+            }
+            GridEdit::InputAt { cell, slot, input } => {
+                let (mut segment, rank) = self.locate_cell(cell)?;
+                if rank > 0 {
+                    let EditResult::Cut { downstream, .. } = self.apply_edit(
+                        Edit::Cut {
+                            segment,
+                            at: rank as f64,
+                        },
+                        tx,
+                    )?
+                    else {
+                        return Err(Error::Invariant);
+                    };
+                    segment = downstream;
+                }
+                self.apply_edit(
+                    Edit::PortInput {
+                        segment,
+                        slot,
+                        input,
+                    },
+                    tx,
+                )
+            }
+            GridEdit::OutputAt { cell, slot, output } => {
+                let (mut segment, rank) = self.locate_cell(cell)?;
+                if rank + 1 < self.object(segment)?.length as usize {
+                    let EditResult::Cut { upstream, .. } = self.apply_edit(
+                        Edit::Cut {
+                            segment,
+                            at: (rank + 1) as f64,
+                        },
+                        tx,
+                    )?
+                    else {
+                        return Err(Error::Invariant);
+                    };
+                    segment = upstream;
+                }
+                self.apply_edit(
+                    Edit::PortOutput {
+                        segment,
+                        slot,
+                        output,
+                    },
+                    tx,
+                )
+            }
             GridEdit::Create { key, cells } => {
                 self.validate_path(&cells)?;
                 let mut path = ItemQueue::new(1.0);
@@ -1127,13 +1464,14 @@ impl Simulator {
                 self.scalars.stats.removed += old.queue.len() as u64;
                 old.queue.clear(&mut tx.nodes);
                 if let Some(mut path) = old.path {
-                    for rank in 0..with_geometry(|| path.len()) {
-                        let id = CellId(with_geometry(|| path.at(rank))?.0.0);
-                        let cell = self.grid.cells.remove(&id).ok_or(Error::Invariant)?;
-                        self.grid.occupied.remove(&cell.position);
-                        tx.cells.push_back((id, Some(cell)));
-                    }
-                    with_geometry(|| path.clear(&mut tx.geometry));
+                    with_geometry(|| {
+                        path.clear_with(&mut tx.geometry, |item| {
+                            let id = CellId(item.0);
+                            let cell = self.grid.cells.remove(&id).expect("indexed cell");
+                            self.grid.occupied.remove(&cell.position);
+                            tx.cells.push_back((id, Some(cell)));
+                        })
+                    });
                 }
                 Ok(EditResult::Deleted(segment))
             }
@@ -1289,6 +1627,53 @@ impl Simulator {
         frame.boundary_plan_ns = elapsed(t);
         let plan = result?;
         frame.diagnostics = plan.diagnostics.clone();
+        if self.capture {
+            for planned in &plan.objects {
+                for (ordinal, event) in planned.motion.departures.iter().enumerate() {
+                    frame.reservations.push(Reservation {
+                        id: DepartureId {
+                            frame: self.stats().frame + 1,
+                            source: self.object(planned.id)?.key,
+                            ordinal,
+                        },
+                        item: Some(event.item),
+                        source: Some(planned.id),
+                        output_slot: Some(event.output_slot),
+                        target: event.target,
+                        attempt: event.attempt,
+                        time: if self.config.speed == 0.0 {
+                            0.0
+                        } else {
+                            event.time.value() / self.config.speed
+                        },
+                        profile: Some(event.profile.clone()),
+                        speed: self.config.speed,
+                        dt: self.config.dt,
+                    });
+                }
+                if let Some(slot) = planned.producer_slot {
+                    frame.reservations.push(Reservation {
+                        id: DepartureId {
+                            frame: self.stats().frame + 1,
+                            source: self.object(planned.id)?.key,
+                            ordinal: 2 + slot,
+                        },
+                        item: None,
+                        source: None,
+                        output_slot: None,
+                        target: Output::Downstream {
+                            segment: planned.id,
+                            input: slot,
+                        },
+                        attempt: 1,
+                        time: self.config.dt,
+                        profile: None,
+                        speed: self.config.speed,
+                        dt: self.config.dt,
+                    });
+                }
+            }
+        }
         if fault == Some(Fault::AfterPlan) {
             return Err(Error::Injected);
         }
@@ -1465,11 +1850,15 @@ impl Simulator {
             + frame.stats_ns;
         frame.stats_ns += elapsed(execute_start).saturating_sub(measured_steps);
         let object_entries = tx.objects.len() as u64;
+        let cell_entries = tx.cells.len() as u64;
         if let Err(error) = result {
             let t = Instant::now();
             frame.work = tx.nodes.rollback();
             frame.geometry = tx.geometry.rollback();
             frame.work.undo_entries += object_entries;
+            frame.work.undo_restored += object_entries;
+            frame.geometry.undo_entries += cell_entries;
+            frame.geometry.undo_restored += cell_entries;
             while let Some((id, old)) = tx.objects.pop_back() {
                 if let Some(current) = self.objects.get(&id)
                     && current.active
@@ -1510,9 +1899,13 @@ impl Simulator {
                 self.objects.remove(&id);
             }
             tx.objects.clear();
+            tx.cells.clear();
             frame.work = tx.nodes.commit();
             frame.geometry = tx.geometry.commit();
             frame.work.undo_entries += object_entries;
+            frame.work.undo_released += object_entries;
+            frame.geometry.undo_entries += cell_entries;
+            frame.geometry.undo_released += cell_entries;
             frame.stats_ns += elapsed(t);
             frame.success = true;
             frame.stats = self.stats();

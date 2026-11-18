@@ -132,10 +132,39 @@ pub struct GridLocation {
 
 #[derive(Clone, Debug)]
 pub enum GridEdit {
-    Create { key: LogicalKey, cells: Vec<Cell> },
-    Delete { segment: SegmentId },
-    Clear { segment: SegmentId },
-    Insert { segment: SegmentId, position: f64 },
+    Create {
+        key: LogicalKey,
+        cells: Vec<Cell>,
+    },
+    Delete {
+        segment: SegmentId,
+    },
+    DeleteCell {
+        cell: CellId,
+    },
+    Replace {
+        cell: CellId,
+        device: Cell,
+    },
+    /// Forms an entrance before this cell, disconnecting an internal seam.
+    InputAt {
+        cell: CellId,
+        slot: usize,
+        input: crate::ports::Input,
+    },
+    /// Forms a terminal after this cell; this is not a passing-item tap.
+    OutputAt {
+        cell: CellId,
+        slot: usize,
+        output: crate::ports::Output,
+    },
+    Clear {
+        segment: SegmentId,
+    },
+    Insert {
+        segment: SegmentId,
+        position: f64,
+    },
 }
 
 #[derive(Default)]

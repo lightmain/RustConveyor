@@ -1,0 +1,14 @@
+[1m[92m    Finished[0m ]8;;https://doc.rust-lang.org/cargo/reference/profiles.html#default-profiles\`release` profile [optimized + debuginfo]]8;;\ target(s) in 1.44s
+[1m[92m     Running[0m `target/release/grid_bench results/grid-core.csv 256`
+grid 1024: 256 samples and 128 cut/join pairs
+grid 16384: 256 samples and 128 cut/join pairs
+grid 1000000: 256 samples and 128 cut/join pairs
+split 1024 items: 256 samples, 32 rollbacks
+split 16384 items: 256 samples, 32 rollbacks
+split 1000000 items: 256 samples, 32 rollbacks
+cohort 16, occupied=false: 256 samples
+cohort 16, occupied=true: 256 samples
+cohort 256, occupied=false: 256 samples
+cohort 256, occupied=true: 256 samples
+cohort 4096, occupied=false: 256 samples
+cohort 4096, occupied=true: 256 samples

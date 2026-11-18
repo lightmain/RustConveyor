@@ -64,6 +64,11 @@ pub enum Edit {
 pub enum EditResult {
     Created(SegmentId),
     Deleted(SegmentId),
+    CellDeleted {
+        cell: crate::grid::CellId,
+        upstream: Option<SegmentId>,
+        downstream: Option<SegmentId>,
+    },
     Cleared(SegmentId),
     Inserted {
         segment: SegmentId,

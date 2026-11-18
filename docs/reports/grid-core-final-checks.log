@@ -1,0 +1,4 @@
+[1m[92m    Checking[0m rust_conveyor v0.1.1 (/Users/bytedance/home/Develop/PlayGround/RustConveyor)
+[1m[92m    Finished[0m ]8;;https://doc.rust-lang.org/cargo/reference/profiles.html#default-profiles\`dev` profile [unoptimized + debuginfo]]8;;\ target(s) in 1.63s
+[1m[92m   Compiling[0m conveyor_viewer v0.1.1 (/Users/bytedance/home/Develop/PlayGround/RustConveyor/viewer)
+[1m[92m    Finished[0m ]8;;https://doc.rust-lang.org/cargo/reference/profiles.html#default-profiles\`dev` profile [unoptimized + debuginfo]]8;;\ target(s) in 11.07s

@@ -236,6 +236,8 @@ pub struct Work {
     pub lazy_covers: u64,
     pub moved_items: u64,
     pub undo_entries: u64,
+    pub undo_released: u64,
+    pub undo_restored: u64,
     pub allocated_nodes: u64,
     pub released_nodes: u64,
     pub numerical_repairs: u64,
@@ -285,6 +287,7 @@ impl Journal {
         self.retired.remove(&id);
     }
     pub fn rollback(mut self) -> Work {
+        self.work.undo_restored += self.entries.len() as u64;
         while let Some(entry) = self.entries.pop_back() {
             match entry {
                 Undo::Node(node, old) => *node.borrow_mut() = old,
@@ -303,6 +306,7 @@ impl Journal {
             self.index.0.borrow_mut().remove(id);
         }
         // Dropping snapshots releases only nodes touched by this transaction.
+        self.work.undo_released += self.entries.len() as u64;
         self.entries.clear();
         self.work
     }
@@ -1030,6 +1034,9 @@ impl ItemQueue {
     /// Removes every identity in O(items + nodes); no repeated head deletion.
     /// Root ownership is restored by the object's frame snapshot on failure.
     pub(crate) fn clear(&mut self, journal: &mut Journal) {
+        self.clear_with(journal, |_| {});
+    }
+    pub(crate) fn clear_with(&mut self, journal: &mut Journal, mut visit: impl FnMut(ItemId)) {
         let mut stack: Vec<_> = self.root.take().into_iter().collect();
         while let Some(node) = stack.pop() {
             journal.work.visited_nodes += 1;
@@ -1043,6 +1050,7 @@ impl ItemQueue {
                     journal.work.visited_blocks += 1;
                     journal.work.visited_items += items.len() as u64;
                     for item in items {
+                        visit(item.id);
                         journal.retired.insert(item.id);
                         journal.work.pops += 1;
                     }

@@ -4,6 +4,46 @@ use rust_conveyor::topology::{Edit, EditResult};
 use rust_conveyor::{Error, ItemId, LogicalKey};
 
 #[test]
+fn folded_merge_has_no_hidden_one_item_gate_at_first_cell_tail() {
+    let mut s = Simulator::new(Config {
+        dt: 0.25,
+        ..Config::default()
+    })
+    .unwrap();
+    let old = s.add_segment(3, &[0.0, 0.25]).unwrap();
+    s.set_output(
+        old,
+        Output::Consumer {
+            enabled: true,
+            quota: 2,
+        },
+    )
+    .unwrap();
+    let f = s
+        .step(
+            Some(Edit::Junction {
+                segment: old,
+                at: 0.0,
+                side: None,
+            }),
+            None,
+        )
+        .unwrap();
+    let EditResult::Junction {
+        node, downstream, ..
+    } = f.edit.unwrap()
+    else {
+        panic!()
+    };
+    assert_eq!(downstream, None);
+    assert_eq!(s.object(node).unwrap().length, 3);
+    assert_eq!(f.stats.blocks, 3);
+    assert_eq!(f.stats.consumed, 2);
+    assert_eq!(f.stats.items, 0);
+    s.validate().unwrap();
+}
+
+#[test]
 fn frozen_ring_source_keeps_follower_motion_when_head_is_admitted_later() {
     for followers in [0, 1, 2] {
         let mut sim = Simulator::new(Config::default()).unwrap();

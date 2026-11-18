@@ -140,3 +140,42 @@ fn history_does_not_expand_active_registry_or_storage() {
     }
     s.validate().unwrap();
 }
+
+#[test]
+fn large_competition_cohort_has_bounded_requests_and_graph_visits() {
+    use rust_conveyor::ports::{EntryPolicy, ExitPolicy};
+    for n in [16, 128, 1024] {
+        let mut s = Simulator::new(Config::default()).unwrap();
+        let mut sources = Vec::new();
+        let mut targets = Vec::new();
+        for i in 0..n {
+            let a = s
+                .add_segment_with_key(LogicalKey(i + 1), 1, &[0.0])
+                .unwrap();
+            s.set_policies(a, EntryPolicy::Single, ExitPolicy::Split)
+                .unwrap();
+            sources.push(a);
+            let b = s
+                .add_segment_with_key(LogicalKey(n + i + 1), 1, &[])
+                .unwrap();
+            s.set_policies(b, EntryPolicy::Merge, ExitPolicy::Single)
+                .unwrap();
+            targets.push(b);
+        }
+        for i in 0..n as usize {
+            s.link_ports(sources[i], 0, targets[i], 0).unwrap();
+            s.link_ports(sources[i], 1, targets[(i + 1) % n as usize], 1)
+                .unwrap();
+        }
+        let f = s.step(None, None).unwrap();
+        assert_eq!(f.planning.finalizations, 2 * n as u64);
+        assert_eq!(f.planning.reservations, n as u64);
+        assert!(f.planning.requests <= f.planning.candidates);
+        assert!(f.planning.candidates <= 2 * n as u64);
+        assert!(f.planning.graph_visits < 64 * n as u64);
+        assert!(f.planning.trajectory_queries < 64 * n as u64);
+        assert!(f.planning.scratch_bytes > 0);
+        assert!(f.planning.scratch_bytes < 4096 * n as usize);
+        s.validate().unwrap();
+    }
+}

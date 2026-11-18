@@ -19,6 +19,7 @@ pub(crate) struct Departure {
     pub profile: Position,
     pub output_slot: usize,
     pub target: Output,
+    pub attempt: usize,
 }
 #[derive(Clone, Default)]
 pub(crate) struct Motion {
@@ -82,6 +83,7 @@ pub(crate) fn predict(
                 profile: profile.clone(),
                 output_slot: 0,
                 target: Output::Free,
+                attempt: 1,
             });
             previous = Some(profile);
             ordinal += 1;
