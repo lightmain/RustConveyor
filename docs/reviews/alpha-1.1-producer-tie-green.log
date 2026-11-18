@@ -1,0 +1,17 @@
+[1m[92m   Compiling[0m rust_conveyor v0.1.0 (/Users/bytedance/home/Develop/PlayGround/RustConveyor)
+[1m[92m    Finished[0m ]8;;https://doc.rust-lang.org/cargo/reference/profiles.html#default-profiles\`test` profile [unoptimized + debuginfo]]8;;\ target(s) in 2.15s
+[1m[92m     Running[0m tests/junction.rs (target/debug/deps/junction-e0719bc4a6c5b00d)
+
+running 9 tests
+test frame_end_upstream_and_producer_tie_uses_round_robin_priority ... ok
+test earlier_safe_arrival_wins_before_round_robin_priority ... ok
+test specialized_input_rewire_is_atomic_and_keeps_reciprocal_links ... ok
+test safe_arrival_tie_is_round_robin_and_unselected_near_head_stays_isolated ... ok
+test creation_and_arbitration_rollback_restore_priority_ids_and_handles ... ok
+test middle_and_end_cells_keep_exact_ownership ... ok
+test frozen_ring_source_keeps_follower_motion_when_head_is_admitted_later ... ok
+test direct_producers_alternate_and_full_node_blocks_both ... ok
+test upstream_competition_and_output_block_release_are_deterministic ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

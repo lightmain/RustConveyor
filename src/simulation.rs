@@ -513,6 +513,13 @@ impl Simulator {
         Ok(())
     }
     fn insert(&mut self, object: Object, tx: &mut Transaction) -> Result<SegmentId, Error> {
+        if object.length == 0
+            || object.length > 1 << 30
+            || self.config.minimum > object.length as f64
+            || self.config.speed * self.config.dt >= object.length as f64
+        {
+            return Err(Error::InvalidConfig);
+        }
         let mut object = object;
         if let Some(key) = tx.keys.pop_front() {
             object.key = key;

@@ -516,7 +516,7 @@ impl<'a> Planner<'a> {
         let priority = self.sim.object(self.ids[node])?.priority;
         let selected = match (&a, &b) {
             (Some(a), Some(b)) => {
-                let order = a.0.cmp(b.0).then_with(|| a.1.cmp(&b.1));
+                let order = a.0.cmp(b.0);
                 if order.is_lt() {
                     Some(0)
                 } else if order.is_gt() {

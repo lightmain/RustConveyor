@@ -1,0 +1,22 @@
+[1m[92m   Compiling[0m rust_conveyor v0.1.0 (/Users/bytedance/home/Develop/PlayGround/RustConveyor)
+[1m[92m    Finished[0m ]8;;https://doc.rust-lang.org/cargo/reference/profiles.html#default-profiles\`test` profile [unoptimized + debuginfo]]8;;\ target(s) in 2.85s
+[1m[92m     Running[0m tests/edits.rs (target/debug/deps/edits-d125263ed6dde232)
+
+running 1 test
+test edits_reject_generated_objects_that_violate_length_assumptions ... FAILED
+
+failures:
+
+---- edits_reject_generated_objects_that_violate_length_assumptions stdout ----
+
+thread 'edits_reject_generated_objects_that_violate_length_assumptions' (23825817) panicked at tests/edits.rs:414:50:
+called `Result::unwrap_err()` on an `Ok` value: Frame { stats: Stats { frame: 1, blocks: 4, items: 0, segments: 2, junctions: 0, objects: 2, storage_blocks: 0, height: 0, initial: 0, produced: 0, consumed: 0, transferred: 0 }, work: Work { read_nodes: 0, read_blocks: 0, read_items: 0, visited_nodes: 0, visited_blocks: 0, visited_items: 0, lazy_covers: 0, moved_items: 0, undo_entries: 5, allocated_nodes: 0, released_nodes: 0, numerical_repairs: 0, pushes: 0, pops: 0 }, planning: PlanningWork { predictions: 2, trajectory_released: 2, trajectory_bytes: 144, scratch_bytes: 376, seed_predictions: 0, seeds: 0, finalizations: 2, notifications: 0, enqueues: 2, dequeues: 2, reservations: 0, trajectory_nodes: 2, trajectory_queries: 0, query_depth: 0, boundary_queries: 0 }, edit: Some(Cut { upstream: SegmentId(2), downstream: SegmentId(3) }), success: true, error: None, edit_ns: 81417, boundary_plan_ns: 28500, motion_ns: 1125, boundary_commit_ns: 875, stats_ns: 5625, rollback_ns: 0, frame_total_ns: 118958, before: Stats { frame: 0, blocks: 4, items: 0, segments: 1, junctions: 0, objects: 1, storage_blocks: 0, height: 0, initial: 0, produced: 0, consumed: 0, transferred: 0 }, topology_neighbors: 0, diagnostics: [] }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    edits_reject_generated_objects_that_violate_length_assumptions
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s
+
+[1m[91merror[0m: test failed, to rerun pass `--test edits`

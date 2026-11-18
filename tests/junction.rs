@@ -89,7 +89,7 @@ fn safe_arrival_tie_is_round_robin_and_unselected_near_head_stays_isolated() {
 }
 
 #[test]
-fn boundary_arrival_at_frame_end_precedes_producer_end_even_with_other_priority() {
+fn frame_end_upstream_and_producer_tie_uses_round_robin_priority() {
     let mut sim = Simulator::new(Config {
         dt: 0.25,
         ..Config::default()
@@ -133,9 +133,10 @@ fn boundary_arrival_at_frame_end_precedes_producer_end_even_with_other_priority(
     let a = sim.add_segment(1, &[0.25]).unwrap();
     sim.link(a, node, 0).unwrap();
     sim.step(None, None).unwrap();
-    assert_eq!(sim.stats().produced, 1);
-    assert_eq!(sim.locate(ItemId(2)).unwrap(), (node, 0.0));
-    assert_eq!(sim.object(node).unwrap().priority, 1);
+    assert_eq!(sim.stats().produced, 2);
+    assert_eq!(sim.locate(ItemId(2)).unwrap(), (a, 1.0));
+    assert_eq!(sim.locate(ItemId(3)).unwrap(), (node, 0.0));
+    assert_eq!(sim.object(node).unwrap().priority, 0);
     sim.validate().unwrap();
 }
 

@@ -400,3 +400,61 @@ fn transactional_link_unlink_roll_back_and_touch_two_neighbors() {
     assert_eq!(sim.object(a).unwrap().output, Output::Free);
     sim.validate().unwrap();
 }
+
+#[test]
+fn edits_reject_generated_objects_that_violate_length_assumptions() {
+    for config in [
+        Config {
+            minimum: 2.0,
+            dt: 0.25,
+            speed: 1.0,
+        },
+        Config {
+            minimum: 1.0,
+            dt: 1.0,
+            speed: 1.0,
+        },
+    ] {
+        let mut sim = Simulator::new(config).unwrap();
+        let old = sim.add_segment(4, &[]).unwrap();
+        let before = sim.stats();
+        for edit in [
+            Edit::Cut {
+                segment: old,
+                at: 1.0,
+            },
+            Edit::Junction {
+                segment: old,
+                at: 0.0,
+                side: None,
+            },
+        ] {
+            assert_eq!(
+                sim.step(Some(edit), None).unwrap_err(),
+                Error::InvalidConfig
+            );
+            assert_eq!(sim.stats(), before);
+            assert_eq!(sim.active_ids().collect::<Vec<_>>(), vec![old]);
+            sim.validate().unwrap();
+        }
+        // Legal halves still publish the next available IDs, after failed edits.
+        let f = sim
+            .step(
+                Some(Edit::Cut {
+                    segment: old,
+                    at: 2.0,
+                }),
+                None,
+            )
+            .unwrap();
+        let EditResult::Cut {
+            upstream,
+            downstream,
+        } = f.edit.unwrap()
+        else {
+            panic!()
+        };
+        assert_eq!((upstream.0, downstream.0), (2, 3));
+        assert_eq!(sim.object(upstream).unwrap().length, 2);
+    }
+}
