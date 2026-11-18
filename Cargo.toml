@@ -1,6 +1,6 @@
 [package]
 name = "rust_conveyor"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 
 [lib]
@@ -14,3 +14,8 @@ path = "src/main.rs"
 debug = 1
 
 [dependencies]
+
+[workspace]
+members = ["viewer"]
+default-members = ["."]
+resolver = "3"

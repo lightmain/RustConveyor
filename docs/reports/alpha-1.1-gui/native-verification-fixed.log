@@ -1,0 +1,65 @@
+[1m[92m   Compiling[0m conveyor_viewer v0.1.1 (/Users/bytedance/home/Develop/PlayGround/RustConveyor/viewer)
+[1m[92m    Finished[0m ]8;;https://doc.rust-lang.org/cargo/reference/profiles.html#default-profiles\`dev` profile [unoptimized + debuginfo]]8;;\ target(s) in 3.03s
+[1m[92m     Running[0m `target/debug/conveyor_viewer --verify-ui docs/reports/alpha-1.1-gui`
+2026-11-18 18:08:57.838 conveyor_viewer[55629:23829324] error messaging the mach port for IMKCFRunLoopWakeUpReliable
+PASS UI Step: scene=0 frame=1 objects=2 message=Frame 1 committed.
+SCREENSHOT scene-0.png
+PASS UI Run: scene=0 frame=1 objects=2 message=Frame 1 committed.
+PASS UI Pause: scene=0 frame=2 objects=2 message=Frame 2 committed.
+PASS UI Reset: scene=0 frame=0 objects=2 message=Preset reset; simulation paused.
+PASS UI Step: scene=1 frame=2 objects=1 message=Frame 2 committed.
+SCREENSHOT scene-1.png
+PASS UI Run: scene=1 frame=2 objects=1 message=Frame 2 committed.
+PASS UI Pause: scene=1 frame=3 objects=1 message=Frame 3 committed.
+PASS UI Reset: scene=1 frame=1 objects=1 message=Preset reset; simulation paused.
+PASS UI Step: scene=2 frame=2 objects=2 message=Frame 2 committed.
+SCREENSHOT scene-2.png
+PASS UI Run: scene=2 frame=2 objects=2 message=Frame 2 committed.
+PASS UI Pause: scene=2 frame=3 objects=2 message=Frame 3 committed.
+PASS UI Reset: scene=2 frame=1 objects=2 message=Preset reset; simulation paused.
+PASS UI Step: scene=3 frame=1 objects=2 message=Frame 1 committed.
+SCREENSHOT scene-3.png
+PASS UI Run: scene=3 frame=1 objects=2 message=Frame 1 committed.
+PASS UI Pause: scene=3 frame=2 objects=2 message=Frame 2 committed.
+PASS UI Reset: scene=3 frame=0 objects=2 message=Preset reset; simulation paused.
+PASS UI Step: scene=4 frame=1 objects=8 message=Frame 1 committed.
+SCREENSHOT scene-4.png
+PASS UI Run: scene=4 frame=1 objects=8 message=Frame 1 committed.
+PASS UI Pause: scene=4 frame=2 objects=8 message=Frame 2 committed.
+PASS UI Reset: scene=4 frame=0 objects=8 message=Preset reset; simulation paused.
+PASS UI Step: scene=5 frame=1 objects=8 message=Frame 1 committed.
+SCREENSHOT scene-5.png
+PASS UI Run: scene=5 frame=1 objects=8 message=Frame 1 committed.
+PASS UI Pause: scene=5 frame=2 objects=8 message=Frame 2 committed.
+PASS UI Reset: scene=5 frame=0 objects=8 message=Preset reset; simulation paused.
+PASS UI Step: scene=6 frame=2 objects=3 message=Frame 2 committed.
+SCREENSHOT scene-6.png
+PASS UI Run: scene=6 frame=2 objects=3 message=Frame 2 committed.
+PASS UI Pause: scene=6 frame=3 objects=3 message=Frame 3 committed.
+PASS UI Reset: scene=6 frame=1 objects=3 message=Preset reset; simulation paused.
+PASS UI Step: scene=7 frame=1 objects=8 message=Frame 1 committed.
+SCREENSHOT scene-7.png
+PASS UI Run: scene=7 frame=1 objects=8 message=Frame 1 committed.
+PASS UI Pause: scene=7 frame=2 objects=8 message=Frame 2 committed.
+PASS UI Reset: scene=7 frame=0 objects=8 message=Preset reset; simulation paused.
+PASS UI Step: scene=8 frame=2 objects=2 message=Frame 2 committed.
+SCREENSHOT scene-8.png
+PASS UI Run: scene=8 frame=2 objects=2 message=Frame 2 committed.
+PASS UI Pause: scene=8 frame=3 objects=2 message=Frame 3 committed.
+PASS UI Reset: scene=8 frame=1 objects=2 message=Preset reset; simulation paused.
+PASS UI Merge queues: scene=8 frame=2 objects=1 message=Applied Connect { upstream: SegmentId(2), downstream: SegmentId(3) }; frame 2
+SCREENSHOT merged.png
+PASS UI Cut source: scene=8 frame=3 objects=2 message=Applied Cut { segment: SegmentId(4), at: 1.0 }; frame 3
+PASS UI Link ports: scene=8 frame=4 objects=2 message=Applied Link { upstream: SegmentId(5), downstream: SegmentId(6), input: 0 }; frame 4
+SCREENSHOT linked-cut.png
+PASS UI Unlink source output: scene=8 frame=5 objects=2 message=Applied Unlink { upstream: SegmentId(5) }; frame 5
+PASS UI Link ports: scene=8 frame=5 objects=2 message=Rejected: Cycle. State restored.
+SCREENSHOT rejected-self-link.png
+PASS UI Cut source: scene=7 frame=1 objects=9 message=Applied Cut { segment: SegmentId(1), at: 1.0 }; frame 1
+PASS UI Link ports: scene=7 frame=2 objects=9 message=Applied Link { upstream: SegmentId(9), downstream: SegmentId(10), input: 0 }; frame 2
+SCREENSHOT reclosed-ring.png
+PASS UI Unlink source output: scene=7 frame=3 objects=9 message=Applied Unlink { upstream: SegmentId(9) }; frame 3
+PASS UI Create junction: scene=7 frame=4 objects=9 message=Applied Junction { segment: SegmentId(9), at: 0.0, side: None }; frame 4
+SCREENSHOT junction-edit.png
+PASS native UI verification complete
+PASS native UI verification complete

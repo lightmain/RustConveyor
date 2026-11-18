@@ -1,8 +1,12 @@
 use crate::SegmentId;
-use crate::ports::Input;
+use crate::ports::{Input, Output};
 
 #[derive(Clone, Copy, Debug)]
 pub enum Edit {
+    Output {
+        segment: SegmentId,
+        output: Output,
+    },
     Link {
         upstream: SegmentId,
         downstream: SegmentId,

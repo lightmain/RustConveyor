@@ -18,7 +18,7 @@
 - [x] W/P、只读树/叶/物品、轨迹创建/释放字节、scratch容量及固定邻居计数，CSV追加。
 - [x] alpha11 / alpha11-edits 基准：长链/环、单内部/分散微隙、紧密/空/设备满环、千至百万物品；独立预热重建及120帧编辑跟踪。
 - [ ] 片段上界独立审查与正式性能矩阵。
-- [ ] egui/eframe 独立观察器、控制/预置/编辑/跟踪、实际 GUI 验证。
+- [x] egui/eframe 独立观察器、控制/九种预置/编辑/稳定ID跟踪、原生输入与GL截图验证。
 - [ ] 完整检查、独立审查、性能实验、报告与功能验收说明。
 - [ ] 最终 Git 提交及 alpha-1.1 完成标记。
 
@@ -49,3 +49,30 @@
   预约、轨迹节点/结构访问/深度/释放/请求字节、已知scratch数组容量、
   只读队列节点/叶/物品及拓扑邻居。scratch不包含std集合内部分配。
 - cargo fmt/clippy全部目标、metrics/loops/complexity测试及两个新suite smoke已通过。
+
+观察器与审查阶段：
+
+- workspace default-members仅根包；viewer独立依赖eframe/egui0.33.3，
+  核心仍仅std。几何以模拟距离为单位，一致缩放；cut/join/J更新布局。
+- 九个小场景160帧model smoke通过；原生窗口的Step/Run/Pause/Reset、
+  merge/cut/link/unlink/self拒绝/切环重连/J编辑回归通过，截图在
+  docs/reports/alpha-1.1-gui。自动回归直接设置场景/对象选择，
+  按钮使用本次widget矩形的egui鼠标输入，截图来自GL视口。
+- macOS Computer Use缺辅助功能权限；没有声称完成人工桌面点击。
+  使用原生egui回归闭合验证，并提供用户人工验收表。
+- 原生回归发现并修正主题跟随导致白底白字，以及egui多pass重绘重复副作用；
+  现在强制Dark、每native frame单pass。保留失败log及复验log。
+- 独立核心审查发现编辑短段绕过前提、producer/upstream同刻比较bool偏离轮流；
+  两项真实RED已留档，统一insert长度检查及仅时间+priority仲裁修复后GREEN。
+- 上界独立审查：事件W线性；P安全上界O((S+K)log(S+K+2))；
+  对物品/对象/轨迹树成本直接求和可归约计划logN目标，避免重复乘log。
+- 观察器独立复核后新增Edit::Output，消费器启停也纳入整帧；
+  故障覆盖端口更改后的运动/消费恢复。等待按物理路径位置判断，
+  初始化未知观察状态不误标等待；失败尝试诊断不伪装成功事件。
+  smoke补原ID逐件定位与单段控制世界对照，原生UI补消费器checkbox。
+- 第一轮完整工作区检查在追加GUI审查修复时主动终止；
+  原log保留。最终源码从头复验输出到alpha-1.1-verification-final.log，
+  最终release native/model验证使用独立final日志。
+- 最终工作区fmt/clippy/build全部通过；65项测试debug/release各通过一次。
+  release model与原生UI回归exit0，包括消费器事务、原ID定位、全部九预置及编辑；
+  正式性能尚未运行，版本不标记完成。

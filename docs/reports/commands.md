@@ -1,5 +1,35 @@
 # 验证与实验命令
 
+**本节以下的原命令与结果属于 alpha-1.0 历史验收。**
+alpha-1.1 使用独立文件名前缀，入口如下，不覆盖历史CSV：
+
+```sh
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+cargo test --workspace --release
+cargo build --workspace --release
+sh docs/reports/run-alpha11.sh
+cargo run --release -p conveyor_viewer
+```
+
+[run-alpha11.sh](run-alpha11.sh)顺序执行原scaling/edits/mixed/junction/rollback/diagnostics
+和新增环/拓扑矩阵。普通组10,000帧、5次独立重复；mixed每重复100,000帧；
+两种编辑组10,000次操作、5次重复及至少120帧跟踪；分配诊断单独10,000次操作。
+每个普通重复在独立实例预热32帧后重建被测初态，诊断不开双实例预热。
+新增alpha11 suite使用显式LogicalKey和固定的二进制微隙；
+继承随机编辑种子 `0x72657374636f6e76`。
+
+原始数据为 `results/alpha11-*.csv`，独立汇总脚本为
+[alpha11_summarize.py](alpha11_summarize.py)，结果进入本目录的
+`alpha-1.1-summary.csv/json`、`alpha-1.1-measurements.md`、数据SHA256及校验log。
+脚本区分各组前120帧与后续窗口，后续窗口不一律假定稳态；
+核对时间分项、守恒存储界、固定定稿/预测次数与轨迹创建/析构。
+GUI与位置导出不计入此无界面性能矩阵。
+
+图形功能与自动回归命令见
+[alpha-1.1-functional-acceptance.md](alpha-1.1-functional-acceptance.md)。
+
 工作目录：`/Users/bytedance/home/Develop/PlayGround/RustConveyor`。
 全部操作使用单线程模拟、release 测速；性能命令顺序运行。
 测试时可使用 Rust 测试框架的默认并行，测试进程结束后才开始正式测速。

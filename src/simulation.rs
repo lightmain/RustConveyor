@@ -603,6 +603,11 @@ impl Simulator {
     }
     fn apply_edit(&mut self, edit: Edit, tx: &mut Transaction) -> Result<EditResult, Error> {
         match edit {
+            Edit::Output { segment, output } => {
+                tx.save(segment, self.object(segment)?);
+                self.set_output(segment, output)?;
+                Ok(EditResult::Rewired(segment))
+            }
             Edit::Link {
                 upstream,
                 downstream,

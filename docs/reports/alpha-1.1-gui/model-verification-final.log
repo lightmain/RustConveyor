@@ -1,0 +1,10 @@
+PASS Continuous seam: 0 items, frame 160
+PASS One long belt: 5 items, frame 161
+PASS Split equivalent route: 5 items, frame 161
+PASS Two-segment micro gap ring: 8 items, frame 160
+PASS Eight-segment micro gap ring: 32 items, frame 160
+PASS Tight stopped ring: 32 items, frame 160
+PASS Junction competition: 0 items, frame 161
+PASS Editable empty ring: 0 items, frame 160
+PASS Open route for merge / cut: 5 items, frame 161
+PASS merge / cut geometry and stable item lookup

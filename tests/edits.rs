@@ -458,3 +458,31 @@ fn edits_reject_generated_objects_that_violate_length_assumptions() {
         assert_eq!(sim.object(upstream).unwrap().length, 2);
     }
 }
+
+#[test]
+fn consumer_output_edit_and_its_consumption_share_one_undo_transaction() {
+    use rust_conveyor::ports::Output;
+    let mut sim = Simulator::new(Config::default()).unwrap();
+    let id = sim.add_segment(1, &[0.0]).unwrap();
+    let before = sim.export().unwrap();
+    let edit = Edit::Output {
+        segment: id,
+        output: Output::Consumer {
+            enabled: true,
+            quota: 1,
+        },
+    };
+    for fault in [Fault::AfterEdit, Fault::AfterCommit, Fault::FinalCheck] {
+        assert_eq!(
+            sim.step(Some(edit), Some(fault)).unwrap_err(),
+            Error::Injected
+        );
+        assert_eq!(sim.object(id).unwrap().output, Output::Free);
+        assert_eq!(sim.export().unwrap(), before);
+        assert_eq!(sim.stats().frame, 0);
+    }
+    sim.step(Some(edit), None).unwrap();
+    assert_eq!(sim.stats().consumed, 1);
+    assert_eq!(sim.stats().frame, 1);
+    sim.validate().unwrap();
+}

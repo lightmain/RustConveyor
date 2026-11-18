@@ -1,0 +1,21 @@
+$ rustc -vV
+rustc 1.98.1 (48a229cea 2026-09-01)
+binary: rustc
+commit-hash: 48a229ceaefd4985c50990b14116b6d856af0985
+commit-date: 2026-09-01
+host: aarch64-apple-darwin
+release: 1.98.1
+LLVM version: 22.1.8
+
+$ cargo --version
+cargo 1.98.1 (797e8a9bc 2026-08-05)
+
+$ sw_vers
+ProductName:		macOS
+ProductVersion:		26.5.1
+BuildVersion:		25F80
+
+$ sysctl -n machdep.cpu.brand_string hw.memsize hw.ncpu
+Apple M4 Pro
+51539607552
+14

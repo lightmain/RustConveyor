@@ -1,0 +1,32 @@
+[1m[92m    Finished[0m ]8;;https://doc.rust-lang.org/cargo/reference/profiles.html#default-profiles\`dev` profile [unoptimized + debuginfo]]8;;\ target(s) in 0.26s
+[1m[92m     Running[0m `target/debug/conveyor_viewer --verify-ui docs/reports/alpha-1.1-gui`
+PASS UI Step: scene=0 frame=1 objects=2 message=Frame 1 committed.
+SCREENSHOT scene-0.png
+PASS UI Run: scene=0 frame=1 objects=2 message=Frame 1 committed.
+PASS UI Pause: scene=0 frame=2 objects=2 message=Frame 2 committed.
+PASS UI Reset: scene=0 frame=0 objects=2 message=Preset reset; simulation paused.
+PASS UI Step: scene=1 frame=2 objects=1 message=Frame 2 committed.
+SCREENSHOT scene-1.png
+PASS UI Run: scene=1 frame=2 objects=1 message=Frame 2 committed.
+PASS UI Pause: scene=1 frame=4 objects=1 message=Frame 4 committed.
+PASS UI Reset: scene=1 frame=1 objects=1 message=Preset reset; simulation paused.
+PASS UI Step: scene=2 frame=2 objects=2 message=Frame 2 committed.
+SCREENSHOT scene-2.png
+PASS UI Run: scene=2 frame=2 objects=2 message=Frame 2 committed.
+PASS UI Pause: scene=2 frame=3 objects=2 message=Frame 3 committed.
+PASS UI Reset: scene=2 frame=1 objects=2 message=Preset reset; simulation paused.
+PASS UI Step: scene=3 frame=1 objects=2 message=Frame 1 committed.
+SCREENSHOT scene-3.png
+2026-11-18 18:06:38.096 conveyor_viewer[51788:23818012] error messaging the mach port for IMKCFRunLoopWakeUpReliable
+PASS UI Run: scene=3 frame=1 objects=2 message=Frame 1 committed.
+PASS UI Pause: scene=3 frame=2 objects=2 message=Frame 2 committed.
+PASS UI Reset: scene=3 frame=0 objects=2 message=Preset reset; simulation paused.
+PASS UI Step: scene=4 frame=1 objects=8 message=Frame 1 committed.
+SCREENSHOT scene-4.png
+PASS UI Run: scene=4 frame=1 objects=8 message=Frame 1 committed.
+
+thread 'main' (23818012) panicked at viewer/src/ui_verify.rs:125:36:
+assertion `left != right` failed
+  left: true
+ right: true
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
