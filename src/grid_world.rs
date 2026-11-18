@@ -2,6 +2,7 @@
 //! and the existing planner. This operation rebuilds the whole world on release
 //! of a construction gesture, never on the motion hot path.
 use super::*;
+use crate::item_queue::Distance;
 
 impl Simulator {
     /// Atomically replace grid topology without advancing time. Surviving cells
@@ -125,13 +126,25 @@ impl Simulator {
             }
         }
         let mut items = Vec::new();
-        for (item, _, _) in self.export()? {
-            let location = self.grid_location(item)?;
-            if next.cell_at(location.position).is_some() {
-                items.push((item, location.position, location.progress));
+        for object in self.objects.values().filter(|o| o.active) {
+            let path = object.path.as_ref().ok_or(Error::InvalidCell)?;
+            for ordinal in 0..object.queue.len() {
+                let item = object.queue.at(ordinal)?.0;
+                // Keep the low-order compensation used by motion/reservations.
+                // A display-only f64 cell progress cannot round-trip a tight queue.
+                let (position, old_rank) =
+                    object.grid_position(object.queue.prefix_compensated(ordinal + 1)?);
+                let cell = CellId(with_geometry(|| path.at(old_rank))?.0.0);
+                let coord = self.grid.cells[&cell].position;
+                if let Some((new_cell, _)) = next.cell_at(coord) {
+                    let (segment, rank) = next.locate_cell(new_cell)?;
+                    let mut translated = position;
+                    translated.add(rank as f64 - old_rank as f64);
+                    items.push((item, segment, translated));
+                }
             }
         }
-        next.load_grid_items(&items)?;
+        next.load_positioned_items(&items)?;
         next.scalars.stats = self.stats();
         next.scalars.stats.removed += (self.stats().items - items.len()) as u64;
         next.collect_stats()?;
@@ -162,42 +175,53 @@ impl Simulator {
     }
 
     fn load_grid_items(&mut self, items: &[(ItemId, Coord, f64)]) -> Result<(), Error> {
-        let mut by_segment: BTreeMap<SegmentId, Vec<(ItemId, f64)>> = BTreeMap::new();
+        let mut positioned = Vec::with_capacity(items.len());
         for &(item, coord, progress) in items {
             if !progress.is_finite() || !(0.0..=1.0).contains(&progress) {
                 return Err(Error::InvalidCell);
             }
             let (cell, _) = self.cell_at(coord).ok_or(Error::InvalidCell)?;
             let (segment, rank) = self.locate_cell(cell)?;
+            let mut position = Distance::new(rank as f64);
+            position.add(progress);
+            positioned.push((item, segment, position));
+        }
+        self.load_positioned_items(&positioned)
+    }
+
+    fn load_positioned_items(
+        &mut self,
+        items: &[(ItemId, SegmentId, Distance)],
+    ) -> Result<(), Error> {
+        let mut by_segment: BTreeMap<SegmentId, Vec<(ItemId, Distance)>> = BTreeMap::new();
+        for &(item, segment, position) in items {
             by_segment
                 .entry(segment)
                 .or_default()
-                .push((item, rank as f64 + progress));
+                .push((item, position));
         }
         let index = Index::default();
         let mut queues = BTreeMap::new();
         for (segment, mut items) in by_segment {
-            items.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+            items.sort_by(|a, b| b.1.cmp(a.1).then(a.0.cmp(&b.0)));
             let length = self.object(segment)?.length as f64;
-            let mut previous = length;
+            let mut previous = Distance::new(length);
             let mut queue = ItemQueue::new(self.config.minimum);
-            for (chunk_index, chunk) in items.chunks(64).enumerate() {
+            for chunk in items.chunks(64) {
                 let mut journal = Journal::new(index.clone());
-                for (offset, &(id, position)) in chunk.iter().enumerate() {
-                    let mut distance = previous - position;
-                    if chunk_index * 64 + offset > 0 && distance < self.config.minimum {
-                        if self.config.minimum - distance > tolerance(length) {
-                            return Err(Error::InsufficientSpace);
-                        }
-                        distance = self.config.minimum;
-                    }
-                    queue.push(id, distance.max(0.0), &mut journal)?;
+                for &(id, position) in chunk {
+                    queue.push_compensated(id, previous.minus(position), &mut journal)?;
                     previous = position;
                 }
                 queue.set_owner(segment, &mut journal);
                 journal.commit();
             }
-            if queue.distance_sum() > length || queue.excess() < 0.0 {
+            if queue
+                .remaining_distance(length)
+                .cmp(Distance::default())
+                .is_lt()
+                || queue.excess() < 0.0
+            {
                 return Err(Error::InsufficientSpace);
             }
             queues.insert(segment, queue);

@@ -194,6 +194,10 @@ impl Index {
     /// Uses the same root-to-leaf summation order as cut boundary queries.
     /// Reads lazy flags without materializing leaves.
     pub fn locate(&self, id: ItemId) -> Result<(SegmentId, f64), Error> {
+        let (owner, distance) = self.locate_compensated(id)?;
+        Ok((owner, distance.value()))
+    }
+    pub(crate) fn locate_compensated(&self, id: ItemId) -> Result<(SegmentId, Distance), Error> {
         let leaf = self
             .0
             .borrow()
@@ -221,7 +225,7 @@ impl Index {
         }
         let owner = current.borrow().owner.ok_or(Error::InvalidItem)?;
         let minimum = current.borrow().minimum;
-        Ok((owner, prefix(&current, ordinal + 1, false, minimum)?))
+        Ok((owner, prefix_state(&current, ordinal + 1, false, minimum)?))
     }
 }
 

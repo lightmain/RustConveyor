@@ -12,6 +12,7 @@ enum Action {
     Check(fn(&Viewer)),
     SceneCheck(usize),
     WaitFrame(u64),
+    Key(egui::Key),
 }
 pub struct Verification {
     path: std::path::PathBuf,
@@ -78,6 +79,26 @@ impl Verification {
                 assert_eq!(v.model.paths.len(), 1);
             }),
             Action::Capture("branch-erased.png".into()),
+            Action::Click("导出诊断快照 · F8".into()),
+            Action::Check(|v| {
+                let path = v.last_snapshot.as_ref().expect("snapshot button exported");
+                crate::diagnostics::Snapshot::read(path)
+                    .unwrap()
+                    .replay()
+                    .unwrap();
+            }),
+            Action::Key(egui::Key::F8),
+            Action::Check(|v| {
+                let path = v
+                    .last_snapshot
+                    .as_ref()
+                    .expect("snapshot shortcut exported");
+                crate::diagnostics::Snapshot::read(path)
+                    .unwrap()
+                    .replay()
+                    .unwrap();
+            }),
+            Action::Capture("diagnostic-export.png".into()),
         ]);
         Self {
             path,
@@ -199,6 +220,16 @@ impl Verification {
                 if viewer.model.sim.stats().frame < frame {
                     self.actions.push_front(Action::WaitFrame(frame));
                 }
+            }
+            Some(Action::Key(key)) => {
+                self.events.extend([true, false].map(|pressed| Event::Key {
+                    key,
+                    physical_key: Some(key),
+                    pressed,
+                    repeat: false,
+                    modifiers: Modifiers::NONE,
+                }));
+                self.settle = true;
             }
             None => {
                 println!(

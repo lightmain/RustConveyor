@@ -1,3 +1,4 @@
+mod diagnostics;
 mod model;
 #[cfg(test)]
 mod model_tests;
@@ -50,6 +51,8 @@ struct Viewer {
     origin: Pos2,
     cell_size: f32,
     verification: Option<ui_verify::Verification>,
+    snapshot_directory: std::path::PathBuf,
+    last_snapshot: Option<std::path::PathBuf>,
 }
 impl Viewer {
     fn new(scene: usize) -> Self {
@@ -77,6 +80,8 @@ impl Viewer {
             origin: Pos2::ZERO,
             cell_size: 44.0,
             verification: None,
+            snapshot_directory: diagnostics::default_directory(),
+            last_snapshot: None,
         }
     }
     fn button(&mut self, ui: &mut egui::Ui, label: &str) -> egui::Response {
@@ -99,6 +104,70 @@ impl Viewer {
             self.message = e;
             self.error = true;
             self.running = false;
+            self.freeze_failure_view(None);
+        }
+    }
+    fn view_context(&self, gesture: Option<&Gesture>) -> diagnostics::ViewContext {
+        diagnostics::ViewContext {
+            selected_cell: self.selected.map(|p| [p.x, p.y]),
+            tool: if self.tool == Tool::Belt {
+                "belt"
+            } else {
+                "source"
+            }
+            .into(),
+            facing: format!("{:?}", self.facing),
+            debug: self.debug,
+            zoom: self.zoom,
+            pan: [self.pan.x, self.pan.y],
+            center: [self.center.x, self.center.y],
+            message: self.message.clone(),
+            gesture: gesture.map(|g| diagnostics::GestureData {
+                start: [g.start.x, g.start.y],
+                end: [g.end.x, g.end.y],
+                erase: g.erase,
+                vertical_first: g.vertical_first,
+            }),
+        }
+    }
+    fn freeze_failure_view(&mut self, gesture: Option<&Gesture>) {
+        let view = self.view_context(gesture);
+        if let Some(recorder) = &mut self.model.recorder
+            && let Some(snapshot) = &mut recorder.failure
+        {
+            snapshot.view = Some(view);
+        }
+    }
+    fn export_snapshot(&mut self) {
+        let mut snapshot = self
+            .model
+            .recorder
+            .as_ref()
+            .and_then(|r| r.failure.as_deref())
+            .cloned()
+            .unwrap_or_else(|| diagnostics::Snapshot::capture(&self.model, None));
+        if snapshot.view.is_none() {
+            snapshot.view = Some(self.view_context(self.gesture.as_ref()));
+        }
+        match snapshot.write(&self.snapshot_directory) {
+            Ok(path) => {
+                println!("SNAPSHOT {}", path.display());
+                self.message = format!(
+                    "已导出{}快照：{}",
+                    if snapshot.error.is_some() {
+                        "最近错误"
+                    } else {
+                        "当前"
+                    },
+                    path.display()
+                );
+                self.last_snapshot = Some(path);
+                self.error = false;
+            }
+            Err(error) => {
+                self.message = error;
+                self.error = true;
+            }
         }
     }
     fn toggle(&mut self) {
@@ -201,6 +270,24 @@ impl Viewer {
             });
         }
         ui.add_space(10.0);
+        if self.button(ui, "导出诊断快照 · F8").clicked() {
+            self.export_snapshot();
+        }
+        if let Some(snapshot) = self
+            .model
+            .recorder
+            .as_ref()
+            .and_then(|r| r.failure.as_deref())
+        {
+            ui.label(
+                egui::RichText::new(format!(
+                    "保留最近错误：帧 {}",
+                    snapshot.state.as_ref().map_or(0, |s| s.frame)
+                ))
+                .color(Color32::LIGHT_RED)
+                .size(11.0),
+            );
+        }
         ui.separator();
         ui.add_space(8.0);
         self.selection(ui);
@@ -399,6 +486,7 @@ impl Viewer {
             Err(e) => {
                 self.message = e;
                 self.error = true;
+                self.freeze_failure_view(Some(&gesture));
             }
         }
     }
@@ -569,12 +657,12 @@ impl Viewer {
             painter.rect_filled(
                 Rect::from_center_size(pos, Vec2::splat(size + 3.0)),
                 2.0,
-                Color32::from_rgb(85, 63, 36),
+                Color32::from_rgb(29, 58, 92),
             );
             painter.rect_filled(
                 Rect::from_center_size(pos, Vec2::splat(size)),
                 1.5,
-                Color32::from_rgb(248, 199, 108),
+                Color32::from_rgb(88, 174, 255),
             );
         }
         // End markers sit above the items so a completely filled belt still
@@ -765,6 +853,9 @@ impl eframe::App for Viewer {
                 if i.key_pressed(egui::Key::F) {
                     self.fit = true;
                 }
+                if i.key_pressed(egui::Key::F8) {
+                    self.export_snapshot();
+                }
                 if i.key_pressed(egui::Key::P) {
                     self.toggle();
                 }
@@ -810,6 +901,27 @@ impl eframe::App for Viewer {
 }
 fn main() -> eframe::Result {
     let args: Vec<_> = std::env::args().skip(1).collect();
+    if let Some(path) = args.windows(2).find(|a| a[0] == "--replay").map(|a| &a[1]) {
+        match diagnostics::Snapshot::read(std::path::Path::new(path)).and_then(|s| {
+            if s.error.is_some() {
+                println!("EXPECTED ERROR {:?}", s.error);
+            }
+            s.replay()
+        }) {
+            Ok(model) => {
+                println!(
+                    "PASS replay: frame {}, {} items; operations, errors and state match",
+                    model.sim.stats().frame,
+                    model.sim.stats().items
+                );
+                return Ok(());
+            }
+            Err(error) => {
+                eprintln!("REPLAY MISMATCH: {error}");
+                std::process::exit(1);
+            }
+        }
+    }
     if args.iter().any(|a| a == "--smoke") {
         for (scene, name) in SCENES.iter().enumerate() {
             let mut model = Model::new(scene).unwrap();
@@ -837,6 +949,12 @@ fn main() -> eframe::Result {
         .windows(2)
         .find(|a| a[0] == "--verify-ui")
         .map(|a| a[1].clone());
+    let snapshot_directory = args
+        .windows(2)
+        .find(|a| a[0] == "--snapshot-dir")
+        .map(|a| std::path::PathBuf::from(&a[1]))
+        .or_else(|| verify.as_ref().map(std::path::PathBuf::from))
+        .unwrap_or_else(diagnostics::default_directory);
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([1280.0, 820.0])
@@ -877,6 +995,7 @@ fn main() -> eframe::Result {
             style.visuals.selection.stroke = Stroke::new(1.0_f32, TEAL);
             cc.egui_ctx.set_style(style);
             let mut viewer = Viewer::new(scene);
+            viewer.snapshot_directory = snapshot_directory;
             if let Some(path) = verify {
                 viewer.verification = Some(ui_verify::Verification::new(path));
             }

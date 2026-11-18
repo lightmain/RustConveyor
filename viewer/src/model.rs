@@ -121,6 +121,7 @@ pub struct Model {
     pub world: World,
     pub cells: BTreeMap<Coord, Cell>,
     pub paths: BTreeMap<SegmentId, Vec<Coord>>,
+    pub recorder: Option<crate::diagnostics::Recorder>,
 }
 impl Model {
     pub fn new(scene: usize) -> Result<Self, String> {
@@ -190,6 +191,7 @@ impl Model {
             world: World::new(),
             cells: BTreeMap::new(),
             paths: BTreeMap::new(),
+            recorder: None,
         };
         model.apply_world(world)?;
         let mut seeds = Vec::new();
@@ -209,10 +211,38 @@ impl Model {
             .sim
             .seed_grid_items(&seeds)
             .map_err(|e| e.to_string())?;
+        model.recorder = Some(crate::diagnostics::Recorder::new(scene));
         Ok(model)
     }
 
-    pub fn apply_world(&mut self, mut world: World) -> Result<(), String> {
+    pub fn apply_world(&mut self, world: World) -> Result<(), String> {
+        let changes = self
+            .recorder
+            .as_ref()
+            .map(|_| crate::diagnostics::changes(&self.world, &world));
+        let result = self.apply_world_inner(world);
+        if let Some(changes) = changes {
+            self.recorder
+                .as_mut()
+                .unwrap()
+                .operations
+                .push(crate::diagnostics::Operation::Edit {
+                    changes,
+                    error: result.as_ref().err().cloned(),
+                });
+            self.capture_failure(&result);
+        }
+        result
+    }
+    fn capture_failure(&mut self, result: &Result<(), String>) {
+        if let Err(error) = result
+            && self.recorder.is_some()
+        {
+            let snapshot = crate::diagnostics::Snapshot::capture(self, Some(error.clone()));
+            self.recorder.as_mut().unwrap().failure = Some(Box::new(snapshot));
+        }
+    }
+    fn apply_world_inner(&mut self, mut world: World) -> Result<(), String> {
         // Remove dangling automatic branches, including when their belt/source
         // is erased. A user's main facing survives even at an open endpoint.
         let occupied: BTreeSet<_> = world.keys().copied().collect();
@@ -371,8 +401,16 @@ impl Model {
         Ok(())
     }
     pub fn step(&mut self) -> Result<(), String> {
-        self.sim.step(None, None).map_err(|e| e.to_string())?;
-        Ok(())
+        let result = self
+            .sim
+            .step(None, None)
+            .map(|_| ())
+            .map_err(|e| e.to_string());
+        if let Some(recorder) = &mut self.recorder {
+            recorder.step(&result);
+            self.capture_failure(&result);
+        }
+        result
     }
     pub fn segment_at(&self, p: Coord) -> Option<SegmentId> {
         let (id, _) = self.sim.cell_at(p)?;

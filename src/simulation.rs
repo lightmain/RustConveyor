@@ -73,6 +73,23 @@ pub struct Object {
     active: bool,
 }
 impl Object {
+    fn grid_position(
+        &self,
+        distance: crate::item_queue::Distance,
+    ) -> (crate::item_queue::Distance, usize) {
+        use crate::item_queue::Distance;
+        let position = Distance::new(self.length as f64)
+            .minus(distance)
+            .max(Distance::default())
+            .min(Distance::new(self.length as f64));
+        let mut rank = (position.value().floor() as usize).min(self.length as usize - 1);
+        // A rounded f64 can lie on the next cell even though the low-order
+        // compensation is still just before its entrance.
+        if position.cmp(Distance::new(rank as f64)).is_lt() {
+            rank = rank.saturating_sub(1);
+        }
+        (position, rank)
+    }
     fn snapshot(&self) -> Self {
         Self {
             queue: self.queue.snapshot(),
@@ -681,15 +698,17 @@ impl Simulator {
         Ok((owner, rank as usize - 1))
     }
     pub fn grid_location(&self, item: ItemId) -> Result<GridLocation, Error> {
-        let (owner, position) = self.locate(item)?;
+        let (owner, distance) = self.index.locate_compensated(item)?;
         let o = self.object(owner)?;
         let path = o.path.as_ref().ok_or(Error::InvalidCell)?;
-        let rank = (position.max(0.0).floor() as usize).min(with_geometry(|| path.len()) - 1);
+        let (position, rank) = o.grid_position(distance);
         let cell = CellId(with_geometry(|| path.at(rank))?.0.0);
+        let mut progress = position;
+        progress.add(-(rank as f64));
         Ok(GridLocation {
             cell,
             position: self.grid.cells[&cell].position,
-            progress: (position - rank as f64).clamp(0.0, 1.0),
+            progress: progress.value().clamp(0.0, 1.0),
         })
     }
     fn boundary_cell(&self, id: SegmentId, entrance: bool) -> Result<Option<Cell>, Error> {

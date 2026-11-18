@@ -196,3 +196,139 @@ fn editing_a_moving_gap_ring_preserves_every_item_and_cell() {
     }
     m.validate_layout().unwrap();
 }
+
+#[test]
+fn connecting_an_empty_feeder_to_a_running_ring_never_requires_item_space() {
+    let mut m = Model::new(2).unwrap();
+    for _ in 0..1500 {
+        m.step().unwrap();
+        let original = m.world.clone();
+        let mut with_input = original.clone();
+        draw_belts(
+            &mut with_input,
+            &route(coord(14, 2), coord(9, 2), false),
+            Direction::West,
+        );
+        with_input.insert(coord(15, 2), Tile::Source);
+        m.apply_world(with_input)
+            .unwrap_or_else(|e| panic!("ring frame {}: {e}", m.sim.stats().frame));
+        m.apply_world(original)
+            .unwrap_or_else(|e| panic!("ring restore frame {}: {e}", m.sim.stats().frame));
+    }
+    m.validate_layout().unwrap();
+    for scene in [1, 4, 5] {
+        let mut m = Model::new(scene).unwrap();
+        for _ in 0..600 {
+            m.step().unwrap_or_else(|e| {
+                panic!("step scene {scene} frame {}: {e}", m.sim.stats().frame)
+            });
+            let original = m.world.clone();
+            let mut with_source = original.clone();
+            with_source.insert(coord(-1, 2), Tile::Source);
+            m.apply_world(with_source)
+                .unwrap_or_else(|e| panic!("scene {scene} frame {}: {e}", m.sim.stats().frame));
+            m.apply_world(original).unwrap_or_else(|e| {
+                panic!("restore scene {scene} frame {}: {e}", m.sim.stats().frame)
+            });
+        }
+    }
+}
+
+#[test]
+fn diagnostic_json_replays_edits_and_preserves_future_motion() {
+    use crate::diagnostics::{Operation, Snapshot};
+    let mut m = Model::new(5).unwrap();
+    for _ in 0..113 {
+        m.step().unwrap();
+    }
+    let mut world = m.world.clone();
+    world.insert(coord(-1, 2), Tile::Source);
+    m.apply_world(world).unwrap();
+    for _ in 0..170 {
+        m.step().unwrap();
+    }
+    let mut world = m.world.clone();
+    world.remove(&coord(-1, 2));
+    m.apply_world(world).unwrap();
+    let snapshot = Snapshot::capture(&m, None);
+    assert!(matches!(
+        snapshot.operations[0],
+        Operation::Steps { count: 113 }
+    ));
+    let json = serde_json::to_vec_pretty(&snapshot).unwrap();
+    let snapshot: Snapshot = serde_json::from_slice(&json).unwrap();
+    let mut replay = snapshot.replay().unwrap();
+    for _ in 0..600 {
+        m.step().unwrap();
+        replay.step().unwrap();
+        assert_eq!(m.sim.export().unwrap(), replay.sim.export().unwrap());
+        assert_eq!(m.sim.stats(), replay.sim.stats());
+    }
+}
+
+#[test]
+fn diagnostic_failed_edit_is_frozen_after_more_steps_and_edits() {
+    use crate::diagnostics::Snapshot;
+    let mut m = Model::new(0).unwrap();
+    for _ in 0..17 {
+        m.step().unwrap();
+    }
+    let mut invalid = m.world.clone();
+    invalid.insert(coord(10, -1), Tile::Source);
+    draw_belts(
+        &mut invalid,
+        &route(coord(10, 0), coord(10, 2), false),
+        Direction::South,
+    );
+    let error = m.apply_world(invalid).unwrap_err();
+    let frozen = m
+        .recorder
+        .as_ref()
+        .unwrap()
+        .failure
+        .as_ref()
+        .unwrap()
+        .clone();
+    for _ in 0..30 {
+        m.step().unwrap();
+    }
+    let mut world = m.world.clone();
+    world.remove(&coord(8, 0));
+    m.apply_world(world).unwrap();
+    let retained = m.recorder.as_ref().unwrap().failure.as_ref().unwrap();
+    assert_eq!(retained.state.as_ref().unwrap().frame, 17);
+    assert_eq!(retained.error.as_ref(), Some(&error));
+    assert_eq!(retained.operations.len(), frozen.operations.len());
+    let json = serde_json::to_string(retained).unwrap();
+    let decoded: Snapshot = serde_json::from_str(&json).unwrap();
+    assert_eq!(decoded.replay().unwrap().sim.stats().frame, 17);
+    // Current-state capture also replays earlier failed edits and their rollback.
+    Snapshot::capture(&m, None).replay().unwrap();
+}
+
+#[test]
+fn diagnostic_replay_reports_changed_errors_and_state() {
+    use crate::diagnostics::{Operation, Snapshot};
+    let m = Model::new(4).unwrap();
+    let mut snapshot = Snapshot::capture(&m, None);
+    snapshot.state.as_mut().unwrap().frame += 1;
+    assert!(
+        snapshot
+            .replay()
+            .err()
+            .expect("state mismatch")
+            .contains("状态不一致")
+    );
+    let mut snapshot = Snapshot::capture(&m, None);
+    snapshot.operations.push(Operation::FailedStep {
+        error: "InsufficientSpace".into(),
+    });
+    snapshot.error = Some("InsufficientSpace".into());
+    assert!(
+        snapshot
+            .replay()
+            .err()
+            .expect("error mismatch")
+            .contains("预期错误")
+    );
+}
