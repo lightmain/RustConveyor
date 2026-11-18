@@ -1,0 +1,8 @@
+/target/
+.DS_Store
+__pycache__/
+*.py[cod]
+
+# Keep large per-frame traces local; version the aggregated results.
+/results/*.csv
+!/results/summary.csv

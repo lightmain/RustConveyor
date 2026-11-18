@@ -1,0 +1,16 @@
+groups=61, rows=6270600, expected_failures=401429, unexpected_failures=0, timing_errors=0, storage_bound_errors=0
+scaling_stable N=1000 M=1: p50=1041ns p99=1459ns max=16042ns moved=0
+scaling_stable N=1000 M=16: p50=12459ns p99=17750ns max=2809209ns moved=0
+scaling_stable N=10000 M=1: p50=1125ns p99=1624ns max=14375ns moved=0
+scaling_stable N=10000 M=16: p50=12792ns p99=18209ns max=30833ns moved=0
+scaling_stable N=100000 M=1: p50=1250ns p99=1750ns max=42417ns moved=0
+scaling_stable N=100000 M=16: p50=15125ns p99=21375ns max=117791ns moved=0
+scaling_stable N=1000000 M=1: p50=1376ns p99=1959ns max=45875ns moved=0
+scaling_stable N=1000000 M=16: p50=18500ns p99=24501ns max=165209ns moved=0
+segments_stable N=1000000 M=256: p50=266459ns p99=398292ns max=2768875ns moved=0
+segments_stable N=1000000 M=4096: p50=3720584ns p99=4653583ns max=12077001ns moved=0
+cut N=100000 M=1: p50=10375ns p99=16041ns max=62833ns moved=64
+connect N=100000 M=1: p50=15458ns p99=24917ns max=158833ns moved=256
+edit_first_frame N=100000 M=1: p50=1542ns p99=3126ns max=17625ns moved=0
+mixed N=100000 M=16: p50=14500ns p99=42250ns max=1720749ns moved=256
+Verified 61 groups, 6,270,600 rows; rendered measurements.md

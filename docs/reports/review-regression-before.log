@@ -1,0 +1,40 @@
+[1m[92m   Compiling[0m rust_conveyor v0.1.0 (/Users/bytedance/home/Develop/PlayGround/RustConveyor)
+[1m[92m    Finished[0m ]8;;https://doc.rust-lang.org/cargo/reference/profiles.html#default-profiles\`release` profile [optimized + debuginfo]]8;;\ target(s) in 2.76s
+[1m[92m     Running[0m tests/flow.rs (target/release/deps/flow-2262a49a4b61be96)
+
+running 11 tests
+test production_uses_post_motion_space_and_compact_placement ... ok
+test item_exhaustion_after_partial_production_restores_existing_index ... ok
+test exhausted_ids_and_invalid_configuration_are_explicit_and_atomic ... ok
+test generated_input_is_evaluated_once_and_invalid_creation_restores_ids ... ok
+test transfers_wait_until_next_frame_and_keep_ids ... ok
+test target_space_is_reserved_before_motion ... ok
+test all_failure_phases_restore_complete_state_and_retry ... ok
+test sub_ulp_entrance_shortfall_does_not_produce ... FAILED
+test initial_distance_rejects_real_out_of_bounds_input ... FAILED
+test tree_sum_rejection_never_publishes_partial_initialization ... ok
+test randomized_chain_matches_individual_positions_in_both_segment_orders ... ok
+
+failures:
+
+---- sub_ulp_entrance_shortfall_does_not_produce stdout ----
+
+thread 'sub_ulp_entrance_shortfall_does_not_produce' (20387005) panicked at tests/flow.rs:320:5:
+assertion `left == right` failed
+  left: 1
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- initial_distance_rejects_real_out_of_bounds_input stdout ----
+
+thread 'initial_distance_rejects_real_out_of_bounds_input' (20387001) panicked at tests/flow.rs:305:50:
+called `Result::unwrap_err()` on an `Ok` value: SegmentId(1)
+
+
+failures:
+    initial_distance_rejects_real_out_of_bounds_input
+    sub_ulp_entrance_shortfall_does_not_produce
+
+test result: FAILED. 9 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+[1m[91merror[0m: test failed, to rerun pass `--test flow`

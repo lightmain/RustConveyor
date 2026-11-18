@@ -1,0 +1,196 @@
+[1m[92m   Compiling[0m rust_conveyor v0.1.0 (/Users/bytedance/home/Develop/PlayGround/RustConveyor)
+[1m[92m    Finished[0m ]8;;https://doc.rust-lang.org/cargo/reference/profiles.html#default-profiles\`test` profile [unoptimized + debuginfo]]8;;\ target(s) in 6.46s
+[1m[92m     Running[0m unittests src/lib.rs (target/debug/deps/rust_conveyor-b3bc16a364f72c22)
+
+running 1 test
+test item_queue::seam_tests::exact_four_leaf_window_preserves_outside_nodes_and_compensation ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m     Running[0m unittests src/main.rs (target/debug/deps/rust_conveyor-866ad8922c217ee6)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m     Running[0m tests/complexity.rs (target/debug/deps/complexity-2c3bf2f67feb2195)
+
+running 2 tests
+test history_does_not_expand_active_registry_or_storage ... ok
+test tiny_gaps_cover_in_logarithmic_work_and_rollback ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.56s
+
+[1m[92m     Running[0m tests/edits.rs (target/debug/deps/edits-d125263ed6dde232)
+
+running 7 tests
+test insufficient_seam_and_occupied_endpoint_are_not_tolerance_exceptions ... ok
+test cut_join_boundary_positions_handles_and_rollback ... ok
+test invalid_edits_and_empty_sides_are_atomic ... ok
+test large_coordinates_and_adjacent_float_cut_positions_use_exact_query_rule ... ok
+test chain_edit_rollback_keeps_cycle_checks_and_reciprocal_links ... ok
+test repeated_edits_preserve_sub_ulp_head_progress ... ok
+test long_delayed_reconnections_preserve_legal_seams ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.07s
+
+[1m[92m     Running[0m tests/flow.rs (target/debug/deps/flow-f67d4dfce5f710d3)
+
+running 12 tests
+test sub_ulp_entrance_shortfall_does_not_produce ... ok
+test production_uses_post_motion_space_and_compact_placement ... ok
+test item_exhaustion_after_partial_production_restores_existing_index ... ok
+test generated_input_is_evaluated_once_and_invalid_creation_restores_ids ... ok
+test transfer_keeps_low_order_entrance_distance ... ok
+test exhausted_ids_and_invalid_configuration_are_explicit_and_atomic ... ok
+test initial_distance_rejects_real_out_of_bounds_input ... ok
+test transfers_wait_until_next_frame_and_keep_ids ... ok
+test target_space_is_reserved_before_motion ... ok
+test all_failure_phases_restore_complete_state_and_retry ... ok
+test tree_sum_rejection_never_publishes_partial_initialization ... ok
+test randomized_chain_matches_individual_positions_in_both_segment_orders ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+[1m[92m     Running[0m tests/junction.rs (target/debug/deps/junction-e0719bc4a6c5b00d)
+
+running 5 tests
+test creation_and_arbitration_rollback_restore_priority_ids_and_handles ... ok
+test specialized_input_rewire_is_atomic_and_keeps_reciprocal_links ... ok
+test middle_and_end_cells_keep_exact_ownership ... ok
+test upstream_competition_and_output_block_release_are_deterministic ... ok
+test direct_producers_alternate_and_full_node_blocks_both ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m     Running[0m tests/metrics.rs (target/debug/deps/metrics-8d12753ad27f1ef1)
+
+running 1 test
+test rows_have_completed_timings_including_flush_rounds ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m     Running[0m tests/motion.rs (target/debug/deps/motion-a2e1d201df1dbe2c)
+
+running 4 tests
+test already_at_head_can_leave_with_zero_movement ... ok
+test remaining_movement_after_output_and_blocked_compression ... ok
+test randomized_motion_matches_individual_reference ... ok
+test millions_of_head_updates_keep_compensated_progress ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.91s
+
+[1m[92m     Running[0m tests/queue.rs (target/debug/deps/queue-fd89a87d5a6a9865)
+
+running 4 tests
+test push_pop_prefix_and_index ... ok
+test cover_split_join_and_bounded_seam ... ok
+test tiny_positive_gaps_and_partial_compression ... ok
+test arbitrary_splits_do_not_accumulate_fragmentation ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
+
+[1m[92m   Doc-tests[0m rust_conveyor
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m   Compiling[0m rust_conveyor v0.1.0 (/Users/bytedance/home/Develop/PlayGround/RustConveyor)
+[1m[92m    Finished[0m ]8;;https://doc.rust-lang.org/cargo/reference/profiles.html#default-profiles\`release` profile [optimized + debuginfo]]8;;\ target(s) in 8.11s
+[1m[92m     Running[0m unittests src/lib.rs (target/release/deps/rust_conveyor-86976d22b714d1b3)
+
+running 1 test
+test item_queue::seam_tests::exact_four_leaf_window_preserves_outside_nodes_and_compensation ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m     Running[0m unittests src/main.rs (target/release/deps/rust_conveyor-35b0e65c81dd0458)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m     Running[0m tests/complexity.rs (target/release/deps/complexity-78ab9ff4e4a04fca)
+
+running 2 tests
+test history_does_not_expand_active_registry_or_storage ... ok
+test tiny_gaps_cover_in_logarithmic_work_and_rollback ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.14s
+
+[1m[92m     Running[0m tests/edits.rs (target/release/deps/edits-aa31b328d72fc2df)
+
+running 7 tests
+test insufficient_seam_and_occupied_endpoint_are_not_tolerance_exceptions ... ok
+test cut_join_boundary_positions_handles_and_rollback ... ok
+test invalid_edits_and_empty_sides_are_atomic ... ok
+test large_coordinates_and_adjacent_float_cut_positions_use_exact_query_rule ... ok
+test chain_edit_rollback_keeps_cycle_checks_and_reciprocal_links ... ok
+test repeated_edits_preserve_sub_ulp_head_progress ... ok
+test long_delayed_reconnections_preserve_legal_seams ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.30s
+
+[1m[92m     Running[0m tests/flow.rs (target/release/deps/flow-2262a49a4b61be96)
+
+running 12 tests
+test exhausted_ids_and_invalid_configuration_are_explicit_and_atomic ... ok
+test sub_ulp_entrance_shortfall_does_not_produce ... ok
+test initial_distance_rejects_real_out_of_bounds_input ... ok
+test generated_input_is_evaluated_once_and_invalid_creation_restores_ids ... ok
+test transfers_wait_until_next_frame_and_keep_ids ... ok
+test production_uses_post_motion_space_and_compact_placement ... ok
+test transfer_keeps_low_order_entrance_distance ... ok
+test target_space_is_reserved_before_motion ... ok
+test item_exhaustion_after_partial_production_restores_existing_index ... ok
+test all_failure_phases_restore_complete_state_and_retry ... ok
+test tree_sum_rejection_never_publishes_partial_initialization ... ok
+test randomized_chain_matches_individual_positions_in_both_segment_orders ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+[1m[92m     Running[0m tests/junction.rs (target/release/deps/junction-af2d28af21c77a2e)
+
+running 5 tests
+test creation_and_arbitration_rollback_restore_priority_ids_and_handles ... ok
+test specialized_input_rewire_is_atomic_and_keeps_reciprocal_links ... ok
+test middle_and_end_cells_keep_exact_ownership ... ok
+test upstream_competition_and_output_block_release_are_deterministic ... ok
+test direct_producers_alternate_and_full_node_blocks_both ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m     Running[0m tests/metrics.rs (target/release/deps/metrics-aaf9db07f17e1786)
+
+running 1 test
+test rows_have_completed_timings_including_flush_rounds ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m     Running[0m tests/motion.rs (target/release/deps/motion-0231be57b022ff99)
+
+running 4 tests
+test already_at_head_can_leave_with_zero_movement ... ok
+test remaining_movement_after_output_and_blocked_compression ... ok
+test randomized_motion_matches_individual_reference ... ok
+test millions_of_head_updates_keep_compensated_progress ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+[1m[92m     Running[0m tests/queue.rs (target/release/deps/queue-8d2d4abe09f4730f)
+
+running 4 tests
+test push_pop_prefix_and_index ... ok
+test cover_split_join_and_bounded_seam ... ok
+test tiny_positive_gaps_and_partial_compression ... ok
+test arbitrary_splits_do_not_accumulate_fragmentation ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+[1m[92m   Doc-tests[0m rust_conveyor
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

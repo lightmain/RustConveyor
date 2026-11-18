@@ -1,0 +1,354 @@
+Final-source serial release measurements
+START 2026-11-17T17:56:41+0800 /usr/bin/time -l /Users/bytedance/home/Develop/PlayGround/RustConveyor/target/release/rust_conveyor simulate --blocks 1000000 --items 1000000 --segments 1 --frames 10000 --csv results/simulate.csv
+        2.52 real         1.77 user         0.02 sys
+            88408064  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                6276  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   3  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                 304  involuntary context switches
+         34533280998  instructions retired
+          7701119702  cycles elapsed
+            78004656  peak memory footprint
+END simulate exit=0 elapsed_seconds=2.564
+START 2026-11-17T17:56:43+0800 /usr/bin/time -l /Users/bytedance/home/Develop/PlayGround/RustConveyor/target/release/rust_conveyor bench --suite scaling --repeats 5 --frames 10000 --csv results/scaling.csv
+frame_ns=248708 edit_ns=0 plan_ns=6875 motion_ns=204708 commit_ns=1417 stats_ns=35708 I=1000000 M=256
+frame_ns=254208 edit_ns=41 plan_ns=6917 motion_ns=206375 commit_ns=1583 stats_ns=39250 I=1000000 M=256
+frame_ns=281917 edit_ns=41 plan_ns=8709 motion_ns=238958 commit_ns=1416 stats_ns=32709 I=1000000 M=256
+frame_ns=248208 edit_ns=0 plan_ns=6958 motion_ns=204542 commit_ns=1416 stats_ns=35250 I=1000000 M=256
+frame_ns=281833 edit_ns=42 plan_ns=7791 motion_ns=236625 commit_ns=1459 stats_ns=35875 I=1000000 M=256
+frame_ns=259833 edit_ns=0 plan_ns=6875 motion_ns=214292 commit_ns=1625 stats_ns=36958 I=1000000 M=256
+frame_ns=346041 edit_ns=0 plan_ns=10542 motion_ns=283834 commit_ns=1625 stats_ns=49958 I=1000000 M=256
+frame_ns=258084 edit_ns=42 plan_ns=6958 motion_ns=205584 commit_ns=1417 stats_ns=44083 I=1000000 M=256
+frame_ns=283000 edit_ns=0 plan_ns=9625 motion_ns=237583 commit_ns=1291 stats_ns=34418 I=1000000 M=256
+frame_ns=285542 edit_ns=0 plan_ns=7709 motion_ns=242042 commit_ns=1542 stats_ns=34166 I=1000000 M=256
+frame_ns=4771875 edit_ns=42 plan_ns=380417 motion_ns=3471291 commit_ns=99667 stats_ns=820376 I=1000000 M=4096
+frame_ns=3761500 edit_ns=0 plan_ns=280000 motion_ns=2964542 commit_ns=59917 stats_ns=456999 I=1000000 M=4096
+frame_ns=3766791 edit_ns=0 plan_ns=274667 motion_ns=2991750 commit_ns=56000 stats_ns=444333 I=1000000 M=4096
+frame_ns=3750375 edit_ns=41 plan_ns=289917 motion_ns=2975625 commit_ns=51583 stats_ns=433126 I=1000000 M=4096
+frame_ns=3701917 edit_ns=0 plan_ns=287209 motion_ns=2913084 commit_ns=61166 stats_ns=440416 I=1000000 M=4096
+frame_ns=3706458 edit_ns=0 plan_ns=282542 motion_ns=2925167 commit_ns=55459 stats_ns=443248 I=1000000 M=4096
+frame_ns=4685875 edit_ns=125 plan_ns=409292 motion_ns=3376291 commit_ns=110959 stats_ns=789167 I=1000000 M=4096
+frame_ns=3819292 edit_ns=0 plan_ns=334666 motion_ns=2928709 commit_ns=83917 stats_ns=472000 I=1000000 M=4096
+frame_ns=3792708 edit_ns=0 plan_ns=290792 motion_ns=2961667 commit_ns=57166 stats_ns=483000 I=1000000 M=4096
+frame_ns=3938042 edit_ns=42 plan_ns=328750 motion_ns=2910750 commit_ns=138625 stats_ns=559875 I=1000000 M=4096
+frame_ns=3996459 edit_ns=0 plan_ns=278333 motion_ns=3168458 commit_ns=52458 stats_ns=497210 I=1000000 M=4096
+frame_ns=3914459 edit_ns=0 plan_ns=270625 motion_ns=3087334 commit_ns=52916 stats_ns=503459 I=1000000 M=4096
+frame_ns=3927084 edit_ns=42 plan_ns=292666 motion_ns=3087334 commit_ns=64250 stats_ns=482708 I=1000000 M=4096
+frame_ns=3705042 edit_ns=42 plan_ns=284791 motion_ns=2928875 commit_ns=57625 stats_ns=433625 I=1000000 M=4096
+frame_ns=3762459 edit_ns=0 plan_ns=283291 motion_ns=2975375 commit_ns=53917 stats_ns=449792 I=1000000 M=4096
+frame_ns=3672584 edit_ns=42 plan_ns=273792 motion_ns=2909083 commit_ns=48125 stats_ns=441500 I=1000000 M=4096
+frame_ns=3719875 edit_ns=0 plan_ns=264958 motion_ns=2954917 commit_ns=53416 stats_ns=446460 I=1000000 M=4096
+frame_ns=3825125 edit_ns=41 plan_ns=337542 motion_ns=2942000 commit_ns=90125 stats_ns=455375 I=1000000 M=4096
+frame_ns=3746875 edit_ns=0 plan_ns=279291 motion_ns=2939583 commit_ns=75417 stats_ns=452501 I=1000000 M=4096
+frame_ns=3859583 edit_ns=0 plan_ns=288833 motion_ns=3004209 commit_ns=103000 stats_ns=463417 I=1000000 M=4096
+frame_ns=4686875 edit_ns=41 plan_ns=375000 motion_ns=3444292 commit_ns=115625 stats_ns=751833 I=1000000 M=4096
+frame_ns=3717458 edit_ns=42 plan_ns=284250 motion_ns=2950208 commit_ns=53916 stats_ns=428959 I=1000000 M=4096
+frame_ns=3837875 edit_ns=42 plan_ns=282625 motion_ns=3023000 commit_ns=60000 stats_ns=472166 I=1000000 M=4096
+frame_ns=3763417 edit_ns=42 plan_ns=297417 motion_ns=2964541 commit_ns=65959 stats_ns=435416 I=1000000 M=4096
+frame_ns=3873958 edit_ns=41 plan_ns=273375 motion_ns=3065000 commit_ns=57417 stats_ns=478083 I=1000000 M=4096
+frame_ns=3714416 edit_ns=0 plan_ns=291208 motion_ns=2918542 commit_ns=54083 stats_ns=450501 I=1000000 M=4096
+frame_ns=3948958 edit_ns=0 plan_ns=273084 motion_ns=3172792 commit_ns=52792 stats_ns=450249 I=1000000 M=4096
+frame_ns=3883375 edit_ns=41 plan_ns=296750 motion_ns=3063708 commit_ns=76209 stats_ns=446542 I=1000000 M=4096
+frame_ns=3771291 edit_ns=0 plan_ns=275542 motion_ns=2995875 commit_ns=52125 stats_ns=447749 I=1000000 M=4096
+frame_ns=3828917 edit_ns=0 plan_ns=300041 motion_ns=3001000 commit_ns=57959 stats_ns=469833 I=1000000 M=4096
+frame_ns=3593167 edit_ns=0 plan_ns=264625 motion_ns=2859542 commit_ns=55292 stats_ns=413625 I=1000000 M=4096
+frame_ns=3713875 edit_ns=0 plan_ns=268375 motion_ns=2949709 commit_ns=56583 stats_ns=439084 I=1000000 M=4096
+frame_ns=3688500 edit_ns=42 plan_ns=283833 motion_ns=2898333 commit_ns=61833 stats_ns=444375 I=1000000 M=4096
+frame_ns=3676125 edit_ns=0 plan_ns=285042 motion_ns=2906958 commit_ns=49000 stats_ns=435125 I=1000000 M=4096
+frame_ns=3664208 edit_ns=0 plan_ns=276542 motion_ns=2907042 commit_ns=46958 stats_ns=433624 I=1000000 M=4096
+frame_ns=3682459 edit_ns=0 plan_ns=279375 motion_ns=2907291 commit_ns=58750 stats_ns=437043 I=1000000 M=4096
+frame_ns=3675000 edit_ns=0 plan_ns=287458 motion_ns=2908333 commit_ns=49458 stats_ns=429709 I=1000000 M=4096
+frame_ns=3760125 edit_ns=42 plan_ns=297667 motion_ns=2950083 commit_ns=63000 stats_ns=449333 I=1000000 M=4096
+frame_ns=3761250 edit_ns=0 plan_ns=280667 motion_ns=2978958 commit_ns=54375 stats_ns=447166 I=1000000 M=4096
+frame_ns=3743208 edit_ns=0 plan_ns=295417 motion_ns=2916875 commit_ns=56584 stats_ns=474291 I=1000000 M=4096
+frame_ns=3785375 edit_ns=0 plan_ns=267250 motion_ns=3006542 commit_ns=50208 stats_ns=461249 I=1000000 M=4096
+frame_ns=3759084 edit_ns=42 plan_ns=273375 motion_ns=2973000 commit_ns=50458 stats_ns=462126 I=1000000 M=4096
+frame_ns=3720875 edit_ns=42 plan_ns=283042 motion_ns=2933500 commit_ns=58500 stats_ns=445667 I=1000000 M=4096
+frame_ns=3708667 edit_ns=0 plan_ns=274500 motion_ns=2946417 commit_ns=53333 stats_ns=434333 I=1000000 M=4096
+frame_ns=3607000 edit_ns=0 plan_ns=252333 motion_ns=2872167 commit_ns=51167 stats_ns=431292 I=1000000 M=4096
+frame_ns=4041833 edit_ns=0 plan_ns=291833 motion_ns=3221458 commit_ns=67667 stats_ns=460792 I=1000000 M=4096
+frame_ns=3763917 edit_ns=0 plan_ns=283875 motion_ns=2968750 commit_ns=57916 stats_ns=453376 I=1000000 M=4096
+frame_ns=3722250 edit_ns=0 plan_ns=277125 motion_ns=2940375 commit_ns=56334 stats_ns=448374 I=1000000 M=4096
+frame_ns=3709291 edit_ns=41 plan_ns=290584 motion_ns=2916291 commit_ns=56459 stats_ns=445916 I=1000000 M=4096
+frame_ns=3628125 edit_ns=0 plan_ns=275084 motion_ns=2850458 commit_ns=98583 stats_ns=403958 I=1000000 M=4096
+frame_ns=3727667 edit_ns=0 plan_ns=274791 motion_ns=2958000 commit_ns=56209 stats_ns=438583 I=1000000 M=4096
+frame_ns=3706000 edit_ns=42 plan_ns=308166 motion_ns=2906958 commit_ns=85042 stats_ns=405750 I=1000000 M=4096
+frame_ns=4111334 edit_ns=42 plan_ns=299708 motion_ns=3228542 commit_ns=73709 stats_ns=509207 I=1000000 M=4096
+frame_ns=3749708 edit_ns=41 plan_ns=268375 motion_ns=2972208 commit_ns=72167 stats_ns=436875 I=1000000 M=4096
+frame_ns=3607250 edit_ns=83 plan_ns=257583 motion_ns=2881959 commit_ns=55042 stats_ns=412499 I=1000000 M=4096
+frame_ns=3803125 edit_ns=83 plan_ns=294958 motion_ns=3010458 commit_ns=59917 stats_ns=437625 I=1000000 M=4096
+frame_ns=3714917 edit_ns=41 plan_ns=280750 motion_ns=2947167 commit_ns=50750 stats_ns=436126 I=1000000 M=4096
+frame_ns=3836791 edit_ns=0 plan_ns=289208 motion_ns=3016500 commit_ns=58500 stats_ns=472501 I=1000000 M=4096
+frame_ns=3873917 edit_ns=0 plan_ns=280916 motion_ns=3006375 commit_ns=53083 stats_ns=533459 I=1000000 M=4096
+frame_ns=3731833 edit_ns=0 plan_ns=271625 motion_ns=2968000 commit_ns=58166 stats_ns=434001 I=1000000 M=4096
+frame_ns=3984166 edit_ns=41 plan_ns=326542 motion_ns=3014417 commit_ns=70125 stats_ns=572959 I=1000000 M=4096
+frame_ns=3699833 edit_ns=0 plan_ns=293417 motion_ns=2890375 commit_ns=60625 stats_ns=455416 I=1000000 M=4096
+frame_ns=3783875 edit_ns=0 plan_ns=343041 motion_ns=2922208 commit_ns=77042 stats_ns=441460 I=1000000 M=4096
+frame_ns=3677917 edit_ns=0 plan_ns=288583 motion_ns=2892792 commit_ns=56292 stats_ns=440166 I=1000000 M=4096
+frame_ns=3688000 edit_ns=42 plan_ns=278416 motion_ns=2924042 commit_ns=49334 stats_ns=436124 I=1000000 M=4096
+frame_ns=4044959 edit_ns=0 plan_ns=326833 motion_ns=3201625 commit_ns=65625 stats_ns=450834 I=1000000 M=4096
+frame_ns=3666958 edit_ns=0 plan_ns=291167 motion_ns=2875958 commit_ns=62750 stats_ns=437000 I=1000000 M=4096
+frame_ns=3727292 edit_ns=0 plan_ns=285584 motion_ns=2953000 commit_ns=58125 stats_ns=430457 I=1000000 M=4096
+frame_ns=3735750 edit_ns=42 plan_ns=286083 motion_ns=2943042 commit_ns=60166 stats_ns=446292 I=1000000 M=4096
+frame_ns=3734750 edit_ns=42 plan_ns=339917 motion_ns=2876875 commit_ns=92750 stats_ns=425000 I=1000000 M=4096
+frame_ns=4041583 edit_ns=41 plan_ns=286334 motion_ns=3244250 commit_ns=67500 stats_ns=443374 I=1000000 M=4096
+frame_ns=3739208 edit_ns=41 plan_ns=285375 motion_ns=2951167 commit_ns=57958 stats_ns=444625 I=1000000 M=4096
+frame_ns=3720083 edit_ns=42 plan_ns=281041 motion_ns=2944292 commit_ns=55833 stats_ns=438792 I=1000000 M=4096
+frame_ns=3671750 edit_ns=0 plan_ns=281958 motion_ns=2862416 commit_ns=57417 stats_ns=469876 I=1000000 M=4096
+frame_ns=3694959 edit_ns=0 plan_ns=271791 motion_ns=2933500 commit_ns=53375 stats_ns=436210 I=1000000 M=4096
+frame_ns=3640458 edit_ns=125 plan_ns=316292 motion_ns=2851166 commit_ns=64958 stats_ns=407875 I=1000000 M=4096
+frame_ns=4162542 edit_ns=0 plan_ns=301666 motion_ns=3265083 commit_ns=51958 stats_ns=543793 I=1000000 M=4096
+frame_ns=3779000 edit_ns=42 plan_ns=273167 motion_ns=2995459 commit_ns=69833 stats_ns=440499 I=1000000 M=4096
+frame_ns=3671458 edit_ns=0 plan_ns=258417 motion_ns=2923542 commit_ns=46208 stats_ns=443207 I=1000000 M=4096
+frame_ns=3816125 edit_ns=0 plan_ns=289375 motion_ns=3020750 commit_ns=53834 stats_ns=452083 I=1000000 M=4096
+frame_ns=3786584 edit_ns=0 plan_ns=260750 motion_ns=3017208 commit_ns=58792 stats_ns=449792 I=1000000 M=4096
+frame_ns=3880917 edit_ns=42 plan_ns=320292 motion_ns=3024750 commit_ns=84417 stats_ns=451333 I=1000000 M=4096
+frame_ns=3679500 edit_ns=42 plan_ns=276166 motion_ns=2923500 commit_ns=56708 stats_ns=423001 I=1000000 M=4096
+frame_ns=3677875 edit_ns=0 plan_ns=275042 motion_ns=2918167 commit_ns=48666 stats_ns=435916 I=1000000 M=4096
+frame_ns=3882916 edit_ns=0 plan_ns=290208 motion_ns=3042208 commit_ns=63417 stats_ns=487042 I=1000000 M=4096
+frame_ns=3705375 edit_ns=0 plan_ns=270417 motion_ns=2932625 commit_ns=54333 stats_ns=447958 I=1000000 M=4096
+frame_ns=3792792 edit_ns=0 plan_ns=339541 motion_ns=2923792 commit_ns=88291 stats_ns=441084 I=1000000 M=4096
+frame_ns=3663917 edit_ns=0 plan_ns=279833 motion_ns=2907750 commit_ns=49166 stats_ns=427126 I=1000000 M=4096
+frame_ns=4008041 edit_ns=41 plan_ns=253125 motion_ns=3176250 commit_ns=67416 stats_ns=511126 I=1000000 M=4096
+frame_ns=3675167 edit_ns=42 plan_ns=277833 motion_ns=2895417 commit_ns=58916 stats_ns=442875 I=1000000 M=4096
+frame_ns=3631583 edit_ns=0 plan_ns=286333 motion_ns=2849417 commit_ns=67333 stats_ns=428417 I=1000000 M=4096
+frame_ns=3695125 edit_ns=0 plan_ns=266875 motion_ns=2946292 commit_ns=47208 stats_ns=434708 I=1000000 M=4096
+frame_ns=3599292 edit_ns=42 plan_ns=267041 motion_ns=2862459 commit_ns=54709 stats_ns=414999 I=1000000 M=4096
+frame_ns=3657334 edit_ns=42 plan_ns=269542 motion_ns=2869250 commit_ns=59167 stats_ns=459291 I=1000000 M=4096
+frame_ns=3748333 edit_ns=0 plan_ns=296667 motion_ns=2942958 commit_ns=64167 stats_ns=444500 I=1000000 M=4096
+frame_ns=3599250 edit_ns=42 plan_ns=278000 motion_ns=2836500 commit_ns=69541 stats_ns=415125 I=1000000 M=4096
+frame_ns=3702833 edit_ns=41 plan_ns=279750 motion_ns=2922084 commit_ns=56292 stats_ns=444582 I=1000000 M=4096
+frame_ns=3542625 edit_ns=83 plan_ns=264625 motion_ns=2806250 commit_ns=53541 stats_ns=417960 I=1000000 M=4096
+frame_ns=3623584 edit_ns=42 plan_ns=274083 motion_ns=2860750 commit_ns=51417 stats_ns=437250 I=1000000 M=4096
+frame_ns=3643792 edit_ns=42 plan_ns=291083 motion_ns=2857334 commit_ns=59125 stats_ns=436166 I=1000000 M=4096
+frame_ns=3698625 edit_ns=42 plan_ns=267083 motion_ns=2935958 commit_ns=64459 stats_ns=430999 I=1000000 M=4096
+frame_ns=3641583 edit_ns=0 plan_ns=270958 motion_ns=2881333 commit_ns=54916 stats_ns=434335 I=1000000 M=4096
+frame_ns=3729083 edit_ns=0 plan_ns=294250 motion_ns=2934250 commit_ns=63625 stats_ns=436875 I=1000000 M=4096
+frame_ns=3639375 edit_ns=0 plan_ns=268584 motion_ns=2895958 commit_ns=51916 stats_ns=422833 I=1000000 M=4096
+frame_ns=3689834 edit_ns=0 plan_ns=281416 motion_ns=2911708 commit_ns=60583 stats_ns=436127 I=1000000 M=4096
+frame_ns=3751792 edit_ns=0 plan_ns=300375 motion_ns=2946292 commit_ns=58083 stats_ns=446958 I=1000000 M=4096
+frame_ns=3650167 edit_ns=0 plan_ns=263708 motion_ns=2900791 commit_ns=61209 stats_ns=424417 I=1000000 M=4096
+frame_ns=3701083 edit_ns=41 plan_ns=283500 motion_ns=2909625 commit_ns=64375 stats_ns=443501 I=1000000 M=4096
+frame_ns=3661083 edit_ns=41 plan_ns=266417 motion_ns=2900958 commit_ns=60458 stats_ns=433125 I=1000000 M=4096
+frame_ns=3712542 edit_ns=42 plan_ns=289792 motion_ns=2929042 commit_ns=56458 stats_ns=437125 I=1000000 M=4096
+frame_ns=3725834 edit_ns=0 plan_ns=282917 motion_ns=2935208 commit_ns=59042 stats_ns=448625 I=1000000 M=4096
+frame_ns=3702583 edit_ns=42 plan_ns=278916 motion_ns=2925875 commit_ns=50167 stats_ns=447542 I=1000000 M=4096
+frame_ns=4744750 edit_ns=0 plan_ns=351250 motion_ns=3552250 commit_ns=109917 stats_ns=731292 I=1000000 M=4096
+frame_ns=4030583 edit_ns=0 plan_ns=321500 motion_ns=3072292 commit_ns=61792 stats_ns=574958 I=1000000 M=4096
+frame_ns=3736583 edit_ns=0 plan_ns=285459 motion_ns=2967917 commit_ns=52375 stats_ns=430708 I=1000000 M=4096
+frame_ns=3730042 edit_ns=41 plan_ns=295750 motion_ns=2912667 commit_ns=59292 stats_ns=462208 I=1000000 M=4096
+frame_ns=3655916 edit_ns=41 plan_ns=267584 motion_ns=2890625 commit_ns=52791 stats_ns=444792 I=1000000 M=4096
+frame_ns=3780084 edit_ns=42 plan_ns=263958 motion_ns=2982458 commit_ns=60209 stats_ns=473417 I=1000000 M=4096
+frame_ns=3771542 edit_ns=0 plan_ns=283083 motion_ns=2974541 commit_ns=58834 stats_ns=455042 I=1000000 M=4096
+frame_ns=3788042 edit_ns=0 plan_ns=269500 motion_ns=3001834 commit_ns=63625 stats_ns=453083 I=1000000 M=4096
+frame_ns=3757917 edit_ns=0 plan_ns=263541 motion_ns=2987917 commit_ns=51000 stats_ns=455375 I=1000000 M=4096
+frame_ns=3886334 edit_ns=0 plan_ns=256666 motion_ns=3135334 commit_ns=50375 stats_ns=443876 I=1000000 M=4096
+frame_ns=4051458 edit_ns=0 plan_ns=313625 motion_ns=3201000 commit_ns=75833 stats_ns=460958 I=1000000 M=4096
+frame_ns=3691584 edit_ns=42 plan_ns=305292 motion_ns=2855917 commit_ns=87625 stats_ns=442708 I=1000000 M=4096
+frame_ns=3684417 edit_ns=0 plan_ns=274833 motion_ns=2910666 commit_ns=61292 stats_ns=437584 I=1000000 M=4096
+frame_ns=3691792 edit_ns=0 plan_ns=291458 motion_ns=2895167 commit_ns=66583 stats_ns=438500 I=1000000 M=4096
+frame_ns=3735666 edit_ns=0 plan_ns=283167 motion_ns=2951209 commit_ns=54583 stats_ns=446666 I=1000000 M=4096
+frame_ns=3731708 edit_ns=42 plan_ns=262833 motion_ns=2969083 commit_ns=53875 stats_ns=445834 I=1000000 M=4096
+frame_ns=3901041 edit_ns=41 plan_ns=301417 motion_ns=3096458 commit_ns=58250 stats_ns=444875 I=1000000 M=4096
+frame_ns=3723583 edit_ns=0 plan_ns=291333 motion_ns=2932334 commit_ns=65834 stats_ns=433999 I=1000000 M=4096
+frame_ns=3698833 edit_ns=41 plan_ns=281959 motion_ns=2919333 commit_ns=54125 stats_ns=443375 I=1000000 M=4096
+frame_ns=3700083 edit_ns=0 plan_ns=295125 motion_ns=2882917 commit_ns=58667 stats_ns=463332 I=1000000 M=4096
+frame_ns=4008875 edit_ns=0 plan_ns=301250 motion_ns=3191792 commit_ns=60750 stats_ns=455041 I=1000000 M=4096
+frame_ns=3695958 edit_ns=0 plan_ns=280209 motion_ns=2934000 commit_ns=62875 stats_ns=418832 I=1000000 M=4096
+frame_ns=3734041 edit_ns=41 plan_ns=283292 motion_ns=2964000 commit_ns=57042 stats_ns=429625 I=1000000 M=4096
+frame_ns=3865917 edit_ns=42 plan_ns=306875 motion_ns=3011417 commit_ns=60292 stats_ns=487165 I=1000000 M=4096
+frame_ns=3669625 edit_ns=42 plan_ns=272166 motion_ns=2916417 commit_ns=49500 stats_ns=431500 I=1000000 M=4096
+frame_ns=3691291 edit_ns=41 plan_ns=278667 motion_ns=2909375 commit_ns=57875 stats_ns=445250 I=1000000 M=4096
+frame_ns=3711375 edit_ns=0 plan_ns=275458 motion_ns=2933959 commit_ns=73500 stats_ns=428376 I=1000000 M=4096
+frame_ns=3642667 edit_ns=0 plan_ns=290542 motion_ns=2858750 commit_ns=82625 stats_ns=410666 I=1000000 M=4096
+frame_ns=3649167 edit_ns=125 plan_ns=295375 motion_ns=2870041 commit_ns=58833 stats_ns=424709 I=1000000 M=4096
+frame_ns=3695750 edit_ns=41 plan_ns=277417 motion_ns=2926250 commit_ns=48542 stats_ns=443458 I=1000000 M=4096
+frame_ns=3983125 edit_ns=0 plan_ns=271917 motion_ns=3175541 commit_ns=56459 stats_ns=479166 I=1000000 M=4096
+frame_ns=3922375 edit_ns=0 plan_ns=311750 motion_ns=3027125 commit_ns=87041 stats_ns=496459 I=1000000 M=4096
+frame_ns=4042708 edit_ns=41 plan_ns=291250 motion_ns=3218792 commit_ns=67000 stats_ns=465583 I=1000000 M=4096
+frame_ns=3707208 edit_ns=42 plan_ns=287291 motion_ns=2920542 commit_ns=54541 stats_ns=444792 I=1000000 M=4096
+frame_ns=3684041 edit_ns=0 plan_ns=283542 motion_ns=2913583 commit_ns=53625 stats_ns=433291 I=1000000 M=4096
+frame_ns=3658125 edit_ns=0 plan_ns=276625 motion_ns=2885167 commit_ns=57708 stats_ns=438542 I=1000000 M=4096
+frame_ns=3681542 edit_ns=42 plan_ns=277416 motion_ns=2918750 commit_ns=58333 stats_ns=426959 I=1000000 M=4096
+frame_ns=3681333 edit_ns=0 plan_ns=267833 motion_ns=2907792 commit_ns=52417 stats_ns=453250 I=1000000 M=4096
+frame_ns=4011583 edit_ns=41 plan_ns=283167 motion_ns=3191875 commit_ns=59834 stats_ns=476583 I=1000000 M=4096
+frame_ns=3724792 edit_ns=42 plan_ns=279000 motion_ns=2957166 commit_ns=56292 stats_ns=432250 I=1000000 M=4096
+frame_ns=3668042 edit_ns=42 plan_ns=277500 motion_ns=2898042 commit_ns=51875 stats_ns=440499 I=1000000 M=4096
+frame_ns=3754875 edit_ns=0 plan_ns=288000 motion_ns=2960125 commit_ns=54459 stats_ns=452207 I=1000000 M=4096
+frame_ns=3560458 edit_ns=84 plan_ns=257791 motion_ns=2843875 commit_ns=47833 stats_ns=410834 I=1000000 M=4096
+frame_ns=4157125 edit_ns=42 plan_ns=302042 motion_ns=3253375 commit_ns=73167 stats_ns=528458 I=1000000 M=4096
+frame_ns=3709250 edit_ns=0 plan_ns=281958 motion_ns=2925584 commit_ns=57583 stats_ns=444125 I=1000000 M=4096
+frame_ns=3657916 edit_ns=0 plan_ns=274875 motion_ns=2897125 commit_ns=52500 stats_ns=433333 I=1000000 M=4096
+frame_ns=3929958 edit_ns=42 plan_ns=285375 motion_ns=3125666 commit_ns=55709 stats_ns=463166 I=1000000 M=4096
+frame_ns=3753625 edit_ns=0 plan_ns=286291 motion_ns=2963792 commit_ns=57458 stats_ns=446043 I=1000000 M=4096
+frame_ns=4062083 edit_ns=0 plan_ns=290292 motion_ns=3239125 commit_ns=62541 stats_ns=470042 I=1000000 M=4096
+frame_ns=3723917 edit_ns=0 plan_ns=275625 motion_ns=2944875 commit_ns=59625 stats_ns=443708 I=1000000 M=4096
+frame_ns=3757583 edit_ns=0 plan_ns=292542 motion_ns=2942333 commit_ns=76750 stats_ns=445917 I=1000000 M=4096
+frame_ns=4288834 edit_ns=0 plan_ns=361541 motion_ns=3225708 commit_ns=110625 stats_ns=590960 I=1000000 M=4096
+frame_ns=3951375 edit_ns=42 plan_ns=284750 motion_ns=3094375 commit_ns=72208 stats_ns=499959 I=1000000 M=4096
+frame_ns=4134792 edit_ns=84 plan_ns=433208 motion_ns=3115833 commit_ns=97042 stats_ns=488583 I=1000000 M=4096
+frame_ns=3918875 edit_ns=0 plan_ns=279709 motion_ns=3074042 commit_ns=68916 stats_ns=496125 I=1000000 M=4096
+frame_ns=3737125 edit_ns=0 plan_ns=290917 motion_ns=2944917 commit_ns=61583 stats_ns=439708 I=1000000 M=4096
+frame_ns=3702500 edit_ns=0 plan_ns=282959 motion_ns=2919500 commit_ns=58584 stats_ns=441415 I=1000000 M=4096
+frame_ns=3656083 edit_ns=0 plan_ns=285375 motion_ns=2887042 commit_ns=56833 stats_ns=426792 I=1000000 M=4096
+frame_ns=3978458 edit_ns=0 plan_ns=274584 motion_ns=3182916 commit_ns=64834 stats_ns=456042 I=1000000 M=4096
+frame_ns=3765542 edit_ns=0 plan_ns=285667 motion_ns=2967500 commit_ns=55917 stats_ns=456416 I=1000000 M=4096
+frame_ns=3710667 edit_ns=42 plan_ns=279208 motion_ns=2937000 commit_ns=48458 stats_ns=445875 I=1000000 M=4096
+frame_ns=3775084 edit_ns=42 plan_ns=282458 motion_ns=2993625 commit_ns=53917 stats_ns=444958 I=1000000 M=4096
+frame_ns=3813125 edit_ns=41 plan_ns=277250 motion_ns=3012542 commit_ns=51500 stats_ns=471750 I=1000000 M=4096
+frame_ns=3682334 edit_ns=0 plan_ns=298708 motion_ns=2892833 commit_ns=62000 stats_ns=428751 I=1000000 M=4096
+frame_ns=3678250 edit_ns=41 plan_ns=280000 motion_ns=2907917 commit_ns=55417 stats_ns=434833 I=1000000 M=4096
+frame_ns=3656875 edit_ns=0 plan_ns=273250 motion_ns=2881708 commit_ns=53208 stats_ns=448626 I=1000000 M=4096
+frame_ns=3717541 edit_ns=0 plan_ns=283208 motion_ns=2940667 commit_ns=51166 stats_ns=442418 I=1000000 M=4096
+frame_ns=3686666 edit_ns=0 plan_ns=280083 motion_ns=2927250 commit_ns=48209 stats_ns=431042 I=1000000 M=4096
+frame_ns=4058959 edit_ns=0 plan_ns=293375 motion_ns=3224708 commit_ns=66875 stats_ns=473917 I=1000000 M=4096
+frame_ns=3702083 edit_ns=42 plan_ns=300958 motion_ns=2897375 commit_ns=59541 stats_ns=444167 I=1000000 M=4096
+frame_ns=3669583 edit_ns=0 plan_ns=279208 motion_ns=2891083 commit_ns=55875 stats_ns=443376 I=1000000 M=4096
+frame_ns=3685500 edit_ns=42 plan_ns=292417 motion_ns=2889709 commit_ns=57042 stats_ns=446248 I=1000000 M=4096
+frame_ns=3691125 edit_ns=41 plan_ns=265500 motion_ns=2935959 commit_ns=52459 stats_ns=437124 I=1000000 M=4096
+frame_ns=3960917 edit_ns=0 plan_ns=293084 motion_ns=3104084 commit_ns=58042 stats_ns=505666 I=1000000 M=4096
+frame_ns=628375 edit_ns=0 plan_ns=289500 motion_ns=209959 commit_ns=64833 stats_ns=64000 I=0 M=4096
+frame_ns=607959 edit_ns=42 plan_ns=271917 motion_ns=205542 commit_ns=69208 stats_ns=61167 I=0 M=4096
+frame_ns=633041 edit_ns=41 plan_ns=284542 motion_ns=224958 commit_ns=61750 stats_ns=61709 I=0 M=4096
+frame_ns=633333 edit_ns=0 plan_ns=291083 motion_ns=217250 commit_ns=64083 stats_ns=60876 I=0 M=4096
+frame_ns=656125 edit_ns=0 plan_ns=289958 motion_ns=236000 commit_ns=69500 stats_ns=60542 I=0 M=4096
+frame_ns=693375 edit_ns=41 plan_ns=303042 motion_ns=258875 commit_ns=69834 stats_ns=61541 I=0 M=4096
+frame_ns=626250 edit_ns=0 plan_ns=280958 motion_ns=222667 commit_ns=59125 stats_ns=63458 I=0 M=4096
+frame_ns=625250 edit_ns=42 plan_ns=274792 motion_ns=219750 commit_ns=67250 stats_ns=63334 I=0 M=4096
+frame_ns=668083 edit_ns=41 plan_ns=291750 motion_ns=230625 commit_ns=73959 stats_ns=71624 I=0 M=4096
+frame_ns=597083 edit_ns=0 plan_ns=259833 motion_ns=220042 commit_ns=57166 stats_ns=59917 I=0 M=4096
+frame_ns=627458 edit_ns=41 plan_ns=285042 motion_ns=217250 commit_ns=63250 stats_ns=61791 I=0 M=4096
+frame_ns=595625 edit_ns=0 plan_ns=276333 motion_ns=204625 commit_ns=53334 stats_ns=61249 I=0 M=4096
+frame_ns=631708 edit_ns=42 plan_ns=279041 motion_ns=230708 commit_ns=58917 stats_ns=62958 I=0 M=4096
+frame_ns=640125 edit_ns=0 plan_ns=285750 motion_ns=225375 commit_ns=66542 stats_ns=62375 I=0 M=4096
+frame_ns=671250 edit_ns=42 plan_ns=307125 motion_ns=234792 commit_ns=62875 stats_ns=66333 I=0 M=4096
+frame_ns=636209 edit_ns=42 plan_ns=290375 motion_ns=221917 commit_ns=62375 stats_ns=61417 I=0 M=4096
+frame_ns=634208 edit_ns=0 plan_ns=279417 motion_ns=228000 commit_ns=67000 stats_ns=59749 I=0 M=4096
+frame_ns=614917 edit_ns=0 plan_ns=280917 motion_ns=216541 commit_ns=62084 stats_ns=55333 I=0 M=4096
+frame_ns=595917 edit_ns=42 plan_ns=263583 motion_ns=222250 commit_ns=50375 stats_ns=59625 I=0 M=4096
+frame_ns=622542 edit_ns=0 plan_ns=260875 motion_ns=237167 commit_ns=65833 stats_ns=58667 I=0 M=4096
+frame_ns=599750 edit_ns=0 plan_ns=282625 motion_ns=204209 commit_ns=51958 stats_ns=60833 I=0 M=4096
+frame_ns=615041 edit_ns=0 plan_ns=267792 motion_ns=226208 commit_ns=59584 stats_ns=61457 I=0 M=4096
+frame_ns=632833 edit_ns=0 plan_ns=280208 motion_ns=217541 commit_ns=68208 stats_ns=66794 I=0 M=4096
+frame_ns=634709 edit_ns=0 plan_ns=289667 motion_ns=216958 commit_ns=67208 stats_ns=60792 I=0 M=4096
+frame_ns=604333 edit_ns=0 plan_ns=265333 motion_ns=222292 commit_ns=62834 stats_ns=53792 I=0 M=4096
+frame_ns=619541 edit_ns=0 plan_ns=282292 motion_ns=212666 commit_ns=64875 stats_ns=59584 I=0 M=4096
+frame_ns=635083 edit_ns=0 plan_ns=287625 motion_ns=221459 commit_ns=64791 stats_ns=61166 I=0 M=4096
+frame_ns=627042 edit_ns=0 plan_ns=281959 motion_ns=213875 commit_ns=64833 stats_ns=66334 I=0 M=4096
+frame_ns=628834 edit_ns=0 plan_ns=291333 motion_ns=213750 commit_ns=59458 stats_ns=64251 I=0 M=4096
+frame_ns=634042 edit_ns=0 plan_ns=279166 motion_ns=222250 commit_ns=67167 stats_ns=65376 I=0 M=4096
+      325.37 real       324.10 user         0.74 sys
+           101777408  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                7566  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   3  messages sent
+                   0  messages received
+                   0  signals received
+                  24  voluntary context switches
+               30007  involuntary context switches
+       4519410363387  instructions retired
+       1379075502889  cycles elapsed
+            82821576  peak memory footprint
+END scaling exit=0 elapsed_seconds=325.396
+START 2026-11-17T18:02:09+0800 /usr/bin/time -l /Users/bytedance/home/Develop/PlayGround/RustConveyor/target/release/rust_conveyor bench --suite edits --repeats 5 --operations 10000 --followup-frames 120 --csv results/edits.csv
+        8.40 real         8.28 user         0.08 sys
+            22052864  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                1720  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   3  messages sent
+                   0  messages received
+                   0  signals received
+                  75  voluntary context switches
+                 436  involuntary context switches
+        150949116921  instructions retired
+         34470657127  cycles elapsed
+            15352192  peak memory footprint
+END edits exit=0 elapsed_seconds=8.428
+START 2026-11-17T18:02:17+0800 /usr/bin/time -l /Users/bytedance/home/Develop/PlayGround/RustConveyor/target/release/rust_conveyor bench --suite mixed --repeats 5 --frames 100000 --csv results/mixed.csv
+frame_ns=17667 edit_ns=42 plan_ns=333 motion_ns=14250 commit_ns=83 stats_ns=2875 I=146132 M=17
+frame_ns=28084 edit_ns=0 plan_ns=291 motion_ns=18542 commit_ns=333 stats_ns=8834 I=145508 M=16
+frame_ns=25750 edit_ns=42 plan_ns=291 motion_ns=9125 commit_ns=11125 stats_ns=5125 I=144580 M=17
+frame_ns=10416 edit_ns=0 plan_ns=375 motion_ns=6500 commit_ns=167 stats_ns=3291 I=145700 M=17
+frame_ns=9083 edit_ns=0 plan_ns=333 motion_ns=5125 commit_ns=833 stats_ns=2750 I=145732 M=16
+        9.86 real         9.83 user         0.02 sys
+            27475968  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                2050  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   3  messages sent
+                   0  messages received
+                   0  signals received
+                  17  voluntary context switches
+                 144  involuntary context switches
+        161818843334  instructions retired
+         41322031832  cycles elapsed
+            20775320  peak memory footprint
+END mixed exit=0 elapsed_seconds=9.884
+START 2026-11-17T18:02:27+0800 /usr/bin/time -l /Users/bytedance/home/Develop/PlayGround/RustConveyor/target/release/rust_conveyor bench --suite junction --frames 10000 --repeats 5 --csv results/junction.csv
+        4.77 real         4.76 user         0.00 sys
+            15663104  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                1336  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   3  messages sent
+                   0  messages received
+                   0  signals received
+                   2  voluntary context switches
+                  78  involuntary context switches
+        114839168353  instructions retired
+         19419078280  cycles elapsed
+             8962432  peak memory footprint
+END junction exit=0 elapsed_seconds=4.794
+START 2026-11-17T18:02:32+0800 /usr/bin/time -l /Users/bytedance/home/Develop/PlayGround/RustConveyor/target/release/rust_conveyor bench --suite rollback --frames 10000 --repeats 5 --csv results/rollback.csv
+       30.42 real        30.35 user         0.05 sys
+            89800704  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                6346  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   3  messages sent
+                   0  messages received
+                   0  signals received
+                   9  voluntary context switches
+                 460  involuntary context switches
+        462663596861  instructions retired
+        127811026183  cycles elapsed
+            82870728  peak memory footprint
+END rollback exit=0 elapsed_seconds=30.439
+START 2026-11-17T18:03:02+0800 /usr/bin/time -l /Users/bytedance/home/Develop/PlayGround/RustConveyor/target/release/rust_conveyor bench --suite diagnostics --operations 10000 --csv results/diagnostics.csv
+END diagnostics exit=0 elapsed_seconds=1.145

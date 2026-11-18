@@ -1,0 +1,354 @@
+use rust_conveyor::ports::{Input, Output};
+use rust_conveyor::simulation::{Config, Fault, Simulator};
+use rust_conveyor::{Error, ItemId};
+#[path = "support/reference.rs"]
+mod reference;
+
+#[test]
+fn production_uses_post_motion_space_and_compact_placement() {
+    let mut s = Simulator::new(Config::default()).unwrap();
+    let a = s.add_segment(4, &[3.76]).unwrap();
+    s.set_input(
+        a,
+        0,
+        Input::Producer {
+            enabled: true,
+            quota: 1,
+        },
+    )
+    .unwrap();
+    let f = s.step(None, None).unwrap();
+    assert_eq!(f.stats.produced, 1);
+    assert!((s.locate(ItemId(2)).unwrap().1 - (0.24 + 1.0 / 60.0 - 0.25)).abs() < 1e-12);
+    assert_eq!(s.object(a).unwrap().queue.at(1).unwrap().1, 0.25);
+    s.validate().unwrap();
+}
+
+#[test]
+fn transfers_wait_until_next_frame_and_keep_ids() {
+    let mut s = Simulator::new(Config::default()).unwrap();
+    let a = s.add_segment(1, &[0.0]).unwrap();
+    let b = s.add_segment(1, &[]).unwrap();
+    s.link(a, b, 0).unwrap();
+    s.step(None, None).unwrap();
+    assert_eq!(s.locate(ItemId(1)).unwrap(), (b, 0.0));
+    s.step(None, None).unwrap();
+    assert!((s.locate(ItemId(1)).unwrap().1 - 1.0 / 60.0).abs() < 1e-12);
+    assert_eq!(s.stats().transferred, 1);
+    s.validate().unwrap();
+}
+
+#[test]
+fn target_space_is_reserved_before_motion() {
+    let mut s = Simulator::new(Config::default()).unwrap();
+    let a = s.add_segment(1, &[0.0]).unwrap();
+    let b = s.add_segment(1, &[0.76]).unwrap();
+    s.link(a, b, 0).unwrap();
+    s.step(None, None).unwrap();
+    assert_eq!(s.locate(ItemId(1)).unwrap().0, a);
+    s.step(None, None).unwrap();
+    assert_eq!(s.locate(ItemId(1)).unwrap().0, b);
+}
+
+#[test]
+fn all_failure_phases_restore_complete_state_and_retry() {
+    for fault in [
+        Fault::AfterEdit,
+        Fault::AfterMotion(1),
+        Fault::AfterCommit,
+        Fault::FinalCheck,
+    ] {
+        let mut s = Simulator::new(Config::default()).unwrap();
+        let a = s.add_segment(4, &[0.0, 0.251, 0.251]).unwrap();
+        let b = s.add_segment(4, &[2.0]).unwrap();
+        s.set_output(
+            a,
+            Output::Consumer {
+                enabled: true,
+                quota: 1,
+            },
+        )
+        .unwrap();
+        s.set_input(
+            b,
+            0,
+            Input::Producer {
+                enabled: true,
+                quota: 1,
+            },
+        )
+        .unwrap();
+        let before = s.export().unwrap();
+        let stats = s.stats();
+        assert_eq!(s.step(None, Some(fault)).unwrap_err(), Error::Injected);
+        assert_eq!(s.export().unwrap(), before);
+        assert_eq!(s.stats(), stats);
+        s.validate().unwrap();
+        let attempt = s.last_attempt().unwrap();
+        // AfterEdit without an edit has no undo work. Its duration may round
+        // to zero at the host clock resolution even though it was measured.
+        assert!(attempt.rollback_ns <= attempt.frame_total_ns);
+        if fault != Fault::AfterEdit {
+            assert!(attempt.work.undo_entries > 0);
+        }
+        s.step(None, None).unwrap();
+        assert_eq!(s.stats().produced, 1);
+        assert_eq!(s.stats().consumed, 1);
+    }
+}
+
+#[test]
+fn randomized_chain_matches_individual_positions_in_both_segment_orders() {
+    for reverse in [false, true] {
+        // Exact binary geometry makes port decisions identical in this
+        // independent absolute-position model; default-dt error is tested in motion.
+        let mut sim = Simulator::new(Config {
+            dt: 1.0 / 64.0,
+            ..Config::default()
+        })
+        .unwrap();
+        let mut ids = [rust_conveyor::SegmentId(0); 4];
+        let mut queues = vec![Vec::new(); 4];
+        let mut last_id = 0;
+        for j in 0..4 {
+            let i = if reverse { 3 - j } else { j };
+            ids[i] = sim
+                .add_segment(4, &[0.0, 0.3125, 0.40625, 0.3125, 0.75])
+                .unwrap();
+            for k in 0..5 {
+                last_id += 1;
+                queues[i].push((ItemId(last_id), sim.locate(ItemId(last_id)).unwrap().1));
+                assert_eq!(
+                    sim.object(ids[i]).unwrap().queue.at(k).unwrap().0,
+                    ItemId(last_id)
+                );
+            }
+        }
+        for i in 0..3 {
+            sim.link(ids[i], ids[i + 1], 0).unwrap();
+        }
+        let mut reference = reference::Reference {
+            queues,
+            lengths: vec![4.0; 4],
+            last_id,
+            produced: 0,
+            consumed: 0,
+        };
+        let mut seed = 0xC0FFEEu64;
+        for frame in 0..1000 {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            let producer = seed & 7 != 0;
+            let consumer = seed & 16 != 0;
+            sim.set_input(
+                ids[0],
+                0,
+                Input::Producer {
+                    enabled: producer,
+                    quota: 1,
+                },
+            )
+            .unwrap();
+            sim.set_output(
+                ids[3],
+                Output::Consumer {
+                    enabled: consumer,
+                    quota: 1,
+                },
+            )
+            .unwrap();
+            reference.step(producer, consumer, 1.0 / 64.0);
+            sim.step(None, None).unwrap();
+            for (i, queue) in reference.queues.iter().enumerate() {
+                assert_eq!(
+                    sim.object(ids[i]).unwrap().queue.len(),
+                    queue.len(),
+                    "seed {seed} frame {frame}"
+                );
+                for (k, &(item, pos)) in queue.iter().enumerate() {
+                    assert_eq!(sim.object(ids[i]).unwrap().queue.at(k).unwrap().0, item);
+                    let (owner, actual) = sim.locate(item).unwrap();
+                    assert_eq!(owner, ids[i]);
+                    assert!(
+                        (pos - actual).abs() < 1e-7,
+                        "seed {seed} frame {frame}: {pos} vs {actual}"
+                    );
+                }
+            }
+            assert_eq!(sim.stats().produced, reference.produced);
+            assert_eq!(sim.stats().consumed, reference.consumed);
+            sim.validate().unwrap();
+        }
+    }
+}
+
+#[test]
+fn exhausted_ids_and_invalid_configuration_are_explicit_and_atomic() {
+    for config in [
+        Config {
+            speed: f64::NAN,
+            ..Config::default()
+        },
+        Config {
+            speed: 100.0,
+            ..Config::default()
+        },
+        Config {
+            dt: 0.0,
+            ..Config::default()
+        },
+    ] {
+        assert!(matches!(Simulator::new(config), Err(Error::InvalidConfig)));
+    }
+    let mut s = Simulator::new(Config::default()).unwrap();
+    s.reserve_ids(u32::MAX - 2, 0).unwrap();
+    let id = s.add_segment(4, &[1.0]).unwrap();
+    let before = s.export().unwrap();
+    assert_eq!(
+        s.step(
+            Some(rust_conveyor::topology::Edit::Cut {
+                segment: id,
+                at: 2.0
+            }),
+            None
+        )
+        .unwrap_err(),
+        Error::IdExhausted
+    );
+    assert_eq!(s.export().unwrap(), before);
+    s.validate().unwrap();
+    assert_eq!(s.add_segment(1, &[]).unwrap().0, u32::MAX);
+    let mut s = Simulator::new(Config::default()).unwrap();
+    s.reserve_ids(0, u64::MAX).unwrap();
+    let id = s.add_segment(4, &[]).unwrap();
+    s.set_input(
+        id,
+        0,
+        Input::Producer {
+            enabled: true,
+            quota: 1,
+        },
+    )
+    .unwrap();
+    assert_eq!(s.step(None, None).unwrap_err(), Error::IdExhausted);
+    assert_eq!(s.stats().frame, 0);
+    s.validate().unwrap();
+}
+
+#[test]
+fn item_exhaustion_after_partial_production_restores_existing_index() {
+    let mut sim = Simulator::new(Config::default()).unwrap();
+    sim.reserve_ids(0, u64::MAX - 2).unwrap();
+    let id = sim.add_segment(4, &[0.0]).unwrap();
+    sim.set_input(
+        id,
+        0,
+        Input::Producer {
+            enabled: true,
+            quota: 2,
+        },
+    )
+    .unwrap();
+    let before = sim.export().unwrap();
+    assert_eq!(sim.step(None, None).unwrap_err(), Error::IdExhausted);
+    assert_eq!(sim.export().unwrap(), before);
+    assert_eq!(sim.stats().produced, 0);
+    assert_eq!(
+        sim.locate(ItemId(u64::MAX)).unwrap_err(),
+        Error::InvalidItem
+    );
+    sim.validate().unwrap();
+}
+
+#[test]
+fn generated_input_is_evaluated_once_and_invalid_creation_restores_ids() {
+    let mut sim = Simulator::new(Config::default()).unwrap();
+    let calls = std::cell::Cell::new(0);
+    let id = sim
+        .add_generated(4, 5, |i| {
+            calls.set(calls.get() + 1);
+            if i == 0 { 0.0 } else { 0.25 }
+        })
+        .unwrap();
+    assert_eq!(calls.get(), 5);
+    assert_eq!(id.0, 1);
+    assert_eq!(
+        sim.add_generated(4, 100, |_| 0.25).unwrap_err(),
+        Error::InsufficientSpace
+    );
+    assert_eq!(sim.add_segment(1, &[]).unwrap().0, 2);
+    sim.validate().unwrap();
+}
+
+#[test]
+fn tree_sum_rejection_never_publishes_partial_initialization() {
+    let mut sim = Simulator::new(Config::default()).unwrap();
+    let length = 1u32 << 30;
+    assert_eq!(
+        sim.add_generated(length, 2048, |i| if i == 0 {
+            length as f64 - 2047.0 * 0.25
+        } else {
+            0.25 + 3e-8
+        })
+        .unwrap_err(),
+        Error::Numerical
+    );
+    assert_eq!(sim.stats().objects, 0);
+    assert_eq!(sim.stats().initial, 0);
+    assert_eq!(sim.active_ids().count(), 0);
+    sim.validate().unwrap();
+    assert_eq!(sim.add_segment(1, &[]).unwrap().0, 1);
+}
+
+#[test]
+fn initial_distance_rejects_real_out_of_bounds_input() {
+    let mut sim = Simulator::new(Config::default()).unwrap();
+    assert_eq!(
+        sim.add_segment(1, &[1.00000005]).unwrap_err(),
+        Error::InsufficientSpace
+    );
+    assert_eq!(sim.stats().objects, 0);
+    assert_eq!(sim.add_segment(1, &[]).unwrap().0, 1);
+    sim.validate().unwrap();
+}
+
+#[test]
+fn sub_ulp_entrance_shortfall_does_not_produce() {
+    let mut sim = Simulator::new(Config {
+        dt: 15.0 * 2f64.powi(-57),
+        ..Config::default()
+    })
+    .unwrap();
+    let id = sim.add_segment(1, &[0.75 + 2f64.powi(-53)]).unwrap();
+    sim.set_input(
+        id,
+        0,
+        Input::Producer {
+            enabled: true,
+            quota: 1,
+        },
+    )
+    .unwrap();
+    let frame = sim.step(None, None).unwrap();
+    assert_eq!(frame.stats.produced, 0);
+    assert_eq!(frame.stats.items, 1);
+    sim.validate().unwrap();
+}
+
+#[test]
+fn transfer_keeps_low_order_entrance_distance() {
+    let mut sim = Simulator::new(Config {
+        dt: 15.0 * 2f64.powi(-57),
+        ..Config::default()
+    })
+    .unwrap();
+    let source = sim.add_segment(1, &[0.0]).unwrap();
+    let target = sim.add_segment(1, &[0.75 - 2f64.powi(-53)]).unwrap();
+    sim.link(source, target, 0).unwrap();
+    let frame = sim.step(None, None).unwrap();
+    assert_eq!(frame.stats.transferred, 1);
+    assert_eq!(sim.locate(ItemId(1)).unwrap(), (target, 0.0));
+    // Rounding the received gap before storing it would leave a nonzero
+    // low-order overfill or shortfall instead of an exact entrance placement.
+    assert_eq!(sim.object(target).unwrap().entrance_space(), 0.0);
+    sim.validate().unwrap();
+}

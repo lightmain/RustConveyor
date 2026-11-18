@@ -1,0 +1,10 @@
+Tail latency investigation verification: 2026-11-17
+PASS source-sha256.txt: 24 SHA-256 entries
+PASS data-sha256.txt: 15 SHA-256 entries
+PASS simulation source and release CLI byte-identical to originals; timing probes removed
+PASS cargo fmt --check and corrected renderer (61 groups, 6270600 rows), completed before cleanup
+PASS evidence exports match all 7 input JSONs: 2210000 frames, 118 samples, 735 interval rows
+PASS baseline correction: 9999 ordinary loops max=17792ns; single CSV output loop=3084458ns
+PASS diagnostic workers/drivers stopped; no TCP listener on port 7777
+PASS removed session temporary tools, build targets, HTTP logs/env and debug record
+Scope: report correction and reproduced-event attribution verified; historic single-frame cause remains inconclusive

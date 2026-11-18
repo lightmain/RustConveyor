@@ -1,0 +1,21 @@
+Measurement host (2026-11-17, timezone +0800)
+OS: macOS 26.5.1 (25F80)
+CPU: Apple M4 Pro
+Logical CPUs: 14
+Physical memory: 51539607552 bytes (48 GiB)
+Target: aarch64-apple-darwin
+rustc: 1.98.1 (48a229cea 2026-09-01)
+rustc commit: 48a229ceaefd4985c50990b14116b6d856af0985
+LLVM: 22.1.8
+cargo: 1.98.1 (797e8a9bc 2026-08-05)
+Profile: release, optimized, debug=1
+Dependencies: Rust standard library only
+Simulation threads: 1
+Default speed: 1.0 block/second
+Default dt: 1/60 second
+Default minimum distance: 0.25 block
+Scenario seed: 0x72657374636f6e76
+CSV buffer capacity: 8192 records
+Allocation diagnostics: disabled for normal measurements
+Performance suites execute serially; no concurrent build/test workload.
+Host CPU affinity and other desktop background processes are not controlled.
