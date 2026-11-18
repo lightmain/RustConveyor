@@ -10,8 +10,17 @@ use crate::{Error, ItemId, LogicalKey, SegmentId};
 use std::collections::{BTreeMap, BTreeSet, LinkedList, VecDeque};
 use std::time::Instant;
 
+#[path = "centerline.rs"]
+mod centerline;
 #[path = "grid_world.rs"]
 mod grid_world;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum JunctionMode {
+    #[default]
+    C1,
+    C2,
+}
 
 #[derive(Clone, Copy, Debug)]
 pub struct Config {
@@ -70,9 +79,24 @@ pub struct Object {
     pub priority: usize,
     pub key: LogicalKey,
     path: Option<ItemQueue>,
+    pub(crate) lines: Option<std::rc::Rc<[crate::grid::LineArm]>>,
+    pub(crate) node_hold: Option<(ItemId, usize)>,
+    pub(crate) split_hold: Option<(ItemId, usize)>,
     active: bool,
 }
 impl Object {
+    /// Physical distance; centerline segments may end at a half-cell boundary.
+    pub fn metric_length(&self) -> f64 {
+        self.lines
+            .as_ref()
+            .map_or(self.length as f64, |p| p.len() as f64 * 0.5)
+    }
+    pub fn node_reservation(&self) -> Option<(ItemId, usize)> {
+        self.node_hold
+    }
+    pub fn output_reservation(&self) -> Option<(ItemId, usize)> {
+        self.split_hold
+    }
     fn grid_position(
         &self,
         distance: crate::item_queue::Distance,
@@ -104,6 +128,9 @@ impl Object {
             priority: self.priority,
             key: self.key,
             path: self.path.as_ref().map(ItemQueue::snapshot),
+            lines: self.lines.clone(),
+            node_hold: self.node_hold,
+            split_hold: self.split_hold,
             active: self.active,
         }
     }
@@ -121,11 +148,14 @@ impl Object {
             priority: 0,
             key,
             path: None,
+            lines: None,
+            node_hold: None,
+            split_hold: None,
             active: true,
         }
     }
     pub fn entrance_space(&self) -> f64 {
-        self.queue.remaining_distance(self.length as f64).value()
+        self.queue.remaining_distance(self.metric_length()).value()
     }
     pub fn input_count(&self) -> usize {
         self.entry.port_count()
@@ -151,7 +181,7 @@ impl Object {
         }
     }
     fn has_entrance_space(&self, required: f64) -> bool {
-        self.queue.space_excess(self.length as f64, required) >= 0.0
+        self.queue.space_excess(self.metric_length(), required) >= 0.0
     }
 }
 
@@ -327,6 +357,7 @@ pub struct Simulator {
     scalars: Scalars,
     last_attempt: Option<Frame>,
     capture: bool,
+    mode: JunctionMode,
 }
 impl Simulator {
     pub fn new(config: Config) -> Result<Self, Error> {
@@ -344,10 +375,19 @@ impl Simulator {
             },
             last_attempt: None,
             capture: false,
+            mode: JunctionMode::C1,
         })
     }
     pub fn config(&self) -> Config {
         self.config
+    }
+    pub fn junction_mode(&self) -> JunctionMode {
+        self.mode
+    }
+    pub fn set_junction_mode(&mut self, mode: JunctionMode) {
+        // Existing items/holds are retained. C2 drains any old near-node items
+        // before issuing new conservative admissions; no teleport or deletion.
+        self.mode = mode;
     }
     pub fn stats(&self) -> Stats {
         self.scalars.stats
@@ -684,7 +724,7 @@ impl Simulator {
     }
     pub fn locate(&self, id: ItemId) -> Result<(SegmentId, f64), Error> {
         let (owner, distance) = self.index.locate(id)?;
-        Ok((owner, self.object(owner)?.length as f64 - distance))
+        Ok((owner, self.object(owner)?.metric_length() - distance))
     }
     pub fn cell_at(&self, position: Coord) -> Option<(CellId, &Cell)> {
         let id = *self.grid.occupied.get(&position)?;
@@ -692,6 +732,9 @@ impl Simulator {
     }
     /// Stable cell identity -> current segment and zero-based path rank.
     pub fn locate_cell(&self, id: CellId) -> Result<(SegmentId, usize), Error> {
+        if let Some(&location) = self.grid.selected.get(&id) {
+            return Ok(location);
+        }
         let (owner, rank) = with_geometry(|| self.grid.index.locate(ItemId(id.0)))
             .map_err(|_| Error::InvalidCell)?;
         self.object(owner)?;
@@ -700,6 +743,21 @@ impl Simulator {
     pub fn grid_location(&self, item: ItemId) -> Result<GridLocation, Error> {
         let (owner, distance) = self.index.locate_compensated(item)?;
         let o = self.object(owner)?;
+        if let Some(lines) = &o.lines {
+            let (position, rank) = Self::line_position(o, distance);
+            let arm = lines[rank];
+            let mut local = position;
+            local.add(-(rank as f64 * 0.5));
+            return Ok(GridLocation {
+                cell: self.grid.occupied[&arm.position],
+                position: arm.position,
+                progress: if arm.incoming {
+                    local.value()
+                } else {
+                    0.5 + local.value()
+                },
+            });
+        }
         let path = o.path.as_ref().ok_or(Error::InvalidCell)?;
         let (position, rank) = o.grid_position(distance);
         let cell = CellId(with_geometry(|| path.at(rank))?.0.0);
@@ -735,7 +793,7 @@ impl Simulator {
                 result.push((
                     item,
                     id,
-                    object.length as f64 - object.queue.prefix_distance(i + 1)?,
+                    object.metric_length() - object.queue.prefix_distance(i + 1)?,
                 ));
             }
         }
@@ -754,7 +812,7 @@ impl Simulator {
             let sum = object.queue.distance_sum();
             if !sum.is_finite()
                 || sum < 0.0
-                || sum > object.length as f64 + tolerance(object.length as f64)
+                || sum > object.metric_length() + tolerance(object.metric_length())
                 || !object.queue.excess().is_finite()
                 || object.queue.excess() < 0.0
             {
@@ -767,6 +825,9 @@ impl Simulator {
             stats.junctions += usize::from(object.kind == ObjectKind::Junction);
             stats.storage_blocks += object.queue.blocks();
             stats.height = stats.height.max(object.queue.height());
+        }
+        if !self.grid.arms.is_empty() {
+            stats.blocks = self.grid.cells.len() as u64;
         }
         if stats.items as u64 != stats.initial + stats.produced - stats.consumed - stats.removed {
             return Err(Error::Invariant);
@@ -830,9 +891,12 @@ impl Simulator {
             }
         }
         if self.grid.cells.len() != self.grid.occupied.len()
-            || self.grid.cells.len() != self.grid.index.len()
+            || (self.grid.arms.is_empty() && self.grid.cells.len() != self.grid.index.len())
         {
             return Err(Error::Invariant);
+        }
+        if !self.grid.arms.is_empty() {
+            self.validate_centerlines()?;
         }
         Ok(())
     }
@@ -1603,6 +1667,9 @@ impl Simulator {
         tx: &mut Transaction,
         frame: &mut Frame,
     ) -> Result<(), Error> {
+        if !self.grid.arms.is_empty() && (edit.is_some() || grid_edit.is_some()) {
+            return Err(Error::UnsupportedObject);
+        }
         let t = Instant::now();
         let grid_result = grid_edit
             .map(|edit| self.apply_grid_edit(edit, tx))
@@ -1620,6 +1687,7 @@ impl Simulator {
             return Err(Error::Injected);
         }
         let t = Instant::now();
+        self.prepare_center_holds(tx)?;
         let result = motion_plan::plan(self, fault, &mut frame.planning);
         frame.boundary_plan_ns = elapsed(t);
         let plan = result?;
@@ -1717,7 +1785,7 @@ impl Simulator {
                             tx.save(segment, o);
                             let distance = o
                                 .queue
-                                .remaining_distance(o.length as f64)
+                                .remaining_distance(o.metric_length())
                                 .minus(event.profile.end());
                             o.queue.push_compensated(item, distance, &mut tx.nodes)?;
                             o.queue.set_owner(segment, &mut tx.nodes);
@@ -1731,6 +1799,9 @@ impl Simulator {
                     let source = self.objects.get_mut(&planned.id).ok_or(Error::Invariant)?;
                     if source.exit.is_split() {
                         source.output_priority = (event.output_slot + 1) % source.output_count();
+                        if source.lines.is_some() {
+                            source.split_hold = Some((item, event.output_slot));
+                        }
                     }
                 }
             }
@@ -1756,7 +1827,7 @@ impl Simulator {
                     let o = self.objects.get_mut(&id).unwrap();
                     tx.save(id, o);
                     let distance = if o.queue.is_empty() {
-                        o.length as f64
+                        o.metric_length()
                     } else {
                         self.config.minimum
                     };

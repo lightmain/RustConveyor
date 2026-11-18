@@ -139,9 +139,9 @@ impl Planner<'_> {
         self.work.boundary_queries += 1;
         Ok(Position {
             start: if o.queue.is_empty() {
-                Distance::new(o.length as f64).combine(self.minimum)
+                Distance::new(o.metric_length()).combine(self.minimum)
             } else {
-                o.queue.remaining_distance(o.length as f64)
+                o.queue.remaining_distance(o.metric_length())
             },
             curve: Curve::uniform(self.duration, false, &mut self.work),
         })
@@ -176,7 +176,37 @@ impl Planner<'_> {
                 Output::Downstream { segment, .. } => {
                     let down = self.slots[&segment];
                     let frontier = self.frontier(down)?;
-                    if o.exit == ExitPolicy::Single
+                    let junction = o.exit.is_split() || self.sim.object(segment)?.entry.is_merge();
+                    if o.lines.is_some() && junction {
+                        if self.sim.object(segment)?.entry.is_merge()
+                            && !self.sim.center_input_allowed(segment, self.ids[i])
+                        {
+                            continue;
+                        }
+                        if o.exit.is_split() && self.sim.center_split_busy(self.ids[i]) {
+                            continue;
+                        }
+                        let Some(head) = head else { continue };
+                        if self.sim.junction_mode() == crate::simulation::JunctionMode::C2
+                            && frontier
+                                .start
+                                .cmp(self.minimum.combine(self.minimum))
+                                .is_lt()
+                        {
+                            continue;
+                        }
+                        // Keep ownership on the input until positive motion
+                        // beyond J is possible. Route choice is still revisable.
+                        let curve = frontier.curve.follow(
+                            frontier.start.combine(head).minus(self.minimum),
+                            &mut self.work,
+                        );
+                        if head.cmp(self.duration).is_le() && !curve.end().cmp(head).is_gt() {
+                            continue;
+                        }
+                        let time = curve.arrival(head, &mut self.work).unwrap_or(head);
+                        (time, Permit::Transparent(frontier))
+                    } else if o.exit == ExitPolicy::Single
                         && self.sim.object(segment)?.entry == EntryPolicy::Single
                     {
                         // A transparent seam constrains movement even if the
@@ -226,17 +256,59 @@ impl Planner<'_> {
         Ok(result)
     }
 
+    fn center_fallback(&mut self, i: usize) -> Result<Permit, Error> {
+        let o = self.sim.object(self.ids[i])?;
+        if o.lines.is_none() {
+            return Ok(Permit::Closed);
+        }
+        let mut best: Option<Position> = None;
+        let mut junction = o.exit.is_split();
+        let conservative = self.sim.junction_mode() == crate::simulation::JunctionMode::C2;
+        for outlet in 0..o.output_count() {
+            if let Output::Downstream { segment, .. } = o.output_at(outlet)? {
+                let merge = self.sim.object(segment)?.entry.is_merge();
+                junction |= merge;
+                if merge && !self.sim.center_input_allowed(segment, self.ids[i]) {
+                    continue;
+                }
+                let frontier = self.frontier(self.slots[&segment])?;
+                if conservative
+                    && ((o.exit.is_split() && self.sim.center_split_busy(self.ids[i]))
+                        || frontier
+                            .start
+                            .cmp(self.minimum.combine(self.minimum))
+                            .is_lt())
+                {
+                    continue;
+                }
+                if best
+                    .as_ref()
+                    .is_none_or(|p| frontier.end().cmp(p.end()).is_gt())
+                {
+                    best = Some(frontier);
+                }
+            }
+        }
+        if !junction {
+            return Ok(Permit::Closed);
+        }
+        if let Some(frontier) = best {
+            return Ok(Permit::Approach(frontier));
+        }
+        Ok(Permit::StopAt(self.minimum))
+    }
+
     fn publish(&mut self, i: usize, motion: Motion) -> Result<(), Error> {
         let o = self.sim.object(self.ids[i])?;
         let frontier = if let Some(tail) = &motion.tail {
-            tail.shifted(Distance::new(o.length as f64))
+            tail.shifted(Distance::new(o.metric_length()))
         } else if o.exit == ExitPolicy::Single {
             match o.output {
                 Output::Downstream { segment, .. }
                     if self.sim.object(segment)?.entry == EntryPolicy::Single =>
                 {
                     self.frontier(self.slots[&segment])?
-                        .shifted(Distance::new(o.length as f64))
+                        .shifted(Distance::new(o.metric_length()))
                 }
                 _ => self.static_frontier(i)?,
             }
@@ -449,14 +521,28 @@ impl Planner<'_> {
         for (local, &i) in members.iter().enumerate() {
             let o = self.sim.object(self.ids[i])?;
             let candidate = selected[local].map(|choice| &candidates[local][choice]);
-            let permit = candidate.map_or(Permit::Closed, |c| c.permit.clone());
+            let permit = if let Some(c) = candidate {
+                c.permit.clone()
+            } else {
+                self.center_fallback(i)?
+            };
+            let junction_output = o.lines.is_some()
+                && (o.exit.is_split()
+                    || (0..o.output_count()).any(|slot| {
+                        matches!(o.output_at(slot), Ok(Output::Downstream { segment, .. })
+                        if self.sim.object(segment).unwrap().entry.is_merge())
+                    }));
             self.work.predictions += 1;
             let mut motion = segment::predict(
                 &o.queue,
                 self.duration,
                 self.minimum,
                 permit,
-                if o.exit.is_split() { 1 } else { 2 },
+                if o.exit.is_split() || junction_output {
+                    1
+                } else {
+                    2
+                },
                 &mut self.work,
             )?;
             for event in &mut motion.departures {

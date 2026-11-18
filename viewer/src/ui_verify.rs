@@ -19,7 +19,7 @@ pub struct Verification {
     actions: VecDeque<Action>,
     events: VecDeque<Event>,
     capture: Option<String>,
-    ticks: usize,
+    started: std::time::Instant,
     settle: bool,
 }
 impl Verification {
@@ -42,6 +42,55 @@ impl Verification {
                 assert!(!v.running);
             }));
         }
+        actions.extend([
+            Action::Click("C-2".into()),
+            Action::Check(|v| {
+                assert_eq!(
+                    v.model.sim.junction_mode(),
+                    rust_conveyor::simulation::JunctionMode::C2
+                )
+            }),
+            Action::Click("预设".into()),
+            Action::Click("preset-6".into()),
+            Action::Drag(coord(0, 0), coord(0, 0), PointerButton::Primary),
+            Action::Check(|v| {
+                let id = v.selected.and_then(|p| v.model.segment_at(p)).unwrap();
+                assert_eq!(v.model.sim.line_path(id).unwrap()[0].point(0.0), [0.5, 0.5]);
+                assert_eq!(v.model.sim.object(id).unwrap().input_count(), 2);
+                assert_eq!(v.model.segment_at(coord(1, 0)), Some(id));
+            }),
+            Action::Capture("c2-merge-selection.png".into()),
+            Action::Drag(coord(1, 0), coord(1, 0), PointerButton::Primary),
+            Action::Check(|v| {
+                let id = v.selected.and_then(|p| v.model.segment_at(p)).unwrap();
+                assert_eq!(
+                    v.model
+                        .sim
+                        .line_path(id)
+                        .unwrap()
+                        .last()
+                        .unwrap()
+                        .point(0.5),
+                    [1.5, 0.5]
+                );
+                assert_eq!(v.model.sim.object(id).unwrap().output_count(), 2);
+            }),
+            Action::Click("运行".into()),
+            Action::Check(|v| assert!(v.running)),
+            Action::WaitFrame(600),
+            Action::Click("暂停".into()),
+            Action::Capture("c2-split-selection.png".into()),
+            Action::Click("C-2".into()),
+            Action::Check(|v| {
+                assert_eq!(
+                    v.model.sim.junction_mode(),
+                    rust_conveyor::simulation::JunctionMode::C1
+                )
+            }),
+            Action::Capture("c1-mode-switch.png".into()),
+            Action::Click("预设".into()),
+            Action::Click("preset-9".into()),
+        ]);
         actions.extend([
             Action::Drag(coord(-3, 0), coord(3, 0), PointerButton::Primary),
             Action::Check(|v| {
@@ -105,7 +154,7 @@ impl Verification {
             actions,
             events: VecDeque::new(),
             capture: None,
-            ticks: 0,
+            started: std::time::Instant::now(),
             settle: false,
         }
     }
@@ -132,9 +181,14 @@ impl Verification {
         ]);
     }
     pub fn after_draw(&mut self, viewer: &mut Viewer, ctx: &egui::Context) {
-        self.ticks += 1;
-        assert!(self.ticks < 6000, "UI verification timed out");
-        ctx.request_repaint();
+        assert!(
+            self.started.elapsed() < std::time::Duration::from_secs(180),
+            "UI verification timed out at frame {}, running={}, elapsed={:?}",
+            viewer.model.sim.stats().frame,
+            viewer.running,
+            self.started.elapsed()
+        );
+        ctx.request_repaint_after(std::time::Duration::from_millis(16));
         if let Some(name) = &self.capture {
             let image = ctx.input(|i| {
                 i.events.iter().find_map(|e| {
@@ -217,6 +271,8 @@ impl Verification {
                 println!("PASS UI preset {scene}");
             }
             Some(Action::WaitFrame(frame)) => {
+                assert!(viewer.running, "waiting for frame while paused");
+                assert!(viewer.gesture.is_none(), "waiting with unfinished gesture");
                 if viewer.model.sim.stats().frame < frame {
                     self.actions.push_front(Action::WaitFrame(frame));
                 }

@@ -1,6 +1,6 @@
 use rust_conveyor::SegmentId;
 use rust_conveyor::grid::{Cell, Coord, Direction};
-use rust_conveyor::simulation::{Config, Simulator};
+use rust_conveyor::simulation::{Config, JunctionMode, Simulator};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const SCENES: [&str; 10] = [
@@ -310,91 +310,24 @@ impl Model {
             }
             cells.insert(p, cell);
         }
-        let mut successor = BTreeMap::new();
-        let mut predecessor = BTreeMap::new();
-        for (&p, cell) in &cells {
-            if cell.is_split() {
-                continue;
-            }
-            let d = cell.outputs[0].unwrap();
-            let next = neighbor(p, d);
-            if let Some(target) = cells.get(&next)
-                && !target.is_merge()
-                && target.inputs[0] == Some(d.opposite())
-            {
-                successor.insert(p, next);
-                predecessor.insert(next, p);
-            }
-        }
-        let mut visited = BTreeSet::new();
-        let mut paths = Vec::new();
-        for &start in cells.keys().filter(|p| !predecessor.contains_key(p)) {
-            let mut path = Vec::new();
-            let mut p = start;
-            while visited.insert(p) {
-                path.push(cells[&p]);
-                let Some(&next) = successor.get(&p) else {
-                    break;
-                };
-                p = next;
-            }
-            paths.push(path);
-        }
-        // A pure ordinary cycle has no natural boundary. Two seams avoid the
-        // core's forbidden self-link while keeping the rest fully compressed.
-        for &start in cells.keys() {
-            if visited.contains(&start) {
-                continue;
-            }
-            let mut path = Vec::new();
-            let mut p = start;
-            while visited.insert(p) {
-                path.push(cells[&p]);
-                p = *successor.get(&p).ok_or("环路拓扑不完整")?;
-            }
-            let half = path.len() / 2;
-            if half == 0 {
-                return Err("环路至少需要两格".into());
-            }
-            paths.push(path[..half].to_vec());
-            paths.push(path[half..].to_vec());
-        }
-        // A cycle containing just one merge may also compress to a self-link.
-        // Keep a second seam in that case, including externally fed rings.
-        let mut non_self_paths = Vec::new();
-        for path in paths {
-            let head = path[0].position;
-            let tail = *path.last().unwrap();
-            if tail
-                .outputs
-                .into_iter()
-                .flatten()
-                .any(|d| neighbor(tail.position, d) == head)
-            {
-                let half = path.len() / 2;
-                if half == 0 {
-                    return Err("不能连接同一传送带格的首尾".into());
-                }
-                non_self_paths.push(path[..half].to_vec());
-                non_self_paths.push(path[half..].to_vec());
-            } else {
-                non_self_paths.push(path);
-            }
-        }
-        let paths = non_self_paths;
         let sources: Vec<_> = world
             .iter()
             .filter_map(|(&p, t)| matches!(t, Tile::Source).then_some(p))
             .collect();
         self.sim
-            .rebuild_grid(&paths, &sources)
+            .rebuild_centerlines(&cells.values().copied().collect::<Vec<_>>(), &sources)
             .map_err(|e| format!("编辑未应用：{e}"))?;
         self.paths.clear();
-        for path in paths {
-            let (cell, _) = self.sim.cell_at(path[0].position).unwrap();
-            let (id, _) = self.sim.locate_cell(cell).unwrap();
-            self.paths
-                .insert(id, path.into_iter().map(|c| c.position).collect());
+        for id in self.sim.active_ids() {
+            let mut path: Vec<_> = self
+                .sim
+                .line_path(id)
+                .unwrap()
+                .iter()
+                .map(|arm| arm.position)
+                .collect();
+            path.dedup();
+            self.paths.insert(id, path);
         }
         self.cells = cells;
         self.world = world;
@@ -412,6 +345,19 @@ impl Model {
         }
         result
     }
+    pub fn set_mode(&mut self, mode: JunctionMode) {
+        if self.sim.junction_mode() == mode {
+            return;
+        }
+        self.sim.set_junction_mode(mode);
+        if let Some(recorder) = &mut self.recorder {
+            recorder
+                .operations
+                .push(crate::diagnostics::Operation::Mode {
+                    conservative: mode == JunctionMode::C2,
+                });
+        }
+    }
     pub fn segment_at(&self, p: Coord) -> Option<SegmentId> {
         let (id, _) = self.sim.cell_at(p)?;
         self.sim.locate_cell(id).ok().map(|(s, _)| s)
@@ -419,12 +365,15 @@ impl Model {
     pub fn validate_layout(&self) -> Result<(), String> {
         self.sim.validate().map_err(|e| e.to_string())?;
         for (&s, path) in &self.paths {
-            if path.len() != self.sim.object(s).unwrap().length as usize {
-                return Err("段长与方格不一致".into());
+            let lines = self.sim.line_path(s).map_err(|e| e.to_string())?;
+            if lines.is_empty()
+                || lines.len() as f64 * 0.5 != self.sim.object(s).unwrap().metric_length()
+            {
+                return Err("线臂与段长不一致".into());
             }
-            for (rank, &p) in path.iter().enumerate() {
-                let (cell, _) = self.sim.cell_at(p).ok_or("缺失格子")?;
-                if self.sim.locate_cell(cell).unwrap() != (s, rank) {
+            for &p in path {
+                self.sim.cell_at(p).ok_or("缺失格子")?;
+                if !lines.iter().any(|a| a.position == p) {
                     return Err("段路径索引不一致".into());
                 }
             }

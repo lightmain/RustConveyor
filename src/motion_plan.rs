@@ -667,7 +667,7 @@ pub(crate) fn plan(
 ) -> Result<FramePlan, Error> {
     if sim.logical_ids().any(|id| {
         sim.object(id)
-            .is_ok_and(|o| o.output_count() > 1 || o.input_count() > 2)
+            .is_ok_and(|o| o.lines.is_some() || o.output_count() > 1 || o.input_count() > 2)
     }) {
         return crate::branch_plan::plan(sim, fault, work);
     }

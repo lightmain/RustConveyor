@@ -1,6 +1,7 @@
 use crate::model::*;
 use rust_conveyor::grid::Direction;
 use rust_conveyor::ports::{Input, Output};
+use std::collections::BTreeSet;
 
 #[test]
 fn all_presets_run_and_match_grid_indices() {
@@ -97,7 +98,11 @@ fn source_side_feeding_merges_and_black_hole_consumes() {
             .unwrap()
             .inputs
             .iter()
-            .any(|i| matches!(i, Input::Producer { .. }))
+            .filter_map(|i| i.source())
+            .any(|(upstream, _)| matches!(
+                m.sim.object(upstream).unwrap().inputs[0],
+                Input::Producer { .. }
+            ))
     );
     for _ in 0..1200 {
         m.step().unwrap();
@@ -331,4 +336,77 @@ fn diagnostic_replay_reports_changed_errors_and_state() {
             .expect("error mismatch")
             .contains("预期错误")
     );
+}
+
+#[test]
+fn both_modes_run_all_presets_and_replay_runtime_switches() {
+    use crate::diagnostics::Snapshot;
+    use rust_conveyor::simulation::JunctionMode;
+    for mode in [JunctionMode::C1, JunctionMode::C2] {
+        for scene in 0..SCENES.len() {
+            let mut m = Model::new(scene).unwrap();
+            m.set_mode(mode);
+            for _ in 0..600 {
+                m.step().unwrap();
+            }
+            let before = m.sim.export().unwrap();
+            m.set_mode(if mode == JunctionMode::C1 {
+                JunctionMode::C2
+            } else {
+                JunctionMode::C1
+            });
+            assert_eq!(m.sim.export().unwrap(), before);
+            for _ in 0..120 {
+                m.step().unwrap();
+            }
+            m.validate_layout().unwrap();
+            Snapshot::capture(&m, None).replay().unwrap();
+        }
+    }
+}
+
+#[test]
+fn fed_full_ring_has_no_extra_node_slot_and_feeder_removal_rejoins() {
+    use rust_conveyor::simulation::JunctionMode;
+    for mode in [JunctionMode::C1, JunctionMode::C2] {
+        let mut m = Model::new(4).unwrap();
+        m.set_mode(mode);
+        let ring: BTreeSet<_> = m.cells.keys().copied().collect();
+        assert_eq!(ring.len(), 28);
+        let mut world = m.world.clone();
+        draw_belts(
+            &mut world,
+            &route(coord(-3, 2), coord(0, 2), false),
+            Direction::East,
+        );
+        world.insert(coord(-4, 2), Tile::Source);
+        m.apply_world(world).unwrap();
+        for _ in 0..3600 {
+            m.step().unwrap();
+        }
+        let count = m
+            .sim
+            .export()
+            .unwrap()
+            .iter()
+            // The feeder's final half-cell lies inside the merge tile but
+            // belongs to the incoming side arm, outside the cyclic route.
+            .filter(|(_, segment, _)| {
+                m.sim
+                    .line_path(*segment)
+                    .unwrap()
+                    .iter()
+                    .all(|arm| ring.contains(&arm.position))
+            })
+            .count();
+        assert!(count <= 112, "{mode:?} ring accepted {count} items");
+        let mut world = m.world.clone();
+        world.remove(&coord(-1, 2));
+        m.apply_world(world).unwrap();
+        assert!(!m.cells[&coord(0, 2)].is_merge());
+        m.validate_layout().unwrap();
+        for _ in 0..120 {
+            m.step().unwrap();
+        }
+    }
 }

@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-const SCHEMA: u32 = 1;
+const SCHEMA: u32 = 2;
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -90,6 +90,9 @@ fn edited_world(before: &World, changes: &[Change]) -> Result<World, String> {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "operation", rename_all = "snake_case")]
 pub enum Operation {
+    Mode {
+        conservative: bool,
+    },
     Steps {
         count: u64,
     },
@@ -166,6 +169,9 @@ pub struct Segment {
     inputs: String,
     outputs: String,
     queue: Vec<QueueItem>,
+    length: f64,
+    arms: String,
+    node_hold: String,
 }
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct State {
@@ -180,6 +186,7 @@ pub struct State {
     world: WorldData,
     segments: Vec<Segment>,
     validation_error: Option<String>,
+    conservative: bool,
 }
 impl State {
     fn capture(model: &Model) -> Result<Self, String> {
@@ -212,6 +219,13 @@ impl State {
                 inputs: format!("{:?}", o.inputs),
                 outputs: format!("{:?} / {:?}", o.output, o.extra_outputs),
                 queue,
+                length: o.metric_length(),
+                arms: format!("{:?}", sim.line_path(id).map_err(|e| e.to_string())?),
+                node_hold: format!(
+                    "input {:?} / output {:?}",
+                    o.node_reservation(),
+                    o.output_reservation()
+                ),
             });
         }
         Ok(Self {
@@ -226,6 +240,7 @@ impl State {
             world: world_data(&model.world),
             segments,
             validation_error: model.validate_layout().err(),
+            conservative: sim.junction_mode() == rust_conveyor::simulation::JunctionMode::C2,
         })
     }
 }
@@ -302,6 +317,14 @@ impl Snapshot {
         let mut last_error = None;
         for (i, operation) in self.operations.iter().enumerate() {
             match operation {
+                Operation::Mode { conservative } => {
+                    model.set_mode(if *conservative {
+                        rust_conveyor::simulation::JunctionMode::C2
+                    } else {
+                        rust_conveyor::simulation::JunctionMode::C1
+                    });
+                    last_error = None;
+                }
                 Operation::Steps { count } => {
                     for step in 0..*count {
                         model.step().map_err(|e| {

@@ -28,7 +28,7 @@ impl Coord {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Direction {
     North,
     East,
@@ -163,6 +163,33 @@ pub struct GridLocation {
     pub progress: f64,
 }
 
+/// A directed half-cell. Junction centers have no length or queue of their own.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct LineArm {
+    pub position: Coord,
+    pub side: Direction,
+    pub incoming: bool,
+}
+impl LineArm {
+    pub fn point(self, progress: f64) -> [f64; 2] {
+        let radius = if self.incoming {
+            0.5 - progress
+        } else {
+            progress
+        };
+        let (dx, dy) = match self.side {
+            Direction::North => (0.0, -1.0),
+            Direction::East => (1.0, 0.0),
+            Direction::South => (0.0, 1.0),
+            Direction::West => (-1.0, 0.0),
+        };
+        [
+            self.position.x as f64 + 0.5 + dx * radius,
+            self.position.y as f64 + 0.5 + dy * radius,
+        ]
+    }
+}
+
 #[derive(Clone, Debug)]
 pub enum GridEdit {
     Create {
@@ -206,4 +233,6 @@ pub(crate) struct Grid {
     pub occupied: BTreeMap<Coord, CellId>,
     pub index: Index,
     pub last_id: u64,
+    pub arms: BTreeMap<LineArm, (SegmentId, usize)>,
+    pub selected: BTreeMap<CellId, (SegmentId, usize)>,
 }

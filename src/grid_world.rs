@@ -180,6 +180,11 @@ impl Simulator {
             if !progress.is_finite() || !(0.0..=1.0).contains(&progress) {
                 return Err(Error::InvalidCell);
             }
+            if !self.grid.arms.is_empty() {
+                let (segment, position) = self.seed_line_position(coord, progress)?;
+                positioned.push((item, segment, position));
+                continue;
+            }
             let (cell, _) = self.cell_at(coord).ok_or(Error::InvalidCell)?;
             let (segment, rank) = self.locate_cell(cell)?;
             let mut position = Distance::new(rank as f64);
@@ -189,7 +194,7 @@ impl Simulator {
         self.load_positioned_items(&positioned)
     }
 
-    fn load_positioned_items(
+    pub(super) fn load_positioned_items(
         &mut self,
         items: &[(ItemId, SegmentId, Distance)],
     ) -> Result<(), Error> {
@@ -204,7 +209,7 @@ impl Simulator {
         let mut queues = BTreeMap::new();
         for (segment, mut items) in by_segment {
             items.sort_by(|a, b| b.1.cmp(a.1).then(a.0.cmp(&b.0)));
-            let length = self.object(segment)?.length as f64;
+            let length = self.object(segment)?.metric_length();
             let mut previous = Distance::new(length);
             let mut queue = ItemQueue::new(self.config.minimum);
             for chunk in items.chunks(64) {
@@ -226,6 +231,7 @@ impl Simulator {
             }
             queues.insert(segment, queue);
         }
+        self.check_center_spacing(|id| queues.get(&id))?;
         self.index = index;
         for (id, object) in &mut self.objects {
             object.queue = queues

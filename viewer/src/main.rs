@@ -7,6 +7,7 @@ mod ui_verify;
 use eframe::egui::{self, Color32, Pos2, Rect, Stroke, Vec2};
 use model::{Model, SCENES, Tile, World, coord, direction, draw_belts, route, vector};
 use rust_conveyor::grid::{Cell, Coord, Direction};
+use rust_conveyor::simulation::JunctionMode;
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
@@ -90,7 +91,9 @@ impl Viewer {
         response
     }
     fn reset(&mut self) {
+        let mode = self.model.sim.junction_mode();
         self.model = Model::new(self.scene).expect("valid preset");
+        self.model.set_mode(mode);
         self.running = false;
         self.accumulator = 0.0;
         self.selected = None;
@@ -227,6 +230,31 @@ impl Viewer {
                 .logarithmic(true)
                 .text("倍速"),
         );
+        let mut conservative = self.model.sim.junction_mode() == JunctionMode::C2;
+        let mode = ui.checkbox(&mut conservative, "C-2 · 预留完整 0.25 格");
+        self.hits.insert("C-2".into(), mode.rect);
+        if mode.changed() {
+            self.model.set_mode(if conservative {
+                JunctionMode::C2
+            } else {
+                JunctionMode::C1
+            });
+            self.message = if conservative {
+                "方案 C-2：已有物品继续前进，节点安全区清空后发放新预约"
+            } else {
+                "方案 C-1：按选中路线保持间距，分流后的图标可能靠近"
+            }
+            .into();
+        }
+        ui.label(
+            egui::RichText::new(if conservative {
+                "当前 C-2 · 保守预留"
+            } else {
+                "当前 C-1 · 路线间距"
+            })
+            .color(MUTED)
+            .size(11.0),
+        );
         ui.add_space(12.0);
         ui.separator();
         ui.add_space(8.0);
@@ -360,7 +388,13 @@ impl Viewer {
             return;
         };
         let o = self.model.sim.object(id).unwrap();
-        ui.strong(format!("段 S{}  ·  L = {}", id.0, o.length));
+        ui.strong(format!("段 S{}  ·  L = {}", id.0, o.metric_length()));
+        if self.model.cells[&p].is_merge() {
+            ui.label("合并中心 → 公共输出段");
+        }
+        if self.model.cells[&p].is_split() {
+            ui.label("公共输入段 → 分离中心");
+        }
         ui.label(
             egui::RichText::new(format!(
                 "{} 入 / {} 出   ·   {} 件",
@@ -410,6 +444,9 @@ impl Viewer {
     }
     fn screen_cell(&self, p: Coord) -> Pos2 {
         self.origin + Vec2::new(p.x as f32 + 0.5, p.y as f32 + 0.5) * self.cell_size
+    }
+    fn screen_point(&self, p: [f64; 2]) -> Pos2 {
+        self.origin + Vec2::new(p[0] as f32, p[1] as f32) * self.cell_size
     }
     fn world_cell(&self, p: Pos2) -> Coord {
         let v = (p - self.origin) / self.cell_size;
@@ -610,7 +647,7 @@ impl Viewer {
                 Tile::Source => self.paint_source(&painter, p),
                 Tile::Belt { .. } => self.paint_belt(&painter, self.model.cells[&p]),
             }
-            if selected.is_some() && self.model.segment_at(p) == selected {
+            if selected.is_some_and(|id| self.model.paths[&id].contains(&p)) {
                 painter.rect_stroke(
                     tile_rect,
                     3.0,
@@ -620,39 +657,24 @@ impl Viewer {
             }
         }
         if self.debug {
-            for (&id, path) in &self.model.paths {
-                let points: Vec<_> = path.iter().map(|&p| self.screen_cell(p)).collect();
+            for &id in self.model.paths.keys() {
                 let color = if selected.is_none() || selected == Some(id) {
                     Color32::from_white_alpha(210)
                 } else {
                     Color32::from_white_alpha(65)
                 };
-                for pair in points.windows(2) {
-                    dashed(&painter, pair[0], pair[1], color);
+                for arm in self.model.sim.line_path(id).unwrap() {
+                    dashed(
+                        &painter,
+                        self.screen_point(arm.point(0.0)),
+                        self.screen_point(arm.point(0.5)),
+                        color,
+                    );
                 }
-                let start = points[0]
-                    + Vec2::from(vector(self.model.cells[&path[0]].inputs[0].unwrap()))
-                        * self.cell_size
-                        * 0.17;
-                let end = *points.last().unwrap()
-                    + Vec2::from(vector(
-                        self.model.cells[path.last().unwrap()].outputs[0].unwrap(),
-                    )) * self.cell_size
-                        * 0.17;
-                dashed(&painter, start, points[0], color);
-                dashed(&painter, *points.last().unwrap(), end, color);
             }
         }
         for (item, _, _) in self.model.sim.export().unwrap_or_default() {
-            let location = self.model.sim.grid_location(item).unwrap();
-            let cell = self.model.cells[&location.position];
-            let center = self.screen_cell(location.position);
-            let t = location.progress as f32;
-            let pos = if t <= 0.5 {
-                center + Vec2::from(vector(cell.inputs[0].unwrap())) * self.cell_size * (0.5 - t)
-            } else {
-                center + Vec2::from(vector(cell.outputs[0].unwrap())) * self.cell_size * (t - 0.5)
-            };
+            let pos = self.screen_point(self.model.sim.grid_point(item).unwrap());
             let size = (self.cell_size * 0.15).max(3.0);
             painter.rect_filled(
                 Rect::from_center_size(pos, Vec2::splat(size + 3.0)),
@@ -668,21 +690,31 @@ impl Viewer {
         // End markers sit above the items so a completely filled belt still
         // exposes every real segment boundary.
         if self.debug {
-            for path in self.model.paths.values() {
-                let head = path[0];
-                let tail = *path.last().unwrap();
-                let start = self.screen_cell(head)
-                    + Vec2::from(vector(self.model.cells[&head].inputs[0].unwrap()))
-                        * self.cell_size
-                        * 0.17;
-                let end = self.screen_cell(tail)
-                    + Vec2::from(vector(self.model.cells[&tail].outputs[0].unwrap()))
-                        * self.cell_size
-                        * 0.17;
-                for (pos, color) in [(start, ORANGE), (end, GREEN)] {
-                    let radius = (self.cell_size * 0.09).max(3.0);
-                    painter.circle_filled(pos, radius + 1.5, INK);
-                    painter.circle_filled(pos, radius, color);
+            let mut markers = BTreeMap::new();
+            for &id in self.model.paths.keys() {
+                let path = self.model.sim.line_path(id).unwrap();
+                for (point, entrance) in [
+                    (path[0].point(0.0), true),
+                    (path.last().unwrap().point(0.5), false),
+                ] {
+                    let marker = markers
+                        .entry([point[0].to_bits(), point[1].to_bits()])
+                        .or_insert((self.screen_point(point), false, false));
+                    if entrance {
+                        marker.1 = true;
+                    } else {
+                        marker.2 = true;
+                    }
+                }
+            }
+            let radius = (self.cell_size * 0.09).max(3.0);
+            for (_, (pos, entrance, exit)) in markers {
+                painter.circle_filled(pos, radius + 1.5, INK);
+                if entrance && exit {
+                    painter.circle_stroke(pos, radius, Stroke::new(1.5_f32, GREEN));
+                    painter.circle_filled(pos, radius * 0.55, ORANGE);
+                } else {
+                    painter.circle_filled(pos, radius, if entrance { ORANGE } else { GREEN });
                 }
             }
         }
@@ -726,7 +758,7 @@ impl Viewer {
         painter.text(
             rect.left_top() + Vec2::new(24.0, 50.0),
             egui::Align2::LEFT_TOP,
-            "段首归汇入格 · 段尾归分流格",
+            "交汇点位于格中心 · 点击汇入选公共输出，点击分流选公共输入",
             egui::FontId::proportional(12.0),
             MUTED,
         );

@@ -8,4 +8,5 @@ __pycache__/
 !/results/summary.csv
 /results/grid-ui/
 /results/snapshot-ui/
+/results/centerline-ui/
 /diagnostics/

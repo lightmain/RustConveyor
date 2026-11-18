@@ -10,6 +10,8 @@ pub(crate) enum Permit {
     Consumer(usize),
     Transparent(Position),
     Gate(Option<Curve>),
+    Approach(Position),
+    StopAt(Distance),
 }
 #[derive(Clone)]
 pub(crate) struct Departure {
@@ -51,7 +53,7 @@ pub(crate) fn predict(
                 .follow(previous.start.minus(start).minus(minimum), work)
         } else {
             match &permit {
-                Permit::Transparent(ahead) => ahead
+                Permit::Transparent(ahead) | Permit::Approach(ahead) => ahead
                     .curve
                     .follow(ahead.start.minus(start).minus(minimum), work),
                 Permit::Gate(Some(curve)) => curve.clone(),
@@ -59,13 +61,18 @@ pub(crate) fn predict(
             }
         };
         let allowance = match &permit {
-            Permit::Closed => 0,
+            Permit::Closed | Permit::Approach(_) | Permit::StopAt(_) => 0,
             Permit::Consumer(quota) => (*quota).min(output_limit),
             Permit::Transparent(_) => output_limit,
             Permit::Gate(curve) => usize::from(curve.is_some()).min(output_limit),
         };
         if ordinal >= allowance {
-            curve = curve.cap(distance, work);
+            let maximum = if let Permit::StopAt(margin) = permit {
+                distance.minus(margin).max(Distance::default())
+            } else {
+                distance
+            };
+            curve = curve.cap(maximum, work);
         }
         let profile = Position { start, curve };
         let arrival = if ordinal < allowance {
