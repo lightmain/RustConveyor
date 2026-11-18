@@ -1,15 +1,31 @@
 mod model;
-mod path;
+#[cfg(test)]
+mod model_tests;
 mod ui_verify;
-use eframe::egui::{self, Color32, Pos2, Stroke, Vec2};
-use model::{Model, SCENES};
-use rust_conveyor::ports::Output;
-use rust_conveyor::simulation::{Diagnostic, ObjectKind};
-use rust_conveyor::topology::Edit;
-use rust_conveyor::{ItemId, SegmentId};
+
+use eframe::egui::{self, Color32, Pos2, Rect, Stroke, Vec2};
+use model::{Model, SCENES, Tile, World, coord, direction, draw_belts, route, vector};
+use rust_conveyor::grid::{Cell, Coord, Direction};
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
+const INK: Color32 = Color32::from_rgb(17, 23, 29);
+const TEAL: Color32 = Color32::from_rgb(96, 220, 193);
+const ORANGE: Color32 = Color32::from_rgb(255, 170, 67);
+const GREEN: Color32 = Color32::from_rgb(110, 234, 142);
+const MUTED: Color32 = Color32::from_rgb(142, 157, 166);
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Tool {
+    Belt,
+    Source,
+}
+struct Gesture {
+    start: Coord,
+    end: Coord,
+    erase: bool,
+    vertical_first: bool,
+}
 struct Viewer {
     model: Model,
     scene: usize,
@@ -17,41 +33,49 @@ struct Viewer {
     rate: f64,
     accumulator: f64,
     clock: Instant,
-    source: Option<SegmentId>,
-    target: Option<SegmentId>,
-    slot: usize,
-    cut: f64,
-    track: u64,
+    tool: Tool,
+    facing: Direction,
+    selected: Option<Coord>,
+    debug: bool,
     zoom: f32,
     pan: Vec2,
-    labels: bool,
-    capture: bool,
+    center: Vec2,
+    gesture: Option<Gesture>,
+    panning: bool,
+    fit: bool,
     message: String,
     error: bool,
-    hits: BTreeMap<String, egui::Rect>,
+    hits: BTreeMap<String, Rect>,
+    canvas_rect: Rect,
+    origin: Pos2,
+    cell_size: f32,
     verification: Option<ui_verify::Verification>,
 }
 impl Viewer {
     fn new(scene: usize) -> Self {
         Self {
-            model: Model::new(scene).expect("valid preset"),
+            model: Model::new(scene).expect("valid grid preset"),
             scene,
             running: false,
             rate: 1.0,
             accumulator: 0.0,
             clock: Instant::now(),
-            source: None,
-            target: None,
-            slot: 0,
-            cut: 1.0,
-            track: 1,
+            tool: Tool::Belt,
+            facing: Direction::East,
+            selected: None,
+            debug: true,
             zoom: 1.0,
             pan: Vec2::ZERO,
-            labels: true,
-            capture: true,
-            message: "Paused. Choose a preset, then Step or Run. Click a belt to select it.".into(),
+            center: Vec2::ZERO,
+            gesture: None,
+            panning: false,
+            fit: true,
+            message: "拖出路线，松开鼠标即可建造".into(),
             error: false,
             hits: BTreeMap::new(),
+            canvas_rect: Rect::NOTHING,
+            origin: Pos2::ZERO,
+            cell_size: 44.0,
             verification: None,
         }
     }
@@ -61,527 +85,799 @@ impl Viewer {
         response
     }
     fn reset(&mut self) {
-        match Model::new(self.scene) {
-            Ok(model) => {
-                self.model = model;
-                self.source = None;
-                self.target = None;
-                self.running = false;
-                self.accumulator = 0.0;
-                self.pan = Vec2::ZERO;
-                self.zoom = 1.0;
-                self.model.sim.capture_diagnostics(self.capture);
-                self.message = "Preset reset; simulation paused.".into();
-                self.error = false;
-            }
-            Err(e) => {
-                self.message = e.to_string();
-                self.error = true;
-            }
+        self.model = Model::new(self.scene).expect("valid preset");
+        self.running = false;
+        self.accumulator = 0.0;
+        self.selected = None;
+        self.gesture = None;
+        self.fit = true;
+        self.error = false;
+        self.message = "已切换预设 · 模拟暂停".into();
+    }
+    fn step(&mut self) {
+        if let Err(e) = self.model.step() {
+            self.message = e;
+            self.error = true;
+            self.running = false;
         }
     }
-    fn step(&mut self, edit: Option<Edit>) {
-        let result = self.model.step(edit);
-        match result {
-            Ok(()) => {
-                self.error = false;
-                self.message = if let Some(edit) = edit {
-                    format!("Applied {edit:?}; frame {}", self.model.sim.stats().frame)
-                } else {
-                    format!("Frame {} committed.", self.model.sim.stats().frame)
-                };
-                if self
-                    .source
-                    .is_some_and(|id| self.model.sim.object(id).is_err())
-                {
-                    self.source = None;
-                }
-                if self
-                    .target
-                    .is_some_and(|id| self.model.sim.object(id).is_err())
-                {
-                    self.target = None;
-                }
-            }
-            Err(e) => {
-                self.message = format!("Rejected: {e}. State restored.");
-                self.error = true;
-                self.running = false;
-            }
-        }
+    fn toggle(&mut self) {
+        self.running = !self.running;
+        self.accumulator = 0.0;
+        self.clock = Instant::now();
     }
     fn controls(&mut self, ui: &mut egui::Ui) {
         self.hits.clear();
-        ui.heading("RustConveyor");
-        ui.label("alpha-1.1 · real frame observer");
-        ui.add_space(10.0);
-        let old = self.scene;
-        egui::ComboBox::from_id_salt("preset")
+        ui.add_space(12.0);
+        ui.label(
+            egui::RichText::new("RUST / CONVEYOR")
+                .size(19.0)
+                .strong()
+                .color(TEAL),
+        );
+        ui.label(
+            egui::RichText::new("二维方格 · 队列技术验证")
+                .size(12.0)
+                .color(MUTED),
+        );
+        ui.add_space(20.0);
+        ui.label(egui::RichText::new("预设世界").color(MUTED));
+        let previous = self.scene;
+        let preset = egui::ComboBox::from_id_salt("preset")
+            .width(224.0)
+            .height(320.0)
             .selected_text(SCENES[self.scene])
             .show_ui(ui, |ui| {
                 for (i, name) in SCENES.iter().enumerate() {
-                    ui.selectable_value(&mut self.scene, i, *name);
+                    let r = ui.selectable_value(&mut self.scene, i, *name);
+                    self.hits.insert(format!("preset-{i}"), r.rect);
                 }
             });
-        if old != self.scene {
+        self.hits.insert("预设".into(), preset.response.rect);
+        if previous != self.scene {
             self.reset();
         }
+        ui.add_space(8.0);
         ui.horizontal(|ui| {
             if self
-                .button(ui, if self.running { "Pause" } else { "Run" })
+                .button(ui, if self.running { "暂停" } else { "运行" })
                 .clicked()
             {
-                self.running = !self.running;
-                self.accumulator = 0.0;
-                self.clock = Instant::now();
+                self.toggle();
             }
-            if self.button(ui, "Step").clicked() {
+            if self.button(ui, "单步").clicked() {
                 self.running = false;
-                self.step(None);
+                self.step();
             }
-            if self.button(ui, "Reset").clicked() {
+            if self.button(ui, "重置").clicked() {
                 self.reset();
             }
         });
         ui.add(
-            egui::Slider::new(&mut self.rate, 0.05..=8.0)
+            egui::Slider::new(&mut self.rate, 0.1..=8.0)
                 .logarithmic(true)
-                .text("Playback ×"),
+                .text("倍速"),
         );
-        ui.label("dt = 1/60 s · no interpolation");
+        ui.add_space(12.0);
         ui.separator();
-        ui.strong("Edit at next frame");
-        let ids: Vec<_> = self.model.sim.active_ids().collect();
-        for (label, selection) in [("Source", &mut self.source), ("Target", &mut self.target)] {
-            egui::ComboBox::from_id_salt(label)
-                .selected_text(selection.map_or("Choose".into(), |id| format!("Segment {}", id.0)))
-                .show_ui(ui, |ui| {
-                    ui.selectable_value(selection, None, "Choose");
-                    for &id in &ids {
-                        ui.selectable_value(
-                            selection,
-                            Some(id),
-                            format!(
-                                "Segment {} · L={}",
-                                id.0,
-                                self.model.sim.object(id).unwrap().length
-                            ),
-                        );
-                    }
-                });
-        }
+        ui.add_space(8.0);
+        ui.label(egui::RichText::new("建造").color(MUTED));
         ui.horizontal(|ui| {
-            ui.label("Target input");
-            ui.add(egui::DragValue::new(&mut self.slot).range(0..=1));
-        });
-        let mut edit = None;
-        ui.horizontal(|ui| {
-            if self
-                .button(ui, "Link ports")
-                .on_hover_text("Keep both segment boundaries. Can close a ring.")
-                .clicked()
-                && let (Some(upstream), Some(downstream)) = (self.source, self.target)
-            {
-                edit = Some(Edit::Link {
-                    upstream,
-                    downstream,
-                    input: self.slot,
-                });
+            let r = ui.selectable_label(self.tool == Tool::Belt, "1  传送带");
+            self.hits.insert("传送带".into(), r.rect);
+            if r.clicked() {
+                self.tool = Tool::Belt;
             }
-            if self
-                .button(ui, "Merge queues")
-                .on_hover_text("Combine two free adjoining ordinary segments.")
-                .clicked()
-                && let (Some(upstream), Some(downstream)) = (self.source, self.target)
-            {
-                edit = Some(Edit::Connect {
-                    upstream,
-                    downstream,
-                });
+            let r = ui.selectable_label(self.tool == Tool::Source, "2  无限源");
+            self.hits.insert("无限源".into(), r.rect);
+            if r.clicked() {
+                self.tool = Tool::Source;
             }
         });
-        if self.button(ui, "Unlink source output").clicked()
-            && let Some(upstream) = self.source
-        {
-            edit = Some(Edit::Unlink { upstream });
+        let arrow = match self.facing {
+            Direction::North => "↑",
+            Direction::East => "→",
+            Direction::South => "↓",
+            Direction::West => "←",
+        };
+        ui.label(
+            egui::RichText::new(format!("方向 {arrow}   R 旋转"))
+                .color(MUTED)
+                .size(12.0),
+        );
+        ui.label(
+            egui::RichText::new("无限源：供料，也无限吸收输入")
+                .color(MUTED)
+                .size(12.0),
+        );
+        ui.add_space(10.0);
+        let r = ui.checkbox(&mut self.debug, "显示段边界");
+        self.hits.insert("显示段边界".into(), r.rect);
+        if self.debug {
+            ui.horizontal(|ui| {
+                ui.colored_label(ORANGE, "● 段头");
+                ui.colored_label(Color32::WHITE, "┄ 路径");
+                ui.colored_label(GREEN, "● 段尾");
+            });
         }
-        ui.horizontal(|ui| {
-            ui.label("Position from entrance");
-            ui.add(
-                egui::DragValue::new(&mut self.cut)
-                    .speed(1.0)
-                    .range(0.0..=1000.0),
+        ui.add_space(10.0);
+        ui.separator();
+        ui.add_space(8.0);
+        self.selection(ui);
+        ui.add_space(12.0);
+        ui.separator();
+        let stats = self.model.sim.stats();
+        ui.label(
+            egui::RichText::new(format!(
+                "{} 格  /  {} 段  /  {} 件",
+                self.model.cells.len(),
+                stats.objects,
+                stats.items
+            ))
+            .color(MUTED),
+        );
+        ui.label(
+            egui::RichText::new(format!(
+                "帧 {}   ·   {:.2} s",
+                stats.frame,
+                self.model.sim.time()
+            ))
+            .color(MUTED)
+            .size(12.0),
+        );
+        ui.label(
+            egui::RichText::new(format!(
+                "生成 {}   吸收 {}   删除 {}",
+                stats.produced, stats.consumed, stats.removed
+            ))
+            .color(MUTED)
+            .size(12.0),
+        );
+        if let Some(f) = self.model.sim.last_attempt() {
+            ui.label(
+                egui::RichText::new(format!(
+                    "模拟帧 {:.1} μs · dt 1/60 s",
+                    f.frame_total_ns as f64 / 1000.0
+                ))
+                .color(MUTED)
+                .size(11.0),
             );
-        });
-        ui.horizontal(|ui| {
-            if self.button(ui, "Cut source").clicked()
-                && let Some(segment) = self.source
-            {
-                edit = Some(Edit::Cut {
-                    segment,
-                    at: self.cut,
-                });
-            }
-            if self.button(ui, "Create junction").clicked()
-                && let Some(segment) = self.source
-            {
-                edit = Some(Edit::Junction {
-                    segment,
-                    at: self.cut,
-                    side: None,
-                });
-            }
-        });
-        if let Some(edit) = edit {
-            self.running = false;
-            self.step(Some(edit));
         }
-        if let Some(id) = self.source
-            && let Ok(o) = self.model.sim.object(id)
-        {
-            ui.label(format!("S{} {:?} · logical key {}", id.0, o.kind, o.key.0));
-            ui.label(format!(
-                "Entrance space {:.9} / min {:.9}",
-                o.entrance_space(),
-                self.model.sim.config().minimum
-            ));
-            ui.label(format!(
-                "Head to exit {:?} · {} items",
-                o.queue.head_distance(),
-                o.queue.len()
-            ));
-            ui.label(format!("In {:?} · Out {:?}", o.inputs, o.output));
-            if let Output::Consumer { enabled, quota } = o.output {
-                let mut enabled = enabled;
-                let response = ui.checkbox(&mut enabled, "Consumer enabled");
-                self.hits.insert("Consumer enabled".into(), response.rect);
-                if response.changed() {
-                    self.running = false;
-                    self.step(Some(Edit::Output {
-                        segment: id,
-                        output: Output::Consumer { enabled, quota },
-                    }));
-                }
-            }
-        }
-        ui.separator();
-        ui.horizontal(|ui| {
-            ui.label("Track ItemId");
-            ui.add(egui::DragValue::new(&mut self.track).range(1..=u64::MAX));
-        });
-        match self.model.sim.locate(ItemId(self.track)) {
-            Ok((id, p)) => {
-                ui.label(format!("Item {} -> S{} @ {:.9}", self.track, id.0, p));
-            }
-            Err(_) => {
-                ui.label("Tracked item is absent / consumed.");
-            }
-        }
-        ui.checkbox(&mut self.labels, "Item IDs");
-        if ui
-            .checkbox(&mut self.capture, "Capture frame diagnostics")
-            .changed()
-        {
-            self.model.sim.capture_diagnostics(self.capture);
-        }
-        ui.add(egui::Slider::new(&mut self.zoom, 0.5..=3.0).text("Zoom"));
-        if ui.button("Fit canvas").clicked() {
-            self.zoom = 1.0;
-            self.pan = Vec2::ZERO;
-        }
-        ui.separator();
+        ui.add_space(12.0);
         ui.colored_label(
             if self.error {
                 Color32::LIGHT_RED
             } else {
-                Color32::LIGHT_GREEN
+                MUTED
             },
             &self.message,
         );
     }
-    fn canvas(&mut self, ui: &mut egui::Ui) {
-        let (response, painter) =
-            ui.allocate_painter(ui.available_size(), egui::Sense::click_and_drag());
-        let rect = response.rect;
-        if response.dragged() {
-            self.pan += response.drag_delta();
-        }
-        let points: Vec<_> = self.model.paths.values().flat_map(|p| p.0.iter()).collect();
-        let minx = points.iter().map(|p| p.x).fold(f64::INFINITY, f64::min);
-        let maxx = points.iter().map(|p| p.x).fold(f64::NEG_INFINITY, f64::max);
-        let miny = points.iter().map(|p| p.y).fold(f64::INFINITY, f64::min);
-        let maxy = points.iter().map(|p| p.y).fold(f64::NEG_INFINITY, f64::max);
-        let scale = ((rect.width() - 120.0) as f64 / (maxx - minx).max(1.0))
-            .min((rect.height() - 180.0) as f64 / (maxy - miny).max(1.0))
-            as f32
-            * self.zoom;
-        let center = rect.center() + self.pan;
-        let project = |p: path::Point| {
-            Pos2::new(
-                center.x + (p.x - (minx + maxx) / 2.0) as f32 * scale,
-                center.y + (p.y - (miny + maxy) / 2.0) as f32 * scale,
-            )
-        };
-        for (&id, path) in &self.model.paths {
-            let o = self.model.sim.object(id).unwrap();
-            let color = if self.source == Some(id) {
-                Color32::from_rgb(75, 200, 255)
-            } else if o.kind == ObjectKind::Junction {
-                Color32::from_rgb(180, 130, 250)
-            } else {
-                Color32::from_rgb(90, 115, 145)
-            };
-            for w in path.0.windows(2) {
-                painter.line_segment([project(w[0]), project(w[1])], Stroke::new(12.0_f32, color));
-            }
-            let a = project(path.at(path.length() * 0.47));
-            let b = project(path.at(path.length() * 0.53));
-            painter.arrow(a, b - a, Stroke::new(2.0_f32, Color32::WHITE));
-            for p in [path.at(0.0), path.at(path.length())] {
-                painter.circle_stroke(project(p), 8.0, Stroke::new(1.5_f32, Color32::WHITE));
-            }
-            painter.text(
-                project(path.at(path.length() * 0.5)) + Vec2::new(0.0, -26.0),
-                egui::Align2::CENTER_CENTER,
-                format!(
-                    "S{} · L={}{}",
-                    id.0,
-                    o.length,
-                    if o.kind == ObjectKind::Junction {
-                        " · J"
-                    } else {
-                        ""
-                    }
-                ),
-                egui::FontId::proportional(14.0),
-                Color32::WHITE,
+    fn selection(&self, ui: &mut egui::Ui) {
+        let Some(p) = self.selected else {
+            ui.strong("点击传送带查看队列");
+            ui.label(
+                egui::RichText::new("段会随世界编辑自动切分与合并")
+                    .color(MUTED)
+                    .size(12.0),
             );
-            if let Output::Downstream { segment, .. } = o.output {
-                let a = project(path.at(path.length()));
-                let b = project(self.model.paths[&segment].at(0.0));
-                if a.distance(b) > 2.0 {
-                    painter.line_segment(
-                        [a, b],
-                        Stroke::new(1.0_f32, Color32::from_rgb(70, 190, 160)),
-                    );
+            return;
+        };
+        if matches!(self.model.world.get(&p), Some(Tile::Source)) {
+            ui.strong("∞ 无限物品源");
+            ui.label(format!("格子 ({}, {})", p.x, p.y));
+            ui.label("相邻带指向这里：吸收\n其余相邻带：从对应侧面供料");
+            return;
+        }
+        let Some(id) = self.model.segment_at(p) else {
+            return;
+        };
+        let o = self.model.sim.object(id).unwrap();
+        ui.strong(format!("段 S{}  ·  L = {}", id.0, o.length));
+        ui.label(
+            egui::RichText::new(format!(
+                "{} 入 / {} 出   ·   {} 件",
+                o.input_count(),
+                o.output_count(),
+                o.queue.len()
+            ))
+            .color(MUTED),
+        );
+        ui.label(
+            egui::RichText::new(format!("入口空余 {:.6}", o.entrance_space()))
+                .color(MUTED)
+                .size(12.0),
+        );
+        ui.add_space(6.0);
+        ui.label(
+            egui::RichText::new("d_0 到出口；其余 d_i 为前件间距")
+                .size(11.0)
+                .color(MUTED),
+        );
+        if o.queue.is_empty() {
+            ui.label("队列为空");
+            return;
+        }
+        egui::ScrollArea::vertical()
+            .id_salt("queue")
+            .max_height(235.0)
+            .show(ui, |ui| {
+                egui::Grid::new("queue_values")
+                    .num_columns(3)
+                    .striped(true)
+                    .spacing([14.0, 5.0])
+                    .show(ui, |ui| {
+                        ui.label("序号");
+                        ui.label("物品");
+                        ui.label("d_i");
+                        ui.end_row();
+                        for i in 0..o.queue.len() {
+                            let (item, d) = o.queue.at(i).unwrap();
+                            ui.monospace(i.to_string());
+                            ui.monospace(format!("#{}", item.0));
+                            ui.monospace(format!("{d:.6}"));
+                            ui.end_row();
+                        }
+                    });
+            });
+    }
+    fn screen_cell(&self, p: Coord) -> Pos2 {
+        self.origin + Vec2::new(p.x as f32 + 0.5, p.y as f32 + 0.5) * self.cell_size
+    }
+    fn world_cell(&self, p: Pos2) -> Coord {
+        let v = (p - self.origin) / self.cell_size;
+        coord(
+            (v.x.floor() as i32).clamp(-100_000, 100_000),
+            (v.y.floor() as i32).clamp(-100_000, 100_000),
+        )
+    }
+    fn tile_rect(&self, p: Coord) -> Rect {
+        Rect::from_center_size(self.screen_cell(p), Vec2::splat(self.cell_size - 3.0))
+    }
+    fn fit_world(&mut self, rect: Rect) {
+        let min_x = self.model.world.keys().map(|p| p.x).min().unwrap_or(-5);
+        let max_x = self.model.world.keys().map(|p| p.x).max().unwrap_or(5);
+        let min_y = self.model.world.keys().map(|p| p.y).min().unwrap_or(-3);
+        let max_y = self.model.world.keys().map(|p| p.y).max().unwrap_or(3);
+        self.center = Vec2::new(
+            (min_x + max_x + 1) as f32 / 2.0,
+            (min_y + max_y + 1) as f32 / 2.0,
+        );
+        self.zoom = ((rect.width() - 110.0) / (max_x - min_x + 3) as f32)
+            .min((rect.height() - 160.0) / (max_y - min_y + 3) as f32)
+            .clamp(14.0, 56.0)
+            / 44.0;
+        self.pan = Vec2::ZERO;
+        self.fit = false;
+    }
+    fn commit_gesture(&mut self, gesture: Gesture) {
+        if gesture.start == gesture.end
+            && !gesture.erase
+            && self.model.world.contains_key(&gesture.start)
+            && (self.tool == Tool::Belt || matches!(self.model.world[&gesture.start], Tile::Source))
+        {
+            self.selected = Some(gesture.start);
+            return;
+        }
+        self.running = false;
+        let mut world: World = self.model.world.clone();
+        let path = route(gesture.start, gesture.end, gesture.vertical_first);
+        if !gesture.erase
+            && self.tool == Tool::Belt
+            && path.len() > 1
+            && let Some(cell) = self.model.cells.get(&gesture.start)
+            && cell.inputs.contains(&Some(direction(path[0], path[1])))
+        {
+            self.error = true;
+            self.message = "不能从输入侧拉出分支；请选择前方或侧面".into();
+            return;
+        }
+        if gesture.erase {
+            for p in &path {
+                world.remove(p);
+            }
+        } else {
+            match self.tool {
+                Tool::Source => {
+                    for &p in &path {
+                        world.insert(p, Tile::Source);
+                    }
                 }
+                Tool::Belt => draw_belts(&mut world, &path, self.facing),
             }
         }
-        let items = self.model.sim.export().unwrap();
-        for &(item, id, pos) in &items {
-            let p = project(self.model.paths[&id].at(pos));
-            let hue = ((item.0.wrapping_mul(137) % 255) as u8).max(60);
-            let color = Color32::from_rgb(hue, 220, 150);
-            painter.circle_filled(p, 5.5, color);
-            if self.model.observed && !self.model.moved.contains(&item) {
-                painter.circle_stroke(
-                    p,
-                    7.0,
-                    Stroke::new(1.5_f32, Color32::from_rgb(245, 165, 70)),
+        match self.model.apply_world(world) {
+            Ok(()) => {
+                self.error = false;
+                self.selected = (!gesture.erase).then_some(gesture.start);
+                self.message = format!(
+                    "已{} {} 格 · 自动更新段边界",
+                    if gesture.erase { "删除" } else { "建造" },
+                    path.len()
                 );
             }
-            if item.0 == self.track {
-                painter.circle_stroke(p, 10.0, Stroke::new(2.0_f32, Color32::YELLOW));
+            Err(e) => {
+                self.message = e;
+                self.error = true;
             }
-            if self.labels {
-                painter.text(
-                    p + Vec2::new(0.0, 17.0),
-                    egui::Align2::CENTER_CENTER,
-                    item.0.to_string(),
-                    egui::FontId::monospace(11.0),
-                    Color32::WHITE,
+        }
+    }
+    fn canvas(&mut self, ui: &mut egui::Ui) {
+        let (rect, response) =
+            ui.allocate_exact_size(ui.available_size(), egui::Sense::click_and_drag());
+        self.canvas_rect = rect;
+        if self.fit {
+            self.fit_world(rect);
+        }
+        self.cell_size = 44.0 * self.zoom;
+        self.origin = rect.center() + self.pan - self.center * self.cell_size;
+        let input = ui.input(|i| {
+            (
+                i.pointer.hover_pos(),
+                i.pointer.primary_pressed(),
+                i.pointer.secondary_pressed(),
+                i.pointer.primary_released(),
+                i.pointer.secondary_released(),
+                i.pointer.button_pressed(egui::PointerButton::Middle),
+                i.pointer.button_down(egui::PointerButton::Middle),
+                i.pointer.primary_down(),
+                i.key_down(egui::Key::Space),
+                i.modifiers.shift,
+                i.pointer.delta(),
+                i.smooth_scroll_delta.y,
+            )
+        });
+        let (
+            hover,
+            primary,
+            secondary,
+            release,
+            erase_release,
+            middle,
+            middle_down,
+            primary_down,
+            space,
+            shift,
+            delta,
+            scroll,
+        ) = input;
+        let hovered = hover.is_some_and(|p| rect.contains(p)) && response.contains_pointer();
+        if hovered {
+            if middle || (space && primary) {
+                self.panning = true;
+            }
+            if !self.panning && (primary || secondary) {
+                let p = self.world_cell(hover.unwrap());
+                self.gesture = Some(Gesture {
+                    start: p,
+                    end: p,
+                    erase: secondary,
+                    vertical_first: false,
+                });
+                self.selected = self.model.world.contains_key(&p).then_some(p);
+            }
+            if scroll != 0.0 && self.gesture.is_none() {
+                let p = hover.unwrap();
+                let before = (p - self.origin) / self.cell_size;
+                self.zoom = (self.zoom * (scroll * 0.002).exp()).clamp(0.25, 3.0);
+                self.cell_size = 44.0 * self.zoom;
+                self.pan = p - rect.center() + (self.center - before) * self.cell_size;
+            }
+        }
+        if self.panning {
+            self.pan += delta;
+            if !middle_down && !primary_down {
+                self.panning = false;
+            }
+        }
+        self.origin = rect.center() + self.pan - self.center * self.cell_size;
+        if let Some(p) = hover {
+            let end = self.world_cell(p);
+            if let Some(g) = &mut self.gesture {
+                g.end = end;
+                g.vertical_first =
+                    ((g.end.y - g.start.y).abs() > (g.end.x - g.start.x).abs()) ^ shift;
+            }
+        }
+        if (release || erase_release)
+            && let Some(g) = self.gesture.take()
+        {
+            self.commit_gesture(g);
+        }
+        let painter = ui.painter_at(rect);
+        painter.rect_filled(rect, 0.0, INK);
+        let from = self.world_cell(rect.min);
+        let to = self.world_cell(rect.max);
+        for x in from.x..=to.x + 1 {
+            let px = self.origin.x + x as f32 * self.cell_size;
+            let color = if x.rem_euclid(4) == 0 {
+                Color32::from_rgb(36, 45, 53)
+            } else {
+                Color32::from_rgb(26, 34, 42)
+            };
+            painter.line_segment(
+                [Pos2::new(px, rect.top()), Pos2::new(px, rect.bottom())],
+                Stroke::new(1.0_f32, color),
+            );
+        }
+        for y in from.y..=to.y + 1 {
+            let py = self.origin.y + y as f32 * self.cell_size;
+            let color = if y.rem_euclid(4) == 0 {
+                Color32::from_rgb(36, 45, 53)
+            } else {
+                Color32::from_rgb(26, 34, 42)
+            };
+            painter.line_segment(
+                [Pos2::new(rect.left(), py), Pos2::new(rect.right(), py)],
+                Stroke::new(1.0_f32, color),
+            );
+        }
+        let selected = self.selected.and_then(|p| self.model.segment_at(p));
+        for (&p, tile) in &self.model.world {
+            let tile_rect = self.tile_rect(p);
+            if !tile_rect.intersects(rect) {
+                continue;
+            }
+            match tile {
+                Tile::Source => self.paint_source(&painter, p),
+                Tile::Belt { .. } => self.paint_belt(&painter, self.model.cells[&p]),
+            }
+            if selected.is_some() && self.model.segment_at(p) == selected {
+                painter.rect_stroke(
+                    tile_rect,
+                    3.0,
+                    Stroke::new(1.5_f32, TEAL),
+                    egui::StrokeKind::Inside,
                 );
             }
         }
-        if let Some(pos) = response.hover_pos() {
-            let nearest = items
-                .iter()
-                .map(|&(i, s, p)| (project(self.model.paths[&s].at(p)).distance(pos), i, s, p))
-                .min_by(|a, b| a.0.total_cmp(&b.0));
-            if let Some((distance, item, id, p)) = nearest
-                && distance < 14.0
-            {
-                response
-                    .clone()
-                    .on_hover_text(format!("Item {} · S{} · position {:.9}", item.0, id.0, p));
-                if response.clicked() {
-                    self.track = item.0;
-                    self.source = Some(id);
+        if self.debug {
+            for (&id, path) in &self.model.paths {
+                let points: Vec<_> = path.iter().map(|&p| self.screen_cell(p)).collect();
+                let color = if selected.is_none() || selected == Some(id) {
+                    Color32::from_white_alpha(210)
+                } else {
+                    Color32::from_white_alpha(65)
+                };
+                for pair in points.windows(2) {
+                    dashed(&painter, pair[0], pair[1], color);
                 }
-            } else if response.clicked() {
-                let nearest = self
-                    .model
-                    .paths
-                    .iter()
-                    .flat_map(|(&id, path)| {
-                        path.0.windows(2).map(move |w| {
-                            let a = project(w[0]);
-                            let b = project(w[1]);
-                            let ab = b - a;
-                            let t = ((pos - a).dot(ab) / ab.length_sq()).clamp(0.0, 1.0);
-                            ((a + ab * t).distance(pos), id)
-                        })
-                    })
-                    .min_by(|a, b| a.0.total_cmp(&b.0));
-                if let Some((distance, id)) = nearest
-                    && distance < 15.0
-                {
-                    self.source = Some(id);
+                let start = points[0]
+                    + Vec2::from(vector(self.model.cells[&path[0]].inputs[0].unwrap()))
+                        * self.cell_size
+                        * 0.17;
+                let end = *points.last().unwrap()
+                    + Vec2::from(vector(
+                        self.model.cells[path.last().unwrap()].outputs[0].unwrap(),
+                    )) * self.cell_size
+                        * 0.17;
+                dashed(&painter, start, points[0], color);
+                dashed(&painter, *points.last().unwrap(), end, color);
+            }
+        }
+        for (item, _, _) in self.model.sim.export().unwrap_or_default() {
+            let location = self.model.sim.grid_location(item).unwrap();
+            let cell = self.model.cells[&location.position];
+            let center = self.screen_cell(location.position);
+            let t = location.progress as f32;
+            let pos = if t <= 0.5 {
+                center + Vec2::from(vector(cell.inputs[0].unwrap())) * self.cell_size * (0.5 - t)
+            } else {
+                center + Vec2::from(vector(cell.outputs[0].unwrap())) * self.cell_size * (t - 0.5)
+            };
+            let size = (self.cell_size * 0.15).max(3.0);
+            painter.rect_filled(
+                Rect::from_center_size(pos, Vec2::splat(size + 3.0)),
+                2.0,
+                Color32::from_rgb(85, 63, 36),
+            );
+            painter.rect_filled(
+                Rect::from_center_size(pos, Vec2::splat(size)),
+                1.5,
+                Color32::from_rgb(248, 199, 108),
+            );
+        }
+        // End markers sit above the items so a completely filled belt still
+        // exposes every real segment boundary.
+        if self.debug {
+            for path in self.model.paths.values() {
+                let head = path[0];
+                let tail = *path.last().unwrap();
+                let start = self.screen_cell(head)
+                    + Vec2::from(vector(self.model.cells[&head].inputs[0].unwrap()))
+                        * self.cell_size
+                        * 0.17;
+                let end = self.screen_cell(tail)
+                    + Vec2::from(vector(self.model.cells[&tail].outputs[0].unwrap()))
+                        * self.cell_size
+                        * 0.17;
+                for (pos, color) in [(start, ORANGE), (end, GREEN)] {
+                    let radius = (self.cell_size * 0.09).max(3.0);
+                    painter.circle_filled(pos, radius + 1.5, INK);
+                    painter.circle_filled(pos, radius, color);
                 }
             }
         }
-        painter.text(rect.left_top()+Vec2::new(20.0,20.0),egui::Align2::LEFT_TOP,
-            format!("{}   |   frame {}   t={:.6}s\nOrange outline: waiting last frame · stable item colors · yellow: tracked",
-                SCENES[self.scene],self.model.sim.stats().frame,self.model.sim.time()),
-            egui::FontId::proportional(15.0),Color32::LIGHT_GRAY);
+        if hovered && let Some(p) = hover {
+            let cell = self.world_cell(p);
+            painter.rect_stroke(
+                self.tile_rect(cell),
+                3.0,
+                Stroke::new(1.0_f32, Color32::from_white_alpha(100)),
+                egui::StrokeKind::Inside,
+            );
+        }
+        if let Some(g) = &self.gesture {
+            for p in route(g.start, g.end, g.vertical_first) {
+                let color = if g.erase {
+                    Color32::from_rgba_unmultiplied(250, 97, 97, 90)
+                } else {
+                    Color32::from_rgba_unmultiplied(96, 220, 193, 70)
+                };
+                painter.rect_filled(self.tile_rect(p), 2.0, color);
+                painter.rect_stroke(
+                    self.tile_rect(p),
+                    2.0,
+                    Stroke::new(1.5_f32, if g.erase { Color32::LIGHT_RED } else { TEAL }),
+                    egui::StrokeKind::Inside,
+                );
+            }
+        }
+        let state = if self.running {
+            "运行中"
+        } else {
+            "已暂停"
+        };
+        painter.text(
+            rect.left_top() + Vec2::new(24.0, 22.0),
+            egui::Align2::LEFT_TOP,
+            format!("{}   /   {state}", SCENES[self.scene]),
+            egui::FontId::proportional(17.0),
+            Color32::from_rgb(223, 232, 232),
+        );
+        painter.text(
+            rect.left_top() + Vec2::new(24.0, 50.0),
+            egui::Align2::LEFT_TOP,
+            "段首归汇入格 · 段尾归分流格",
+            egui::FontId::proportional(12.0),
+            MUTED,
+        );
+        let help = "拖拽建造 / 拉出分支   ·   Shift 切换拐弯   ·   右键拖拽删除";
+        painter.text(
+            rect.left_bottom() + Vec2::new(24.0, -43.0),
+            egui::Align2::LEFT_BOTTOM,
+            help,
+            egui::FontId::proportional(12.0),
+            MUTED,
+        );
+        painter.text(
+            rect.left_bottom() + Vec2::new(24.0, -20.0),
+            egui::Align2::LEFT_BOTTOM,
+            "滚轮缩放   ·   中键 / 空格拖拽平移   ·   F 居中   ·   P 运行   ·   . 单步",
+            egui::FontId::proportional(12.0),
+            MUTED,
+        );
+        if hovered && let Some(p) = hover {
+            let c = self.world_cell(p);
+            response.on_hover_text(format!("({}, {})", c.x, c.y));
+        }
+    }
+    fn paint_belt(&self, painter: &egui::Painter, cell: Cell) {
+        let p = cell.position;
+        let center = self.screen_cell(p);
+        painter.rect_filled(self.tile_rect(p), 3.0, Color32::from_rgb(38, 48, 55));
+        for (sides, output) in [(cell.inputs, false), (cell.outputs, true)] {
+            for d in sides.into_iter().flatten() {
+                let v = Vec2::from(vector(d));
+                let edge = center + v * self.cell_size * 0.49;
+                painter.line_segment(
+                    [center, edge],
+                    Stroke::new(self.cell_size * 0.43, Color32::from_rgb(57, 68, 73)),
+                );
+                painter.line_segment(
+                    [center, edge],
+                    Stroke::new(self.cell_size * 0.31, Color32::from_rgb(44, 55, 60)),
+                );
+                if output {
+                    let at = center + v * self.cell_size * 0.26;
+                    let n = Vec2::new(-v.y, v.x);
+                    let length = self.cell_size * 0.085;
+                    painter.add(egui::Shape::line(
+                        vec![
+                            at - v * length + n * length,
+                            at,
+                            at - v * length - n * length,
+                        ],
+                        Stroke::new(1.7_f32, Color32::from_rgb(138, 161, 162)),
+                    ));
+                }
+            }
+        }
+        if cell.is_merge() || cell.is_split() {
+            painter.circle_stroke(
+                center,
+                self.cell_size * 0.13,
+                Stroke::new(1.0_f32, TEAL.gamma_multiply(0.6)),
+            );
+        }
+    }
+    fn paint_source(&self, painter: &egui::Painter, p: Coord) {
+        let rect = self.tile_rect(p);
+        let purple = Color32::from_rgb(184, 157, 247);
+        painter.rect_filled(rect, 6.0, Color32::from_rgb(57, 46, 79));
+        painter.rect_stroke(
+            rect.shrink(3.0),
+            4.0,
+            Stroke::new(1.3_f32, purple.gamma_multiply(0.7)),
+            egui::StrokeKind::Inside,
+        );
+        painter.text(
+            rect.center(),
+            egui::Align2::CENTER_CENTER,
+            "∞",
+            egui::FontId::proportional(self.cell_size * 0.62),
+            purple,
+        );
+    }
+}
+fn dashed(painter: &egui::Painter, a: Pos2, b: Pos2, color: Color32) {
+    let length = a.distance(b);
+    if length < 0.1 {
+        return;
+    }
+    let v = (b - a) / length;
+    let mut t = 0.0;
+    while t < length {
+        painter.line_segment(
+            [a + v * t, a + v * (t + 4.0).min(length)],
+            Stroke::new(1.4_f32, color),
+        );
+        t += 8.0;
     }
 }
 impl eframe::App for Viewer {
     fn raw_input_hook(&mut self, _ctx: &egui::Context, raw: &mut egui::RawInput) {
-        if let Some(verification) = &mut self.verification {
-            verification.input(raw);
+        if let Some(v) = &mut self.verification {
+            v.input(raw);
         }
     }
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        if !ctx.wants_keyboard_input() {
+            ctx.input(|i| {
+                if i.key_pressed(egui::Key::Num1) {
+                    self.tool = Tool::Belt;
+                }
+                if i.key_pressed(egui::Key::Num2) {
+                    self.tool = Tool::Source;
+                }
+                if i.key_pressed(egui::Key::R) {
+                    self.facing = match self.facing {
+                        Direction::North => Direction::East,
+                        Direction::East => Direction::South,
+                        Direction::South => Direction::West,
+                        Direction::West => Direction::North,
+                    };
+                }
+                if i.key_pressed(egui::Key::Escape) {
+                    self.gesture = None;
+                    self.panning = false;
+                }
+                if i.key_pressed(egui::Key::F) {
+                    self.fit = true;
+                }
+                if i.key_pressed(egui::Key::P) {
+                    self.toggle();
+                }
+                if i.key_pressed(egui::Key::Period) {
+                    self.running = false;
+                    self.step();
+                }
+            });
+        }
         let now = Instant::now();
-        if self.running {
+        if self.running && self.gesture.is_none() {
             self.accumulator += (now - self.clock).as_secs_f64().min(0.25) * 60.0 * self.rate;
             let steps = (self.accumulator as usize).min(240);
             self.accumulator -= steps as f64;
             for _ in 0..steps {
-                self.step(None);
+                self.step();
                 if !self.running {
                     break;
                 }
             }
-            ctx.request_repaint_after(Duration::from_millis(8));
+            ctx.request_repaint_after(Duration::from_millis(16));
         }
         self.clock = now;
         egui::SidePanel::left("controls")
-            .exact_width(330.0)
+            .exact_width(270.0)
+            .resizable(false)
+            .frame(
+                egui::Frame::new()
+                    .fill(Color32::from_rgb(23, 30, 37))
+                    .inner_margin(18.0),
+            )
             .show(ctx, |ui| {
                 egui::ScrollArea::vertical().show(ui, |ui| self.controls(ui));
             });
-        egui::TopBottomPanel::bottom("diagnostics").resizable(true).default_height(150.0).show(ctx,|ui|{
-            let stats=self.model.sim.stats();
-            ui.label(format!("Items={} · ordinary={} · junctions={} · produced={} consumed={} transfers={}",
-                stats.items,stats.segments,stats.junctions,stats.produced,stats.consumed,stats.transferred));
-            if let Some(f)=self.model.sim.last_attempt() {
-                if !f.success {ui.colored_label(Color32::LIGHT_RED,format!("Rejected attempt {:?}: all provisional events discarded.",f.error));}
-                ui.label(format!("Frame {:.3} µs · predictions={} seeds={} finalized={} notifications={} · P nodes={} queries={} depth={}",
-                    f.frame_total_ns as f64/1000.0,f.planning.predictions,f.planning.seeds,f.planning.finalizations,
-                    f.planning.notifications,f.planning.trajectory_nodes,f.planning.trajectory_queries,f.planning.query_depth));
-                egui::ScrollArea::vertical().max_height(90.0).show(ui,|ui|{
-                    for d in f.diagnostics.iter().filter(|_|f.success) {
-                        ui.monospace(match d {
-                            Diagnostic::Request {id,attempt,target,state} => format!("Request {:?} #{} -> {:?}: {:?}",id,attempt,target,state),
-                            Diagnostic::Planned {segment,seed} => format!("Plan S{} {}",segment.0,if *seed {"[space seed]"} else {"[ready / blocked]"}),
-                            Diagnostic::Transfer {item,from,to,time} => format!("Item {}: S{} -> {:?} at t={:.9}s within frame",item.0,from.0,to.map(|s|s.0),time),
-                        });
-                    }
-                });
-            }
-        });
-        egui::CentralPanel::default().show(ctx, |ui| self.canvas(ui));
-        if let Some(mut verification) = self.verification.take() {
-            verification.after_draw(self, ctx);
-            self.verification = Some(verification);
+        egui::CentralPanel::default()
+            .frame(egui::Frame::NONE)
+            .show(ctx, |ui| self.canvas(ui));
+        if let Some(mut v) = self.verification.take() {
+            v.after_draw(self, ctx);
+            self.verification = Some(v);
         }
     }
 }
 fn main() -> eframe::Result {
     let args: Vec<_> = std::env::args().skip(1).collect();
-    if args.first().is_some_and(|s| s == "--smoke") {
+    if args.iter().any(|a| a == "--smoke") {
         for (scene, name) in SCENES.iter().enumerate() {
             let mut model = Model::new(scene).unwrap();
-            for _ in 0..160 {
-                model.step(None).unwrap();
+            for _ in 0..600 {
+                model.step().unwrap();
             }
-            model.sim.validate().unwrap();
+            model.validate_layout().unwrap();
             println!(
-                "PASS {}: {} items, frame {}",
-                name,
+                "PASS {name}: {} cells, {} segments, {} items, frame {}",
+                model.cells.len(),
+                model.sim.stats().objects,
                 model.sim.stats().items,
                 model.sim.stats().frame
             );
         }
-        let mut model = Model::new(8).unwrap();
-        let original_ids: Vec<_> = model
-            .sim
-            .export()
-            .unwrap()
-            .into_iter()
-            .map(|(id, _, _)| id)
-            .collect();
-        let mut control = Model::new(1).unwrap();
-        let ids: Vec<_> = model.sim.active_ids().collect();
-        model
-            .step(Some(Edit::Connect {
-                upstream: ids[0],
-                downstream: ids[1],
-            }))
-            .unwrap();
-        control.step(None).unwrap();
-        for &item in &original_ids {
-            let (id, p) = model.sim.locate(item).unwrap();
-            let (expected_id, expected_p) = control.sim.locate(item).unwrap();
-            assert!(
-                model.paths[&id]
-                    .at(p)
-                    .distance(control.paths[&expected_id].at(expected_p))
-                    < 1e-9
-            );
-        }
-        let id = model.sim.active_ids().next().unwrap();
-        model
-            .step(Some(Edit::Cut {
-                segment: id,
-                at: 4.0,
-            }))
-            .unwrap();
-        control.step(None).unwrap();
-        for &item in &original_ids {
-            let (id, p) = model.sim.locate(item).unwrap();
-            let (expected_id, expected_p) = control.sim.locate(item).unwrap();
-            assert!(
-                model.paths[&id]
-                    .at(p)
-                    .distance(control.paths[&expected_id].at(expected_p))
-                    < 1e-9
-            );
-        }
-        model.validate_layout().unwrap();
-        println!("PASS merge / cut geometry and stable item lookup");
         return Ok(());
     }
     let scene = args
         .windows(2)
         .find(|a| a[0] == "--scene")
-        .and_then(|a| a[1].parse::<usize>().ok())
+        .and_then(|a| a[1].parse().ok())
         .unwrap_or(0)
         .min(SCENES.len() - 1);
-    let verify_path = args
+    let verify = args
         .windows(2)
         .find(|a| a[0] == "--verify-ui")
         .map(|a| a[1].clone());
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_inner_size([1240.0, 820.0])
-            .with_title("RustConveyor alpha-1.1"),
+            .with_inner_size([1280.0, 820.0])
+            .with_min_inner_size([850.0, 600.0])
+            .with_title("RustConveyor · 方格世界"),
         ..Default::default()
     };
     eframe::run_native(
-        "RustConveyor alpha-1.1",
+        "RustConveyor · 方格世界",
         options,
         Box::new(move |cc| {
             cc.egui_ctx.set_theme(egui::Theme::Dark);
-            // A UI pass can commit a simulation transaction. Run one pass per
-            // native frame so layout retries never repeat an input's effects.
-            cc.egui_ctx.options_mut(|options| {
-                options.max_passes = std::num::NonZeroUsize::new(1).unwrap()
-            });
+            cc.egui_ctx
+                .options_mut(|o| o.max_passes = std::num::NonZeroUsize::new(1).unwrap());
+            let mut fonts = egui::FontDefinitions::default();
+            // Use installed fonts without bundling a large or licensed font asset.
+            for path in [
+                "/System/Library/Fonts/Hiragino Sans GB.ttc",
+                "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+                "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+            ] {
+                if let Ok(data) = std::fs::read(path) {
+                    fonts
+                        .font_data
+                        .insert("cjk".into(), egui::FontData::from_owned(data).into());
+                    fonts
+                        .families
+                        .get_mut(&egui::FontFamily::Proportional)
+                        .unwrap()
+                        .push("cjk".into());
+                    break;
+                }
+            }
+            cc.egui_ctx.set_fonts(fonts);
+            let mut style = (*cc.egui_ctx.style()).clone();
+            style.spacing.item_spacing = Vec2::new(8.0, 7.0);
+            style.visuals.selection.bg_fill = Color32::from_rgb(40, 76, 73);
+            style.visuals.selection.stroke = Stroke::new(1.0_f32, TEAL);
+            cc.egui_ctx.set_style(style);
             let mut viewer = Viewer::new(scene);
-            if let Some(path) = verify_path {
+            if let Some(path) = verify {
                 viewer.verification = Some(ui_verify::Verification::new(path));
             }
             Ok(Box::new(viewer))

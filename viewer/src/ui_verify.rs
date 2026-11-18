@@ -1,92 +1,118 @@
-//! Opt-in native UI regression: clicks use current egui widget rectangles,
-//! injected before egui's input pass; screenshots come from the actual GL viewport.
-use crate::{Model, SCENES, SegmentId, Viewer};
-use eframe::egui::{self, Event, Pos2};
+//! Opt-in native verification. All actions pass through egui's real input
+//! handling; images are screenshots returned by the actual GL viewport.
+use crate::{SCENES, Viewer, coord};
+use eframe::egui::{self, Event, Modifiers, PointerButton, Pos2};
+use rust_conveyor::grid::Coord;
 use std::collections::VecDeque;
 
 enum Action {
-    Scene(usize),
-    Select(u32, u32),
-    Position(f64),
-    Click(&'static str),
+    Click(String),
+    Drag(Coord, Coord, PointerButton),
     Capture(String),
+    Check(fn(&Viewer)),
+    SceneCheck(usize),
+    WaitFrame(u64),
 }
 pub struct Verification {
     path: std::path::PathBuf,
     actions: VecDeque<Action>,
-    click: Option<(&'static str, Pos2, u8, u64, usize, bool)>,
+    events: VecDeque<Event>,
     capture: Option<String>,
     ticks: usize,
+    settle: bool,
 }
 impl Verification {
     pub fn new(path: String) -> Self {
         let path = std::path::PathBuf::from(path);
-        assert!(path.is_dir(), "--verify-ui directory must already exist");
+        assert!(path.is_dir(), "--verify-ui directory must exist");
         let mut actions = VecDeque::new();
-        for (scene, _) in SCENES.iter().enumerate() {
-            actions.push_back(Action::Scene(scene));
-            actions.push_back(Action::Click("Step"));
-            actions.push_back(Action::Capture(format!("scene-{scene}.png")));
-            actions.push_back(Action::Click("Run"));
-            actions.push_back(Action::Click("Pause"));
-            actions.push_back(Action::Click("Reset"));
+        for i in 0..SCENES.len() {
+            actions.push_back(Action::Click("预设".into()));
+            actions.push_back(Action::Click(format!("preset-{i}")));
+            actions.push_back(Action::SceneCheck(i));
+            actions.push_back(Action::Click("单步".into()));
+            actions.push_back(Action::Capture(format!("scene-{i}.png")));
+            actions.push_back(Action::Click("运行".into()));
+            actions.push_back(Action::Check(|v| assert!(v.running)));
+            actions.push_back(Action::Click("暂停".into()));
+            actions.push_back(Action::Click("重置".into()));
+            actions.push_back(Action::Check(|v| {
+                assert_eq!(v.model.sim.stats().frame, 0);
+                assert!(!v.running);
+            }));
         }
         actions.extend([
-            Action::Scene(1),
-            Action::Select(1, 1),
-            Action::Click("Consumer enabled"),
-            Action::Capture("consumer-paused.png".into()),
-            Action::Click("Consumer enabled"),
-            Action::Scene(8),
-            Action::Select(2, 3),
-            Action::Click("Merge queues"),
-            Action::Capture("merged.png".into()),
-            Action::Select(4, 4),
-            Action::Click("Cut source"),
-            Action::Select(5, 6),
-            Action::Click("Link ports"),
-            Action::Capture("linked-cut.png".into()),
-            Action::Click("Unlink source output"),
-            Action::Select(5, 5),
-            Action::Click("Link ports"),
-            Action::Capture("rejected-self-link.png".into()),
-            Action::Scene(7),
-            Action::Select(1, 2),
-            Action::Click("Cut source"),
-            Action::Select(9, 10),
-            Action::Click("Link ports"),
-            Action::Capture("reclosed-ring.png".into()),
-            Action::Click("Unlink source output"),
-            Action::Select(9, 10),
-            Action::Position(0.0),
-            Action::Click("Create junction"),
-            Action::Capture("junction-edit.png".into()),
+            Action::Drag(coord(-3, 0), coord(3, 0), PointerButton::Primary),
+            Action::Check(|v| {
+                assert_eq!(v.model.cells.len(), 7);
+                assert_eq!(v.model.paths.len(), 1);
+            }),
+            Action::Drag(coord(0, 0), coord(0, 3), PointerButton::Primary),
+            Action::Check(|v| {
+                assert!(v.model.cells[&coord(0, 0)].is_split());
+                assert_eq!(v.model.paths.len(), 3);
+            }),
+            Action::Capture("drag-branch.png".into()),
+            Action::Drag(coord(0, 0), coord(0, 0), PointerButton::Primary),
+            Action::Check(|v| assert!(v.selected.and_then(|p| v.model.segment_at(p)).is_some())),
+            Action::Click("显示段边界".into()),
+            Action::Check(|v| assert!(!v.debug)),
+            Action::Capture("debug-off.png".into()),
+            Action::Click("显示段边界".into()),
+            Action::Click("无限源".into()),
+            Action::Drag(coord(-4, 0), coord(-4, 0), PointerButton::Primary),
+            Action::Drag(coord(4, 0), coord(4, 0), PointerButton::Primary),
+            Action::Click("运行".into()),
+            Action::WaitFrame(600),
+            Action::Check(|v| {
+                assert!(v.model.sim.stats().produced > 4);
+                assert!(v.model.sim.stats().consumed > 0);
+            }),
+            Action::Click("暂停".into()),
+            Action::Click("传送带".into()),
+            Action::Drag(coord(-2, 0), coord(-2, 0), PointerButton::Primary),
+            Action::Capture("sources-and-queue.png".into()),
+            Action::Drag(coord(0, 1), coord(0, 3), PointerButton::Secondary),
+            Action::Check(|v| {
+                assert!(!v.model.cells[&coord(0, 0)].is_split());
+                assert_eq!(v.model.paths.len(), 1);
+            }),
+            Action::Capture("branch-erased.png".into()),
         ]);
         Self {
             path,
             actions,
-            click: None,
+            events: VecDeque::new(),
             capture: None,
             ticks: 0,
+            settle: false,
         }
     }
     pub fn input(&mut self, raw: &mut egui::RawInput) {
-        if let Some((_, position, phase, _, _, _)) = &mut self.click
-            && *phase < 2
-        {
-            raw.events.push(Event::PointerMoved(*position));
-            raw.events.push(Event::PointerButton {
-                pos: *position,
-                button: egui::PointerButton::Primary,
-                pressed: *phase == 0,
-                modifiers: egui::Modifiers::NONE,
-            });
-            *phase += 1;
+        if let Some(event) = self.events.pop_front() {
+            raw.events.push(event);
         }
+    }
+    fn click(&mut self, position: Pos2, button: PointerButton) {
+        self.events.extend([
+            Event::PointerMoved(position),
+            Event::PointerButton {
+                pos: position,
+                button,
+                pressed: true,
+                modifiers: Modifiers::NONE,
+            },
+            Event::PointerButton {
+                pos: position,
+                button,
+                pressed: false,
+                modifiers: Modifiers::NONE,
+            },
+        ]);
     }
     pub fn after_draw(&mut self, viewer: &mut Viewer, ctx: &egui::Context) {
         self.ticks += 1;
-        assert!(self.ticks < 3000, "native verification timed out");
+        assert!(self.ticks < 6000, "UI verification timed out");
         ctx.request_repaint();
         if let Some(name) = &self.capture {
             let image = ctx.input(|i| {
@@ -114,90 +140,70 @@ impl Verification {
                 return;
             }
         }
-        if let Some((label, _, phase, frame, objects, running)) = self.click {
-            if phase < 2 {
-                return;
-            }
-            match label {
-                "Step" | "Consumer enabled" => {
-                    assert_eq!(viewer.model.sim.stats().frame, frame + 1);
-                    if viewer.scene == 0 {
-                        let (owner, position) = viewer.model.sim.locate(crate::ItemId(1)).unwrap();
-                        assert_eq!(owner, SegmentId(2));
-                        assert!((position - 1.0 / 60.0 + 0.01).abs() < 1e-12);
-                    }
-                }
-                "Run" | "Pause" => assert_ne!(viewer.running, running),
-                "Reset" => {
-                    assert!(!viewer.running);
-                    assert!(!viewer.error);
-                }
-                "Merge queues" => {
-                    assert!(!viewer.error);
-                    assert_eq!(viewer.model.sim.stats().objects, objects - 1);
-                }
-                "Cut source" => {
-                    assert!(!viewer.error);
-                    assert_eq!(viewer.model.sim.stats().objects, objects + 1);
-                }
-                "Create junction" => {
-                    assert!(!viewer.error);
-                    assert!(viewer.model.sim.stats().junctions > 0);
-                }
-                "Link ports" if viewer.source == viewer.target => {
-                    assert!(viewer.error);
-                    assert_eq!(viewer.model.sim.stats().frame, frame);
-                }
-                "Link ports" | "Unlink source output" => {
-                    assert!(!viewer.error);
-                    assert_eq!(viewer.model.sim.stats().objects, objects);
-                }
-                _ => {}
-            }
-            viewer.model.sim.validate().unwrap();
-            viewer.model.validate_layout().unwrap();
-            println!(
-                "PASS UI {label}: scene={} frame={} objects={} message={}",
-                viewer.scene,
-                viewer.model.sim.stats().frame,
-                viewer.model.sim.stats().objects,
-                viewer.message
-            );
-            self.click = None;
+        if !self.events.is_empty() {
+            return;
         }
+        if self.settle {
+            self.settle = false;
+            return;
+        }
+        assert!(!viewer.error, "UI failed: {}", viewer.message);
+        viewer.model.validate_layout().unwrap();
         match self.actions.pop_front() {
-            Some(Action::Scene(scene)) => {
-                viewer.scene = scene;
-                viewer.reset();
-                assert!(Model::new(scene).is_ok());
-            }
-            Some(Action::Select(source, target)) => {
-                viewer.source = Some(SegmentId(source));
-                viewer.target = Some(SegmentId(target));
-            }
-            Some(Action::Position(at)) => {
-                viewer.cut = at;
-            }
             Some(Action::Click(label)) => {
-                let Some(rect) = viewer.hits.get(label) else {
-                    self.actions.push_front(Action::Click(label));
-                    return;
-                };
-                self.click = Some((
-                    label,
-                    rect.center(),
-                    0,
-                    viewer.model.sim.stats().frame,
-                    viewer.model.sim.stats().objects,
-                    viewer.running,
-                ));
+                let rect = *viewer
+                    .hits
+                    .get(&label)
+                    .unwrap_or_else(|| panic!("missing widget {label}"));
+                println!("UI CLICK {label}");
+                self.click(rect.center(), PointerButton::Primary);
+                self.settle = true;
+            }
+            Some(Action::Drag(a, b, button)) => {
+                let start = viewer.screen_cell(a);
+                let end = viewer.screen_cell(b);
+                assert!(viewer.canvas_rect.contains(start) && viewer.canvas_rect.contains(end));
+                self.events.extend([
+                    Event::PointerMoved(start),
+                    Event::PointerButton {
+                        pos: start,
+                        button,
+                        pressed: true,
+                        modifiers: Modifiers::NONE,
+                    },
+                    Event::PointerMoved(start.lerp(end, 0.5)),
+                    Event::PointerMoved(end),
+                    Event::PointerButton {
+                        pos: end,
+                        button,
+                        pressed: false,
+                        modifiers: Modifiers::NONE,
+                    },
+                ]);
+                self.settle = true;
+                println!("UI DRAG {a:?} -> {b:?} {button:?}");
             }
             Some(Action::Capture(name)) => {
                 self.capture = Some(name);
                 ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(egui::UserData::default()));
             }
+            Some(Action::Check(check)) => {
+                check(viewer);
+                println!("PASS UI assertion");
+            }
+            Some(Action::SceneCheck(scene)) => {
+                assert_eq!(viewer.scene, scene);
+                println!("PASS UI preset {scene}");
+            }
+            Some(Action::WaitFrame(frame)) => {
+                if viewer.model.sim.stats().frame < frame {
+                    self.actions.push_front(Action::WaitFrame(frame));
+                }
+            }
             None => {
-                println!("PASS native UI verification complete");
+                println!(
+                    "PASS native grid UI: all presets, drag/branch, queue selection, sources, debug toggle, erase/rejoin"
+                );
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }
         }

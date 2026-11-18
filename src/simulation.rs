@@ -10,6 +10,9 @@ use crate::{Error, ItemId, LogicalKey, SegmentId};
 use std::collections::{BTreeMap, BTreeSet, LinkedList, VecDeque};
 use std::time::Instant;
 
+#[path = "grid_world.rs"]
+mod grid_world;
+
 #[derive(Clone, Copy, Debug)]
 pub struct Config {
     pub speed: f64,

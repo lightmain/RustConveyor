@@ -16,7 +16,8 @@
 [实测汇总](docs/reports/grid-core-measurements.md)。
 三路扩展另新增 [7 项回归](tests/three_ports.rs)，
 接口为 `Cell::merge3` / `Cell::split3`、`EntryPolicy::Merge3` / `ExitPolicy::Split3`。
-GUI 改进仍暂停，版本号暂未另行指定；下列 alpha-1.1 证据对应历史单出口版本。
+GUI 已改为二维方格世界，版本号暂未另行指定；下列 alpha-1.1 性能证据对应历史单出口版本。
+当前界面操作与预设见 [方格世界使用说明](docs/reports/grid-viewer.md)。
 
 核心只依赖标准库、安全 Rust；图形依赖仅属于独立的 `conveyor_viewer` crate。
 默认 Cargo 目标仍是核心 CLI。启动观察器并按
@@ -25,6 +26,12 @@ GUI 改进仍暂停，版本号暂未另行指定；下列 alpha-1.1 证据对�
 ```sh
 cargo run --release -p conveyor_viewer
 ```
+
+界面只有传送带和无限物品源两种建造工具。拖拽建带，从已有带侧面拖出分支，
+相邻传送带和物品源自动推导端口、切分和合并段。点击带查看真实压缩队列及 `d_i`，
+左侧可开关橙色段头、白色虚线路径、绿色段尾。无限源同时支持供料和无限吸收。
+预设包含长带、简单环、带输入的环、8 字环、满环、少一件的环、2→2、三入一出、
+一入三出和空白世界。右键拖拽删除，滚轮缩放，中键或空格拖拽平移。
 
 完整复验与正式实验命令见 [commands.md](docs/reports/commands.md)。
 本版 [开发与性能验收报告](docs/reports/2026-11-18-alpha-1.1-development-report.md)
