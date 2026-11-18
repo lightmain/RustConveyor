@@ -2,7 +2,7 @@ use crate::metrics::{Recorder, nanos};
 use crate::ports::{Input, Output};
 use crate::simulation::{Config, Fault, Frame, Simulator};
 use crate::topology::{Edit, EditResult};
-use crate::{Error, SegmentId};
+use crate::{Error, LogicalKey, SegmentId};
 use std::io::Write;
 use std::time::Instant;
 
@@ -89,7 +89,10 @@ impl Scenario {
             } else {
                 length as f64 / count.max(1) as f64
             };
-            let id = sim.add_generated(length as u32, count, |i| if i == 0 { 0.0 } else { gap })?;
+            let id =
+                sim.add_generated_with_key(LogicalKey(i as u128 + 1), length as u32, count, |i| {
+                    if i == 0 { 0.0 } else { gap }
+                })?;
             if self.flowing {
                 sim.set_input(
                     id,

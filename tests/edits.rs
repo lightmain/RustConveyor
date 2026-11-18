@@ -368,3 +368,35 @@ fn chain_edit_rollback_keeps_reciprocal_links_and_allows_closure() {
     sim.step(None, None).unwrap();
     sim.validate().unwrap();
 }
+
+#[test]
+fn transactional_link_unlink_roll_back_and_touch_two_neighbors() {
+    use rust_conveyor::ports::{Input, Output};
+    let mut sim = Simulator::new(Config::default()).unwrap();
+    let a = sim.add_segment(1, &[]).unwrap();
+    let b = sim.add_segment(1, &[]).unwrap();
+    for _ in 0..1024 {
+        sim.add_segment(1, &[]).unwrap();
+    }
+    let edit = Edit::Link {
+        upstream: a,
+        downstream: b,
+        input: 0,
+    };
+    assert_eq!(
+        sim.step(Some(edit), Some(Fault::AfterEdit)).unwrap_err(),
+        Error::Injected
+    );
+    assert_eq!(sim.object(a).unwrap().output, Output::Free);
+    assert_eq!(sim.object(b).unwrap().inputs[0], Input::Free);
+    assert_eq!(sim.step(Some(edit), None).unwrap().topology_neighbors, 2);
+    let edit = Edit::Unlink { upstream: a };
+    assert_eq!(
+        sim.step(Some(edit), Some(Fault::AfterPlan)).unwrap_err(),
+        Error::Injected
+    );
+    assert_eq!(sim.object(b).unwrap().inputs[0], Input::Upstream(a));
+    assert_eq!(sim.step(Some(edit), None).unwrap().topology_neighbors, 2);
+    assert_eq!(sim.object(a).unwrap().output, Output::Free);
+    sim.validate().unwrap();
+}

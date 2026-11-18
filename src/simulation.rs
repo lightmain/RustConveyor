@@ -139,6 +139,22 @@ pub struct Frame {
     pub rollback_ns: u64,
     pub frame_total_ns: u64,
     pub before: Stats,
+    pub topology_neighbors: u64,
+    pub diagnostics: Vec<Diagnostic>,
+}
+
+#[derive(Clone, Debug)]
+pub enum Diagnostic {
+    Planned {
+        segment: SegmentId,
+        seed: bool,
+    },
+    Transfer {
+        item: ItemId,
+        from: SegmentId,
+        to: Option<SegmentId>,
+        time: f64,
+    },
 }
 
 struct Transaction {
@@ -146,6 +162,7 @@ struct Transaction {
     objects: LinkedList<(SegmentId, Option<Object>)>,
     retired: BTreeSet<SegmentId>,
     keys: VecDeque<LogicalKey>,
+    neighbors: u64,
 }
 impl Transaction {
     fn save(&mut self, id: SegmentId, object: &Object) {
@@ -166,6 +183,7 @@ pub struct Simulator {
     index: Index,
     scalars: Scalars,
     last_attempt: Option<Frame>,
+    capture: bool,
 }
 impl Simulator {
     pub fn new(config: Config) -> Result<Self, Error> {
@@ -181,6 +199,7 @@ impl Simulator {
                 last_item: 0,
             },
             last_attempt: None,
+            capture: false,
         })
     }
     pub fn config(&self) -> Config {
@@ -206,6 +225,15 @@ impl Simulator {
             .iter()
             .filter(|(_, o)| o.active)
             .map(|(&id, _)| id)
+    }
+    pub(crate) fn logical_ids(&self) -> impl Iterator<Item = SegmentId> + '_ {
+        self.keys.values().copied()
+    }
+    pub fn capture_diagnostics(&mut self, enabled: bool) {
+        self.capture = enabled;
+    }
+    pub(crate) fn diagnostics_enabled(&self) -> bool {
+        self.capture
     }
     fn segment_id(&mut self) -> Result<SegmentId, Error> {
         self.scalars.last_segment = self
@@ -525,6 +553,7 @@ impl Simulator {
             neighbors.insert(segment);
         }
         for id in neighbors {
+            tx.neighbors += 1;
             let object = self.objects.get_mut(&id).unwrap();
             if !object.active {
                 continue;
@@ -567,6 +596,28 @@ impl Simulator {
     }
     fn apply_edit(&mut self, edit: Edit, tx: &mut Transaction) -> Result<EditResult, Error> {
         match edit {
+            Edit::Link {
+                upstream,
+                downstream,
+                input,
+            } => {
+                tx.save(upstream, self.object(upstream)?);
+                tx.save(downstream, self.object(downstream)?);
+                tx.neighbors += 2;
+                self.link(upstream, downstream, input)?;
+                Ok(EditResult::Rewired(upstream))
+            }
+            Edit::Unlink { upstream } => {
+                let Output::Downstream { segment, input } = self.object(upstream)?.output else {
+                    return Err(Error::OccupiedEndpoint);
+                };
+                tx.save(upstream, self.object(upstream)?);
+                tx.save(segment, self.object(segment)?);
+                tx.neighbors += 2;
+                self.objects.get_mut(&upstream).unwrap().output = Output::Free;
+                self.objects.get_mut(&segment).unwrap().inputs[input] = Input::Free;
+                Ok(EditResult::Rewired(upstream))
+            }
             Edit::Cut { segment, at } => {
                 let old = self.object(segment)?;
                 if old.kind != ObjectKind::Ordinary {
@@ -659,11 +710,13 @@ impl Simulator {
                     }
                 }
                 if let Input::Upstream(source) = old {
+                    tx.neighbors += 1;
                     let object = self.objects.get_mut(&source).ok_or(Error::Invariant)?;
                     tx.save(source, object);
                     object.output = Output::Free;
                 }
                 if let Input::Upstream(source) = input {
+                    tx.neighbors += 1;
                     let object = self.objects.get_mut(&source).ok_or(Error::Invariant)?;
                     tx.save(source, object);
                     object.output = Output::Downstream {
@@ -789,6 +842,7 @@ impl Simulator {
         let result = motion_plan::plan(self, fault, &mut frame.planning);
         frame.boundary_plan_ns = elapsed(t);
         let plan = result?;
+        frame.diagnostics = plan.diagnostics.clone();
         if fault == Some(Fault::AfterPlan) {
             return Err(Error::Injected);
         }
@@ -920,12 +974,15 @@ impl Simulator {
         fault: Option<Fault>,
     ) -> Result<Frame, Error> {
         let total = Instant::now();
+        let reads_before = crate::item_queue::read_work();
+        let allocation_before = crate::allocation::trajectory_counts();
         let before = self.scalars;
         let mut tx = Transaction {
             nodes: Journal::new(self.index.clone()),
             objects: LinkedList::new(),
             retired: BTreeSet::new(),
             keys: keys.iter().copied().collect(),
+            neighbors: 0,
         };
         let mut frame = Frame {
             before: before.stats,
@@ -933,6 +990,7 @@ impl Simulator {
         };
         let execute_start = Instant::now();
         let result = self.execute(edit, fault, &mut tx, &mut frame);
+        frame.topology_neighbors = tx.neighbors;
         // execute's local scheduling containers have now been destroyed on
         // both success and error. Account for cleanup and timing scaffolding.
         let measured_steps = frame.edit_ns
@@ -965,6 +1023,7 @@ impl Simulator {
             frame.rollback_ns = elapsed(t);
             frame.error = Some(error.clone());
             frame.stats = self.stats();
+            finish_counts(&mut frame, reads_before, allocation_before);
             frame.frame_total_ns = elapsed(total);
             self.last_attempt = Some(frame);
             Err(error)
@@ -979,11 +1038,25 @@ impl Simulator {
             frame.stats_ns += elapsed(t);
             frame.success = true;
             frame.stats = self.stats();
+            finish_counts(&mut frame, reads_before, allocation_before);
             frame.frame_total_ns = elapsed(total);
             self.last_attempt = Some(frame.clone());
             Ok(frame)
         }
     }
+}
+fn finish_counts(
+    frame: &mut Frame,
+    before: crate::item_queue::ReadWork,
+    allocated: crate::allocation::TrajectoryCounts,
+) {
+    let after = crate::item_queue::read_work();
+    frame.work.read_nodes = after.nodes - before.nodes;
+    frame.work.read_blocks = after.blocks - before.blocks;
+    frame.work.read_items = after.items - before.items;
+    let after = crate::allocation::trajectory_counts();
+    frame.planning.trajectory_released = after.released - allocated.released;
+    frame.planning.trajectory_bytes = after.bytes - allocated.bytes;
 }
 fn elapsed(t: Instant) -> u64 {
     t.elapsed().as_nanos().min(u64::MAX as u128) as u64

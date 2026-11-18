@@ -1,5 +1,6 @@
 //! Deterministic conveyor experiment.
 pub mod allocation;
+pub mod alpha_bench;
 pub mod item_queue;
 pub mod junction;
 pub mod metrics;

@@ -15,7 +15,7 @@ fn execute() -> Result<(), Box<dyn std::error::Error>> {
     let command = args.next().unwrap_or_else(|| "help".into());
     if command == "help" || command == "--help" {
         println!(
-            "rust_conveyor simulate --blocks N --items I --segments M --frames F --csv PATH\nrust_conveyor bench --suite scaling|edits|mixed|junction|rollback|diagnostics --repeats 5 --frames 10000 --operations 10000 --followup-frames 120 --csv PATH"
+            "rust_conveyor simulate --blocks N --items I --segments M --frames F --csv PATH\nrust_conveyor bench --suite scaling|edits|mixed|junction|rollback|diagnostics|alpha11|alpha11-edits --repeats 5 --frames 10000 --operations 10000 --followup-frames 120 --csv PATH"
         );
         return Ok(());
     }
@@ -89,6 +89,15 @@ fn execute() -> Result<(), Box<dyn std::error::Error>> {
                         }
                     }
                 }
+                "alpha11" => {
+                    rust_conveyor::alpha_bench::run(frames, number("--repeats", 5)?, &mut recorder)?
+                }
+                "alpha11-edits" => rust_conveyor::alpha_bench::edits(
+                    number("--operations", 10000)?,
+                    number("--followup-frames", 120)?,
+                    number("--repeats", 5)?,
+                    &mut recorder,
+                )?,
                 "edits" => scenarios::edits(
                     number("--operations", 10000)?,
                     number("--followup-frames", 120)?,

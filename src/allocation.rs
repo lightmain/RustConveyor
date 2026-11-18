@@ -3,6 +3,32 @@
 //! this scope; process RSS is measured separately.
 use std::cell::Cell;
 
+#[derive(Clone, Copy, Default)]
+pub(crate) struct TrajectoryCounts {
+    pub bytes: u64,
+    pub released: u64,
+}
+thread_local! {
+    static TRAJECTORIES: Cell<TrajectoryCounts> = const { Cell::new(TrajectoryCounts {bytes: 0, released: 0}) };
+}
+pub(crate) fn trajectory_counts() -> TrajectoryCounts {
+    TRAJECTORIES.with(Cell::get)
+}
+pub(crate) fn trajectory_created(bytes: usize) {
+    TRAJECTORIES.with(|c| {
+        let mut n = c.get();
+        n.bytes += bytes as u64;
+        c.set(n);
+    });
+}
+pub(crate) fn trajectory_released() {
+    TRAJECTORIES.with(|c| {
+        let mut n = c.get();
+        n.released += 1;
+        c.set(n);
+    });
+}
+
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Counts {
     pub allocated_nodes: u64,

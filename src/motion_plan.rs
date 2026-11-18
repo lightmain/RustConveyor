@@ -21,9 +21,18 @@ struct Span {
     moving: Distance,
     height: usize,
 }
+impl Drop for Span {
+    fn drop(&mut self) {
+        crate::allocation::trajectory_released();
+    }
+}
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct PlanningWork {
+    pub predictions: u64,
+    pub trajectory_released: u64,
+    pub trajectory_bytes: u64,
+    pub scratch_bytes: usize,
     pub seed_predictions: u64,
     pub seeds: u64,
     pub finalizations: u64,
@@ -51,6 +60,9 @@ fn run(duration: Distance, moving: bool, work: &mut PlanningWork) -> Root {
         return None;
     }
     work.trajectory_nodes += 1;
+    crate::allocation::trajectory_created(
+        std::mem::size_of::<Span>() + 2 * std::mem::size_of::<usize>(),
+    );
     Some(Rc::new(Span {
         kind: Kind::Run(moving),
         duration,
@@ -65,6 +77,9 @@ fn branch(a: Rc<Span>, b: Rc<Span>, work: &mut PlanningWork) -> Rc<Span> {
         return run(duration, moving.cmp(duration).is_eq(), work).unwrap();
     }
     work.trajectory_nodes += 1;
+    crate::allocation::trajectory_created(
+        std::mem::size_of::<Span>() + 2 * std::mem::size_of::<usize>(),
+    );
     Rc::new(Span {
         height: 1 + height(&a).max(height(&b)),
         kind: Kind::Branch(a, b),
@@ -108,6 +123,12 @@ fn balanced(a: Rc<Span>, b: Rc<Span>, work: &mut PlanningWork) -> Rc<Span> {
     branch(a, b, work)
 }
 fn join(a: Root, b: Root, work: &mut PlanningWork) -> Root {
+    work.trajectory_queries += 1;
+    work.query_depth = work.query_depth.max(
+        a.as_ref()
+            .map_or(0, |r| r.height)
+            .max(b.as_ref().map_or(0, |r| r.height)),
+    );
     match (a, b) {
         (None, root) | (root, None) => root,
         (Some(a), Some(b)) => {
@@ -136,6 +157,8 @@ fn join(a: Root, b: Root, work: &mut PlanningWork) -> Root {
     }
 }
 fn split(root: Root, at: Distance, work: &mut PlanningWork) -> (Root, Root) {
+    work.trajectory_queries += 1;
+    work.query_depth = work.query_depth.max(root.as_ref().map_or(0, |r| r.height));
     let Some(root) = root else {
         return (None, None);
     };
@@ -233,17 +256,20 @@ fn inverse(
     }
 }
 impl Curve {
-    fn movement_start(&self) -> Option<Distance> {
-        fn first(root: &Span) -> Option<Distance> {
+    fn movement_start(&self, work: &mut PlanningWork) -> Option<Distance> {
+        fn first(root: &Span, depth: usize, work: &mut PlanningWork) -> Option<Distance> {
+            work.trajectory_queries += 1;
+            work.query_depth = work.query_depth.max(depth);
             if !root.moving.cmp(zero()).is_gt() {
                 return None;
             }
             match &root.kind {
                 Kind::Run(_) => Some(zero()),
-                Kind::Branch(a, b) => first(a).or_else(|| first(b).map(|t| a.duration.combine(t))),
+                Kind::Branch(a, b) => first(a, depth + 1, work)
+                    .or_else(|| first(b, depth + 1, work).map(|t| a.duration.combine(t))),
             }
         }
-        self.0.as_ref().and_then(|r| first(r))
+        self.0.as_ref().and_then(|r| first(r, 1, work))
     }
     pub(crate) fn uniform(duration: Distance, moving: bool, work: &mut PlanningWork) -> Self {
         Self(run(duration, moving, work))
@@ -346,6 +372,7 @@ pub(crate) struct PlannedObject {
 pub(crate) struct FramePlan {
     pub objects: Vec<PlannedObject>,
     pub work: PlanningWork,
+    pub diagnostics: Vec<crate::simulation::Diagnostic>,
 }
 struct Planner<'a> {
     sim: &'a Simulator,
@@ -361,6 +388,8 @@ struct Planner<'a> {
     minimum: Distance,
     work: PlanningWork,
     fault: Option<Fault>,
+    diagnostics: Vec<crate::simulation::Diagnostic>,
+    seed: bool,
 }
 impl<'a> Planner<'a> {
     fn static_frontier(&mut self, i: usize) -> Result<Position, Error> {
@@ -410,6 +439,7 @@ impl<'a> Planner<'a> {
         })
     }
     fn prediction(&mut self, i: usize) -> Result<Motion, Error> {
+        self.work.predictions += 1;
         let permit = self.permit(i)?;
         let o = self.sim.object(self.ids[i])?;
         segment::predict(
@@ -500,6 +530,7 @@ impl<'a> Planner<'a> {
             _ => None,
         };
         let Some(slot) = selected else { return Ok(()) };
+        self.work.reservations += 1;
         let candidate = if slot == 0 { a.unwrap() } else { b.unwrap() };
         self.winners[node] = Some(slot);
         match self.sim.object(self.ids[node])?.inputs[slot] {
@@ -562,6 +593,13 @@ impl<'a> Planner<'a> {
         self.frontiers[i] = Some(frontier);
         self.motions[i] = Some(motion);
         self.work.finalizations += 1;
+        if self.sim.diagnostics_enabled() {
+            self.diagnostics
+                .push(crate::simulation::Diagnostic::Planned {
+                    segment: self.ids[i],
+                    seed: self.seed,
+                });
+        }
         if o.kind == ObjectKind::Junction {
             self.arbitrate(i)?;
             if self.fault == Some(Fault::AfterReservation) && self.winners[i].is_some() {
@@ -607,8 +645,7 @@ pub(crate) fn plan(
     fault: Option<Fault>,
     work: &mut PlanningWork,
 ) -> Result<FramePlan, Error> {
-    let mut ids: Vec<_> = sim.active_ids().collect();
-    ids.sort_by_key(|&id| sim.object(id).unwrap().key);
+    let ids: Vec<_> = sim.logical_ids().collect();
     let count = ids.len();
     let mut planner = Planner {
         slots: ids.iter().enumerate().map(|(i, &id)| (id, i)).collect(),
@@ -624,6 +661,8 @@ pub(crate) fn plan(
         minimum: Distance::new(sim.config().minimum),
         work: PlanningWork::default(),
         fault,
+        diagnostics: Vec::new(),
+        seed: false,
     };
     let result = (|| {
         for i in 0..count {
@@ -647,19 +686,29 @@ pub(crate) fn plan(
             let opportunity = prediction
                 .tail
                 .as_ref()
-                .and_then(|tail| tail.curve.movement_start())
+                .and_then(|tail| tail.curve.movement_start(&mut planner.work))
                 .or_else(|| o.queue.is_empty().then_some(zero()));
             if let Some(time) = opportunity {
                 seeds.push((time, o.key, i, prediction));
             }
         }
         seeds.sort_by(|a, b| a.0.cmp(b.0).then_with(|| a.1.cmp(&b.1)));
+        planner.work.scratch_bytes = planner.ids.capacity() * std::mem::size_of::<SegmentId>()
+            + planner.motions.capacity() * std::mem::size_of::<Option<Motion>>()
+            + planner.frontiers.capacity() * std::mem::size_of::<Option<Position>>()
+            + planner.gates.capacity() * std::mem::size_of::<Option<Curve>>()
+            + (planner.winners.capacity() + planner.producers.capacity())
+                * std::mem::size_of::<Option<usize>>()
+            + seeds.capacity()
+                * std::mem::size_of::<(Distance, crate::LogicalKey, usize, Motion)>();
         for (_, _, i, motion) in seeds {
             if planner.motions[i].is_some() {
                 continue;
             }
             planner.work.seeds += 1;
+            planner.seed = true;
             planner.finalize(i, motion)?;
+            planner.seed = false;
             if fault == Some(Fault::AfterSeed) {
                 return Err(Error::Injected);
             }
@@ -672,7 +721,8 @@ pub(crate) fn plan(
                 planner.drain()?;
             }
         }
-        let objects = planner
+        planner.work.scratch_bytes += planner.ready.capacity() * std::mem::size_of::<usize>();
+        let objects: Vec<PlannedObject> = planner
             .ids
             .iter()
             .enumerate()
@@ -683,9 +733,32 @@ pub(crate) fn plan(
                 winner: planner.winners[i],
             })
             .collect();
+        if sim.diagnostics_enabled() {
+            for object in &objects {
+                for event in &object.motion.departures {
+                    let to = match sim.object(object.id)?.output {
+                        Output::Downstream { segment, .. } => Some(segment),
+                        _ => None,
+                    };
+                    planner
+                        .diagnostics
+                        .push(crate::simulation::Diagnostic::Transfer {
+                            item: event.item,
+                            from: object.id,
+                            to,
+                            time: if sim.config().speed == 0.0 {
+                                0.0
+                            } else {
+                                event.time.value() / sim.config().speed
+                            },
+                        });
+                }
+            }
+        }
         Ok(FramePlan {
             objects,
             work: planner.work,
+            diagnostics: std::mem::take(&mut planner.diagnostics),
         })
     })();
     *work = planner.work;

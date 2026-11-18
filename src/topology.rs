@@ -3,6 +3,14 @@ use crate::ports::Input;
 
 #[derive(Clone, Copy, Debug)]
 pub enum Edit {
+    Link {
+        upstream: SegmentId,
+        downstream: SegmentId,
+        input: usize,
+    },
+    Unlink {
+        upstream: SegmentId,
+    },
     Cut {
         segment: SegmentId,
         at: f64,

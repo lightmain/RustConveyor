@@ -5,7 +5,7 @@ use std::io::{self, Write};
 use std::time::Instant;
 
 pub const BUFFER_CAPACITY: usize = 8192;
-pub const HEADER: &str = "case,repeat,attempt,success,error,frame,B,I,M,J,Q,K,produced,consumed,transferred,height,visited_nodes,visited_blocks,visited_items,lazy_covers,moved_items,undo_entries,allocated_nodes,released_nodes,numerical_repairs,edit_ns,boundary_plan_ns,motion_ns,boundary_commit_ns,stats_ns,rollback_ns,record_ns,frame_total_ns,loop_total_ns,finalize_ns,before_B,before_I,before_M,before_J,before_Q";
+pub const HEADER: &str = "case,repeat,attempt,success,error,frame,B,I,M,J,Q,K,produced,consumed,transferred,height,visited_nodes,visited_blocks,visited_items,lazy_covers,moved_items,undo_entries,allocated_nodes,released_nodes,numerical_repairs,edit_ns,boundary_plan_ns,motion_ns,boundary_commit_ns,stats_ns,rollback_ns,record_ns,frame_total_ns,loop_total_ns,finalize_ns,before_B,before_I,before_M,before_J,before_Q,predictions,seed_predictions,seeds,finalizations,notifications,enqueues,dequeues,reservations,trajectory_nodes,trajectory_queries,query_depth,boundary_queries,trajectory_released,trajectory_bytes,scratch_bytes,read_nodes,read_blocks,read_items,topology_neighbors";
 
 struct Record {
     case: &'static str,
@@ -83,7 +83,7 @@ impl<W: Write> Recorder<W> {
             let s = f.stats;
             let w = f.work;
             let b = f.before;
-            writeln!(
+            write!(
                 self.writer,
                 "{},{},{},{},{:?},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
                 r.case,
@@ -126,6 +126,30 @@ impl<W: Write> Recorder<W> {
                 b.segments,
                 b.junctions,
                 b.storage_blocks
+            )?;
+            let p = f.planning;
+            writeln!(
+                self.writer,
+                ",{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
+                p.predictions,
+                p.seed_predictions,
+                p.seeds,
+                p.finalizations,
+                p.notifications,
+                p.enqueues,
+                p.dequeues,
+                p.reservations,
+                p.trajectory_nodes,
+                p.trajectory_queries,
+                p.query_depth,
+                p.boundary_queries,
+                p.trajectory_released,
+                p.trajectory_bytes,
+                p.scratch_bytes,
+                w.read_nodes,
+                w.read_blocks,
+                w.read_items,
+                f.topology_neighbors
             )?;
         }
         self.writer.flush()?;

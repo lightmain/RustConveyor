@@ -1,10 +1,31 @@
 //! AVL rope with fixed-capacity circular leaves. All mutations have local undo.
 use crate::{Error, ItemId, SegmentId};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, LinkedList, VecDeque};
 use std::rc::{Rc, Weak};
 
 pub const CAPACITY: usize = 64;
+#[derive(Clone, Copy, Default)]
+pub(crate) struct ReadWork {
+    pub nodes: u64,
+    pub blocks: u64,
+    pub items: u64,
+}
+thread_local! {
+    static READ_WORK: Cell<ReadWork> = const {Cell::new(ReadWork {nodes: 0, blocks: 0, items: 0})};
+}
+pub(crate) fn read_work() -> ReadWork {
+    READ_WORK.with(Cell::get)
+}
+fn read(nodes: u64, blocks: u64, items: u64) {
+    READ_WORK.with(|c| {
+        let mut n = c.get();
+        n.nodes += nodes;
+        n.blocks += blocks;
+        n.items += items;
+        c.set(n);
+    });
+}
 type Link = Rc<NodeCell>;
 type Root = Option<Link>;
 struct NodeCell(RefCell<Node>);
@@ -185,6 +206,9 @@ impl Index {
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Work {
+    pub read_nodes: u64,
+    pub read_blocks: u64,
+    pub read_items: u64,
     pub visited_nodes: u64,
     pub visited_blocks: u64,
     pub visited_items: u64,
@@ -264,6 +288,7 @@ impl Journal {
 }
 
 fn stats(root: &Root) -> Summary {
+    read(u64::from(root.is_some()), 0, 0);
     root.as_ref()
         .map_or(Summary::default(), |n| n.borrow().summary)
 }
@@ -564,6 +589,7 @@ fn prefix_state(
     inherited_tight: bool,
     minimum: f64,
 ) -> Result<Distance, Error> {
+    read(1, 0, 0);
     let n = node.borrow();
     if count > n.summary.count {
         return Err(Error::InvalidItem);
@@ -579,12 +605,17 @@ fn prefix_state(
         return Ok(n.summary.distance);
     }
     match &n.kind {
-        Kind::Leaf { items, .. } => Ok(distance_sum(items.iter().take(count))),
+        Kind::Leaf { items, .. } => {
+            read(0, 1, count as u64);
+            Ok(distance_sum(items.iter().take(count)))
+        }
         Kind::Branch { left, right } => {
+            read(1, 0, 0);
             let left_count = left.borrow().summary.count;
             if count <= left_count {
                 prefix_state(left, count, false, minimum)
             } else {
+                read(1, 0, 0);
                 Ok(left.borrow().summary.distance.combine(prefix_state(
                     right,
                     count - left_count,
@@ -602,21 +633,26 @@ fn item_at(
     inherited_tight: bool,
     minimum: f64,
 ) -> Result<(ItemId, f64), Error> {
+    read(1, 0, 0);
     let n = node.borrow();
     if at >= n.summary.count {
         return Err(Error::InvalidItem);
     }
     let is_tight = inherited_tight || n.tight;
     match &n.kind {
-        Kind::Leaf { items, .. } => Ok((
-            items[at].id,
-            if is_tight {
-                minimum
-            } else {
-                items[at].distance.value()
-            },
-        )),
+        Kind::Leaf { items, .. } => {
+            read(0, 1, 1);
+            Ok((
+                items[at].id,
+                if is_tight {
+                    minimum
+                } else {
+                    items[at].distance.value()
+                },
+            ))
+        }
         Kind::Branch { left, right } => {
+            read(1, 0, 0);
             let left_count = left.borrow().summary.count;
             if at < left_count {
                 item_at(left, at, is_tight, minimum)
