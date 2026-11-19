@@ -1,0 +1,15 @@
+{
+  "formal_samples": 18228376,
+  "core_groups": 164,
+  "grid_groups": 21,
+  "c1_groups": 14,
+  "edit_groups": 12,
+  "tail_runs": 11,
+  "commands": 23,
+  "retained_samples": 227,
+  "checked_links": 12,
+  "unexpected_errors": 0,
+  "delivery_digest": "3ff67ed7df8a22898f641e6121b15ad35db856e98ebf3d3a9a69c4e603e6cb4a",
+  "competition_processes_alive": 0,
+  "raw_directory": "/tmp/rust-conveyor-perf-20261119.rkxdsP"
+}

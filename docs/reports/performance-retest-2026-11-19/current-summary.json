@@ -1,0 +1,996 @@
+{
+  "groups": [
+    {
+      "case": "merge2_equal",
+      "n": 4,
+      "samples": 50000,
+      "frame_ns": {
+        "p50": 2917,
+        "p95": 5333,
+        "p99": 5667,
+        "max": 70209
+      },
+      "max_work": {
+        "objects": 3,
+        "items": 18,
+        "probes": 3,
+        "candidates": 2,
+        "requests": 2,
+        "graph_visits": 27,
+        "trajectory_queries": 56,
+        "read_nodes": 73,
+        "visited_nodes": 48,
+        "undo_entries": 39,
+        "scratch_bytes": 1732
+      },
+      "consumed": 3275,
+      "transferred": 3305,
+      "plan_ns": {
+        "p50": 1750,
+        "p95": 2500,
+        "p99": 2667,
+        "max": 61625
+      },
+      "motion_ns": {
+        "p50": 583,
+        "p95": 1208,
+        "p99": 1292,
+        "max": 11208
+      },
+      "commit_ns": {
+        "p50": 41,
+        "p95": 417,
+        "p99": 500,
+        "max": 6167
+      },
+      "stats_ns": {
+        "p50": 459,
+        "p95": 1000,
+        "p99": 1126,
+        "max": 13460
+      }
+    },
+    {
+      "case": "merge3_absent_priority",
+      "n": 5,
+      "samples": 50000,
+      "frame_ns": {
+        "p50": 3208,
+        "p95": 5708,
+        "p99": 5917,
+        "max": 40792
+      },
+      "max_work": {
+        "objects": 4,
+        "items": 18,
+        "probes": 4,
+        "candidates": 2,
+        "requests": 2,
+        "graph_visits": 34,
+        "trajectory_queries": 56,
+        "read_nodes": 75,
+        "visited_nodes": 48,
+        "undo_entries": 40,
+        "scratch_bytes": 2088
+      },
+      "consumed": 3340,
+      "transferred": 3370,
+      "plan_ns": {
+        "p50": 1958,
+        "p95": 2750,
+        "p99": 2875,
+        "max": 37917
+      },
+      "motion_ns": {
+        "p50": 625,
+        "p95": 1291,
+        "p99": 1334,
+        "max": 26334
+      },
+      "commit_ns": {
+        "p50": 41,
+        "p95": 458,
+        "p99": 500,
+        "max": 25625
+      },
+      "stats_ns": {
+        "p50": 500,
+        "p95": 1083,
+        "p99": 1208,
+        "max": 12166
+      }
+    },
+    {
+      "case": "merge3_dt017",
+      "n": 5,
+      "samples": 50000,
+      "frame_ns": {
+        "p50": 3459,
+        "p95": 6041,
+        "p99": 6417,
+        "max": 36542
+      },
+      "max_work": {
+        "objects": 4,
+        "items": 24,
+        "probes": 4,
+        "candidates": 2,
+        "requests": 2,
+        "graph_visits": 34,
+        "trajectory_queries": 62,
+        "read_nodes": 90,
+        "visited_nodes": 54,
+        "undo_entries": 44,
+        "scratch_bytes": 2088
+      },
+      "consumed": 3340,
+      "transferred": 3370,
+      "plan_ns": {
+        "p50": 2000,
+        "p95": 2792,
+        "p99": 3000,
+        "max": 34666
+      },
+      "motion_ns": {
+        "p50": 792,
+        "p95": 1416,
+        "p99": 1500,
+        "max": 27083
+      },
+      "commit_ns": {
+        "p50": 41,
+        "p95": 458,
+        "p99": 541,
+        "max": 11542
+      },
+      "stats_ns": {
+        "p50": 583,
+        "p95": 1166,
+        "p99": 1293,
+        "max": 13082
+      }
+    },
+    {
+      "case": "merge3_dt025",
+      "n": 5,
+      "samples": 50000,
+      "frame_ns": {
+        "p50": 5875,
+        "p95": 6417,
+        "p99": 7709,
+        "max": 107542
+      },
+      "max_work": {
+        "objects": 4,
+        "items": 24,
+        "probes": 4,
+        "candidates": 2,
+        "requests": 2,
+        "graph_visits": 34,
+        "trajectory_queries": 61,
+        "read_nodes": 94,
+        "visited_nodes": 54,
+        "undo_entries": 45,
+        "scratch_bytes": 2088
+      },
+      "consumed": 49940,
+      "transferred": 49965,
+      "plan_ns": {
+        "p50": 2750,
+        "p95": 2958,
+        "p99": 3625,
+        "max": 93375
+      },
+      "motion_ns": {
+        "p50": 1417,
+        "p95": 1542,
+        "p99": 1875,
+        "max": 38708
+      },
+      "commit_ns": {
+        "p50": 459,
+        "p95": 542,
+        "p99": 625,
+        "max": 35917
+      },
+      "stats_ns": {
+        "p50": 1125,
+        "p95": 1291,
+        "p99": 1500,
+        "max": 16583
+      }
+    },
+    {
+      "case": "merge3_equal",
+      "n": 5,
+      "samples": 50000,
+      "frame_ns": {
+        "p50": 3500,
+        "p95": 6041,
+        "p99": 6334,
+        "max": 38250
+      },
+      "max_work": {
+        "objects": 4,
+        "items": 24,
+        "probes": 4,
+        "candidates": 2,
+        "requests": 2,
+        "graph_visits": 34,
+        "trajectory_queries": 62,
+        "read_nodes": 90,
+        "visited_nodes": 54,
+        "undo_entries": 44,
+        "scratch_bytes": 2088
+      },
+      "consumed": 3275,
+      "transferred": 3305,
+      "plan_ns": {
+        "p50": 2000,
+        "p95": 2833,
+        "p99": 2959,
+        "max": 36375
+      },
+      "motion_ns": {
+        "p50": 792,
+        "p95": 1416,
+        "p99": 1500,
+        "max": 25250
+      },
+      "commit_ns": {
+        "p50": 41,
+        "p95": 458,
+        "p99": 541,
+        "max": 14667
+      },
+      "stats_ns": {
+        "p50": 583,
+        "p95": 1166,
+        "p99": 1292,
+        "max": 15625
+      }
+    },
+    {
+      "case": "merge3_priority",
+      "n": 5,
+      "samples": 50000,
+      "frame_ns": {
+        "p50": 3542,
+        "p95": 6125,
+        "p99": 6500,
+        "max": 50292
+      },
+      "max_work": {
+        "objects": 4,
+        "items": 24,
+        "probes": 4,
+        "candidates": 2,
+        "requests": 2,
+        "graph_visits": 34,
+        "trajectory_queries": 62,
+        "read_nodes": 90,
+        "visited_nodes": 54,
+        "undo_entries": 44,
+        "scratch_bytes": 2088
+      },
+      "consumed": 3340,
+      "transferred": 3370,
+      "plan_ns": {
+        "p50": 2041,
+        "p95": 2834,
+        "p99": 3000,
+        "max": 41125
+      },
+      "motion_ns": {
+        "p50": 792,
+        "p95": 1458,
+        "p99": 1542,
+        "max": 41917
+      },
+      "commit_ns": {
+        "p50": 41,
+        "p95": 459,
+        "p99": 542,
+        "max": 4000
+      },
+      "stats_ns": {
+        "p50": 584,
+        "p95": 1167,
+        "p99": 1334,
+        "max": 20333
+      }
+    },
+    {
+      "case": "ring_full",
+      "n": 64,
+      "samples": 50000,
+      "frame_ns": {
+        "p50": 4042,
+        "p95": 5000,
+        "p99": 5375,
+        "max": 48917
+      },
+      "max_work": {
+        "objects": 2,
+        "items": 256,
+        "probes": 2,
+        "candidates": 2,
+        "requests": 0,
+        "graph_visits": 24,
+        "trajectory_queries": 16,
+        "read_nodes": 45,
+        "visited_nodes": 16,
+        "undo_entries": 12,
+        "scratch_bytes": 1208
+      },
+      "consumed": 0,
+      "transferred": 0,
+      "plan_ns": {
+        "p50": 1375,
+        "p95": 1709,
+        "p99": 1875,
+        "max": 44916
+      },
+      "motion_ns": {
+        "p50": 2167,
+        "p95": 2708,
+        "p99": 2875,
+        "max": 35708
+      },
+      "commit_ns": {
+        "p50": 0,
+        "p95": 42,
+        "p99": 42,
+        "max": 11083
+      },
+      "stats_ns": {
+        "p50": 334,
+        "p95": 499,
+        "p99": 541,
+        "max": 32500
+      }
+    },
+    {
+      "case": "ring_full",
+      "n": 1024,
+      "samples": 50000,
+      "frame_ns": {
+        "p50": 4500,
+        "p95": 5625,
+        "p99": 5958,
+        "max": 49000
+      },
+      "max_work": {
+        "objects": 2,
+        "items": 4096,
+        "probes": 2,
+        "candidates": 2,
+        "requests": 0,
+        "graph_visits": 24,
+        "trajectory_queries": 16,
+        "read_nodes": 109,
+        "visited_nodes": 32,
+        "undo_entries": 20,
+        "scratch_bytes": 1208
+      },
+      "consumed": 0,
+      "transferred": 0,
+      "plan_ns": {
+        "p50": 1542,
+        "p95": 2000,
+        "p99": 2125,
+        "max": 38584
+      },
+      "motion_ns": {
+        "p50": 2333,
+        "p95": 2958,
+        "p99": 3083,
+        "max": 45292
+      },
+      "commit_ns": {
+        "p50": 0,
+        "p95": 42,
+        "p99": 42,
+        "max": 9708
+      },
+      "stats_ns": {
+        "p50": 418,
+        "p95": 583,
+        "p99": 665,
+        "max": 12207
+      }
+    },
+    {
+      "case": "ring_full",
+      "n": 16384,
+      "samples": 50000,
+      "frame_ns": {
+        "p50": 4917,
+        "p95": 5792,
+        "p99": 6542,
+        "max": 44666
+      },
+      "max_work": {
+        "objects": 2,
+        "items": 65536,
+        "probes": 2,
+        "candidates": 2,
+        "requests": 0,
+        "graph_visits": 24,
+        "trajectory_queries": 16,
+        "read_nodes": 173,
+        "visited_nodes": 48,
+        "undo_entries": 28,
+        "scratch_bytes": 1208
+      },
+      "consumed": 0,
+      "transferred": 0,
+      "plan_ns": {
+        "p50": 1750,
+        "p95": 2083,
+        "p99": 2334,
+        "max": 39375
+      },
+      "motion_ns": {
+        "p50": 2500,
+        "p95": 2917,
+        "p99": 3292,
+        "max": 33000
+      },
+      "commit_ns": {
+        "p50": 0,
+        "p95": 42,
+        "p99": 42,
+        "max": 750
+      },
+      "stats_ns": {
+        "p50": 541,
+        "p95": 667,
+        "p99": 751,
+        "max": 12876
+      }
+    },
+    {
+      "case": "ring_gap",
+      "n": 64,
+      "samples": 50000,
+      "frame_ns": {
+        "p50": 4000,
+        "p95": 9541,
+        "p99": 13792,
+        "max": 52250
+      },
+      "max_work": {
+        "objects": 2,
+        "items": 255,
+        "probes": 2,
+        "candidates": 2,
+        "requests": 2,
+        "graph_visits": 24,
+        "trajectory_queries": 26,
+        "read_nodes": 97,
+        "visited_nodes": 102,
+        "undo_entries": 68,
+        "scratch_bytes": 1208
+      },
+      "consumed": 0,
+      "transferred": 6250,
+      "plan_ns": {
+        "p50": 1417,
+        "p95": 1833,
+        "p99": 2000,
+        "max": 40333
+      },
+      "motion_ns": {
+        "p50": 1958,
+        "p95": 4959,
+        "p99": 10416,
+        "max": 48208
+      },
+      "commit_ns": {
+        "p50": 0,
+        "p95": 709,
+        "p99": 1958,
+        "max": 16708
+      },
+      "stats_ns": {
+        "p50": 458,
+        "p95": 1042,
+        "p99": 1292,
+        "max": 36041
+      }
+    },
+    {
+      "case": "ring_gap",
+      "n": 1024,
+      "samples": 50000,
+      "frame_ns": {
+        "p50": 4458,
+        "p95": 11041,
+        "p99": 15708,
+        "max": 55167
+      },
+      "max_work": {
+        "objects": 2,
+        "items": 4095,
+        "probes": 2,
+        "candidates": 2,
+        "requests": 2,
+        "graph_visits": 24,
+        "trajectory_queries": 26,
+        "read_nodes": 181,
+        "visited_nodes": 227,
+        "undo_entries": 139,
+        "scratch_bytes": 1208
+      },
+      "consumed": 0,
+      "transferred": 6250,
+      "plan_ns": {
+        "p50": 1542,
+        "p95": 2000,
+        "p99": 2167,
+        "max": 35250
+      },
+      "motion_ns": {
+        "p50": 2166,
+        "p95": 5583,
+        "p99": 11042,
+        "max": 44917
+      },
+      "commit_ns": {
+        "p50": 0,
+        "p95": 959,
+        "p99": 2208,
+        "max": 13167
+      },
+      "stats_ns": {
+        "p50": 543,
+        "p95": 1459,
+        "p99": 1792,
+        "max": 35875
+      }
+    },
+    {
+      "case": "ring_gap",
+      "n": 16384,
+      "samples": 50000,
+      "frame_ns": {
+        "p50": 5083,
+        "p95": 12792,
+        "p99": 17916,
+        "max": 73708
+      },
+      "max_work": {
+        "objects": 2,
+        "items": 65535,
+        "probes": 2,
+        "candidates": 2,
+        "requests": 2,
+        "graph_visits": 24,
+        "trajectory_queries": 26,
+        "read_nodes": 293,
+        "visited_nodes": 362,
+        "undo_entries": 214,
+        "scratch_bytes": 1208
+      },
+      "consumed": 0,
+      "transferred": 6250,
+      "plan_ns": {
+        "p50": 1792,
+        "p95": 2250,
+        "p99": 2459,
+        "max": 47000
+      },
+      "motion_ns": {
+        "p50": 2417,
+        "p95": 6417,
+        "p99": 12042,
+        "max": 55042
+      },
+      "commit_ns": {
+        "p50": 0,
+        "p95": 1166,
+        "p99": 2417,
+        "max": 16083
+      },
+      "stats_ns": {
+        "p50": 667,
+        "p95": 1916,
+        "p99": 2292,
+        "max": 38335
+      }
+    },
+    {
+      "case": "shared_2to2",
+      "n": 6,
+      "samples": 50000,
+      "frame_ns": {
+        "p50": 4708,
+        "p95": 8041,
+        "p99": 8667,
+        "max": 49667
+      },
+      "max_work": {
+        "objects": 5,
+        "items": 22,
+        "probes": 6,
+        "candidates": 4,
+        "requests": 3,
+        "graph_visits": 52,
+        "trajectory_queries": 73,
+        "read_nodes": 105,
+        "visited_nodes": 81,
+        "undo_entries": 67,
+        "scratch_bytes": 2652
+      },
+      "consumed": 3255,
+      "transferred": 6590,
+      "plan_ns": {
+        "p50": 2750,
+        "p95": 3708,
+        "p99": 3917,
+        "max": 42334
+      },
+      "motion_ns": {
+        "p50": 1000,
+        "p95": 1875,
+        "p99": 2000,
+        "max": 41833
+      },
+      "commit_ns": {
+        "p50": 41,
+        "p95": 625,
+        "p99": 709,
+        "max": 11083
+      },
+      "stats_ns": {
+        "p50": 792,
+        "p95": 1666,
+        "p99": 1832,
+        "max": 37541
+      }
+    },
+    {
+      "case": "split3_blocked",
+      "n": 5,
+      "samples": 50000,
+      "frame_ns": {
+        "p50": 4042,
+        "p95": 5958,
+        "p99": 6625,
+        "max": 78833
+      },
+      "max_work": {
+        "objects": 4,
+        "items": 18,
+        "probes": 6,
+        "candidates": 4,
+        "requests": 2,
+        "graph_visits": 46,
+        "trajectory_queries": 39,
+        "read_nodes": 63,
+        "visited_nodes": 60,
+        "undo_entries": 50,
+        "scratch_bytes": 2208
+      },
+      "consumed": 3245,
+      "transferred": 3305,
+      "plan_ns": {
+        "p50": 2375,
+        "p95": 3000,
+        "p99": 3209,
+        "max": 68208
+      },
+      "motion_ns": {
+        "p50": 834,
+        "p95": 1417,
+        "p99": 1542,
+        "max": 37833
+      },
+      "commit_ns": {
+        "p50": 41,
+        "p95": 417,
+        "p99": 500,
+        "max": 10917
+      },
+      "stats_ns": {
+        "p50": 708,
+        "p95": 1251,
+        "p99": 1418,
+        "max": 38207
+      }
+    }
+  ],
+  "edits": [
+    {
+      "case": "create",
+      "n": 64,
+      "occupied": false,
+      "samples": 320,
+      "edit_ns": {
+        "p50": 27917,
+        "p95": 35083,
+        "p99": 42834,
+        "max": 63250
+      },
+      "followup_ns": {
+        "p50": 1583,
+        "p95": 2084,
+        "p99": 2375,
+        "max": 4875
+      }
+    },
+    {
+      "case": "create",
+      "n": 64,
+      "occupied": true,
+      "samples": 320,
+      "edit_ns": {
+        "p50": 100333,
+        "p95": 122083,
+        "p99": 144833,
+        "max": 186041
+      },
+      "followup_ns": {
+        "p50": 3709,
+        "p95": 4875,
+        "p99": 5500,
+        "max": 10375
+      }
+    },
+    {
+      "case": "create",
+      "n": 1024,
+      "occupied": false,
+      "samples": 320,
+      "edit_ns": {
+        "p50": 1005708,
+        "p95": 1117667,
+        "p99": 1175916,
+        "max": 1234125
+      },
+      "followup_ns": {
+        "p50": 2041,
+        "p95": 3042,
+        "p99": 4041,
+        "max": 25541
+      }
+    },
+    {
+      "case": "create",
+      "n": 1024,
+      "occupied": true,
+      "samples": 320,
+      "edit_ns": {
+        "p50": 2639084,
+        "p95": 2865083,
+        "p99": 3148375,
+        "max": 3737542
+      },
+      "followup_ns": {
+        "p50": 4875,
+        "p95": 8250,
+        "p99": 13500,
+        "max": 19375
+      }
+    },
+    {
+      "case": "create",
+      "n": 16384,
+      "occupied": false,
+      "samples": 320,
+      "edit_ns": {
+        "p50": 20124791,
+        "p95": 21282084,
+        "p99": 21601458,
+        "max": 22423625
+      },
+      "followup_ns": {
+        "p50": 10917,
+        "p95": 14083,
+        "p99": 15167,
+        "max": 51375
+      }
+    },
+    {
+      "case": "create",
+      "n": 16384,
+      "occupied": true,
+      "samples": 320,
+      "edit_ns": {
+        "p50": 51766167,
+        "p95": 55094042,
+        "p99": 56175750,
+        "max": 59861584
+      },
+      "followup_ns": {
+        "p50": 17959,
+        "p95": 21667,
+        "p99": 26833,
+        "max": 177416
+      }
+    },
+    {
+      "case": "delete",
+      "n": 64,
+      "occupied": false,
+      "samples": 320,
+      "edit_ns": {
+        "p50": 27167,
+        "p95": 35208,
+        "p99": 45083,
+        "max": 76917
+      },
+      "followup_ns": {
+        "p50": 1167,
+        "p95": 1500,
+        "p99": 1625,
+        "max": 5000
+      }
+    },
+    {
+      "case": "delete",
+      "n": 64,
+      "occupied": true,
+      "samples": 320,
+      "edit_ns": {
+        "p50": 99750,
+        "p95": 122083,
+        "p99": 146792,
+        "max": 162917
+      },
+      "followup_ns": {
+        "p50": 3375,
+        "p95": 4542,
+        "p99": 5000,
+        "max": 6000
+      }
+    },
+    {
+      "case": "delete",
+      "n": 1024,
+      "occupied": false,
+      "samples": 320,
+      "edit_ns": {
+        "p50": 1002792,
+        "p95": 1121584,
+        "p99": 1152209,
+        "max": 1197708
+      },
+      "followup_ns": {
+        "p50": 1500,
+        "p95": 2709,
+        "p99": 3666,
+        "max": 8209
+      }
+    },
+    {
+      "case": "delete",
+      "n": 1024,
+      "occupied": true,
+      "samples": 320,
+      "edit_ns": {
+        "p50": 2633000,
+        "p95": 2864167,
+        "p99": 3087583,
+        "max": 3500833
+      },
+      "followup_ns": {
+        "p50": 4334,
+        "p95": 7333,
+        "p99": 12500,
+        "max": 22083
+      }
+    },
+    {
+      "case": "delete",
+      "n": 16384,
+      "occupied": false,
+      "samples": 320,
+      "edit_ns": {
+        "p50": 20105709,
+        "p95": 21286417,
+        "p99": 21742542,
+        "max": 24834750
+      },
+      "followup_ns": {
+        "p50": 9583,
+        "p95": 12208,
+        "p99": 13625,
+        "max": 17416
+      }
+    },
+    {
+      "case": "delete",
+      "n": 16384,
+      "occupied": true,
+      "samples": 320,
+      "edit_ns": {
+        "p50": 51860917,
+        "p95": 54991792,
+        "p99": 56593458,
+        "max": 63458167
+      },
+      "followup_ns": {
+        "p50": 16167,
+        "p95": 18959,
+        "p99": 20834,
+        "max": 28042
+      }
+    }
+  ],
+  "functional": [
+    {
+      "case": "merge2_prifalse_absentfalse",
+      "dt": "0.016666666666666666",
+      "transfers": "80",
+      "slot0": "40",
+      "slot1": "40",
+      "slot2": "0",
+      "consumed": "108",
+      "checked": "true"
+    },
+    {
+      "case": "merge3_prifalse_absentfalse",
+      "dt": "0.016666666666666666",
+      "transfers": "80",
+      "slot0": "26",
+      "slot1": "27",
+      "slot2": "27",
+      "consumed": "108",
+      "checked": "true"
+    },
+    {
+      "case": "merge3_prifalse_absentfalse",
+      "dt": "0.017",
+      "transfers": "80",
+      "slot0": "26",
+      "slot1": "27",
+      "slot2": "27",
+      "consumed": "108",
+      "checked": "true"
+    },
+    {
+      "case": "merge3_prifalse_absentfalse",
+      "dt": "0.25",
+      "transfers": "80",
+      "slot0": "27",
+      "slot1": "27",
+      "slot2": "26",
+      "consumed": "108",
+      "checked": "true"
+    },
+    {
+      "case": "merge3_pritrue_absentfalse",
+      "dt": "0.017",
+      "transfers": "80",
+      "slot0": "0",
+      "slot1": "40",
+      "slot2": "40",
+      "consumed": "108",
+      "checked": "true"
+    },
+    {
+      "case": "merge3_pritrue_absenttrue",
+      "dt": "0.017",
+      "transfers": "80",
+      "slot0": "40",
+      "slot1": "0",
+      "slot2": "40",
+      "consumed": "108",
+      "checked": "true"
+    },
+    {
+      "case": "split3_blocked",
+      "dt": "0.016666666666666666",
+      "transfers": "114",
+      "slot0": "0",
+      "slot1": "0",
+      "slot2": "0",
+      "consumed": "102",
+      "checked": "true"
+    }
+  ],
+  "c1_rows": 700000,
+  "edit_rows": 3840
+}

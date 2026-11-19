@@ -20,6 +20,13 @@ GUI 已改为二维方格世界；当前中心线修改仍属于 **alpha-1.1**�
 crate 版本保持 `0.1.1`，不移动已有里程碑标签。下列 alpha-1.1 性能证据对应历史单出口版本。
 当前界面操作与预设见 [方格世界使用说明](docs/reports/grid-viewer.md)。
 
+中心线是后续唯一的产品技术路线。当前几何仍为半格臂数组，交互增删仍全量发布世界；
+已有旧方格 AVL 局部编辑尚未接入该路线。
+[中心线调用 AVL split/join 的具体重构方案](docs/plans/plan-centerline-avl-refactor.md)
+规定共享树内核、稳定臂索引、双树切合、局部端口编辑与事务；
+[任务与验收清单](docs/plans/centerline-avl-refactor-tasks.md)记录实施顺序。
+该方案于 2026-11-19 完成文档记录，代码实施尚未开始。
+
 核心只依赖标准库、安全 Rust；图形依赖仅属于独立的 `conveyor_viewer` crate。
 默认 Cargo 目标仍是核心 CLI。启动观察器并按
 [功能验收步骤](docs/reports/alpha-1.1-functional-acceptance.md)观察接缝、合并、环与汇入：

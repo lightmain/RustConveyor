@@ -1,0 +1,874 @@
+{
+  "revision": "0247f02f39f7f662d5eedafd07566b7d8a760b58",
+  "date": "2026-11-19T21:01:10.898082+08:00",
+  "environment": {
+    "platform": "macOS-26.5.1-arm64-arm-64bit",
+    "hardware": "Mac16,7",
+    "cpu": "Apple M4 Pro",
+    "logical_cpu": "14",
+    "memory_bytes": "51539607552",
+    "os": "ProductName:\t\tmacOS\nProductVersion:\t\t26.5.1\nBuildVersion:\t\t25F80",
+    "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)\nbinary: rustc\ncommit-hash: 48a229ceaefd4985c50990b14116b6d856af0985\ncommit-date: 2026-09-01\nhost: aarch64-apple-darwin\nrelease: 1.98.1\nLLVM version: 22.1.8",
+    "cargo": "cargo 1.98.1 (797e8a9bc 2026-08-05)"
+  },
+  "binaries": {
+    "rust_conveyor": "f9db08d46eba67d475a3e74ce90314ff3bc96f11ab2bc4a94ba24b2781798d96",
+    "grid_bench": "5205ff019ec0098700624519677941223ecddcde84770d1d5390e276be4b70a6",
+    "librust_conveyor.rlib": "611e68442fc04189c07a2a829cdacc4795d024b643d7e217695b93200b36d404"
+  },
+  "sources": {
+    "src/allocation.rs": "3cc1e8bbf52ff02bb7cd39f859a1a227d81422e7dbc91d1cc233421ee361395a",
+    "src/alpha_bench.rs": "e51f33dec3d0575dcc420480afab89cfee49cde8262577a3c4945bf39baedc21",
+    "src/bin/grid_bench.rs": "725d6d86389f8ce95c924dbce98857544360a8bc95e206e4579fb7848b49c11c",
+    "src/branch_plan.rs": "6cf8a85e3ee29b649e85adfb93ebc17088737a60269bcea233debc75f5812cef",
+    "src/centerline.rs": "e74a1ffb3e49baaa094299f9907776dd45c2b6ff9f169151fb6205e00fc7457e",
+    "src/grid.rs": "03f1dc1e917f276e025d31b90a4e598e707022a865375f4c6943591d17ee52da",
+    "src/grid_world.rs": "e7f8c5012ef725a2caac1823608c932a5eb1d5686acfe5aa448b16611b751949",
+    "src/item_queue.rs": "e1561d358b04b33fbd0ff72024a2e6a55c5ba510803feb0490455d8854ddcd94",
+    "src/junction.rs": "dadf9a34146cea8f154fca91671ec8db1277bc23624aa4c43bbcca31ed5fa224",
+    "src/lib.rs": "c01301c4bcbacb8affbf98b1162a614fa0480d332e2768d90514643412c81a59",
+    "src/main.rs": "deb10396240518e69e2ac30587bcefbc208791c9eb584facf07e26630647cb6f",
+    "src/metrics.rs": "9e9df60d369f2427b7e8c275b6819a7c59740b2407a6b450d4a476156fc7c6cf",
+    "src/motion_plan.rs": "e179de4419e215218f128604a4af4dade3ba69be85e57db0ab665578e739cd14",
+    "src/ports.rs": "4e27e5cc369291e53f33a8c523704e387cabf9549d25c1dbc92d436c81f882e7",
+    "src/scenarios.rs": "e36ded9874582075c2dbd613320e6c527b65443d9c355968f2b32fc35e598679",
+    "src/segment.rs": "cb17b897255facf188e5558a6ee50b8f295dce104d90b2b8c59b278d8df17137",
+    "src/simulation.rs": "c44dfa9274966a47e00a4c3f7db4606ea9b739e303719b09a5a502f5e7a64541",
+    "src/topology.rs": "7858be2796c3fbdb574867c9e77dd414202e6380856dbd65f66971e111606f96"
+  },
+  "runs": [
+    {
+      "suite": "scaling",
+      "command": [
+        "/Users/bytedance/home/Develop/PlayGround/RustConveyor/target/release/rust_conveyor",
+        "bench",
+        "--suite",
+        "scaling",
+        "--frames",
+        "10000",
+        "--repeats",
+        "5",
+        "--csv",
+        "/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-scaling.csv"
+      ],
+      "started": "2026-11-19T21:01:13.607575+08:00",
+      "elapsed_seconds": 573.1621915419819,
+      "exit_code": 0,
+      "csv": "/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-scaling.csv",
+      "log": "/tmp/rust-conveyor-perf-20261119.rkxdsP/scaling-runtime.log",
+      "csv_bytes": 431229464,
+      "real_seconds": 573.12,
+      "user_seconds": 564.1,
+      "system_seconds": 4.9,
+      "rss_bytes": 116260864,
+      "sha256": "69b85251ea4fbbc14917b322ff812ff9005cd3a0b3b7db098ea26555731701d5",
+      "log_sha256": "e6a81fcbcf42164ff8f81afd68772742b2963a8ae40b4943945d97655a182f93"
+    },
+    {
+      "suite": "edits",
+      "command": [
+        "/Users/bytedance/home/Develop/PlayGround/RustConveyor/target/release/rust_conveyor",
+        "bench",
+        "--suite",
+        "edits",
+        "--operations",
+        "10000",
+        "--followup-frames",
+        "120",
+        "--repeats",
+        "5",
+        "--csv",
+        "/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-edits.csv"
+      ],
+      "started": "2026-11-19T21:13:58.849659+08:00",
+      "elapsed_seconds": 15.08162391697988,
+      "exit_code": 0,
+      "csv": "/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-edits.csv",
+      "log": "/tmp/rust-conveyor-perf-20261119.rkxdsP/edits-runtime.log",
+      "csv_bytes": 602241461,
+      "real_seconds": 15.06,
+      "user_seconds": 14.66,
+      "system_seconds": 0.22,
+      "rss_bytes": 28573696,
+      "sha256": "93cdc8ad7ef0408ba526de23347594727e183de043bc604c71f3d306e5a09503",
+      "log_sha256": "bb28f72f743a6cbb821bd321ed9ba35520be5cbb82f6fb103753180e72221520"
+    },
+    {
+      "suite": "mixed",
+      "command": [
+        "/Users/bytedance/home/Develop/PlayGround/RustConveyor/target/release/rust_conveyor",
+        "bench",
+        "--suite",
+        "mixed",
+        "--frames",
+        "100000",
+        "--repeats",
+        "5",
+        "--csv",
+        "/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-mixed.csv"
+      ],
+      "started": "2026-11-19T21:14:13.931727+08:00",
+      "elapsed_seconds": 18.581370541942306,
+      "exit_code": 0,
+      "csv": "/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-mixed.csv",
+      "log": "/tmp/rust-conveyor-perf-20261119.rkxdsP/mixed-runtime.log",
+      "csv_bytes": 109867075,
+      "real_seconds": 18.55,
+      "user_seconds": 18.23,
+      "system_seconds": 0.18,
+      "rss_bytes": 32964608,
+      "sha256": "2821924b126e2a339ed73bd86f738bcab8b9714bbf1fbfbdbea2f1a199d9617d",
+      "log_sha256": "592560c01c64c92ba5aea86393679aae7ed35a450676a86a8746c8e78786f2fa"
+    },
+    {
+      "suite": "junction",
+      "command": [
+        "/Users/bytedance/home/Develop/PlayGround/RustConveyor/target/release/rust_conveyor",
+        "bench",
+        "--suite",
+        "junction",
+        "--frames",
+        "10000",
+        "--repeats",
+        "5",
+        "--csv",
+        "/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-junction.csv"
+      ],
+      "started": "2026-11-19T21:14:32.516908+08:00",
+      "elapsed_seconds": 7.309847833006643,
+      "exit_code": 0,
+      "csv": "/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-junction.csv",
+      "log": "/tmp/rust-conveyor-perf-20261119.rkxdsP/junction-runtime.log",
+      "csv_bytes": 29156503,
+      "real_seconds": 7.29,
+      "user_seconds": 7.19,
+      "system_seconds": 0.05,
+      "rss_bytes": 22200320,
+      "sha256": "d8469a8e9297639126185aac8456f5f5e0658e7cf49b3c80434118c01a2cc622",
+      "log_sha256": "e4d4e7ad9776f42d8811faf2fb80ae314b886872c8ea0e2edfdaf0c784f952c2"
+    },
+    {
+      "suite": "rollback",
+      "command": [
+        "/Users/bytedance/home/Develop/PlayGround/RustConveyor/target/release/rust_conveyor",
+        "bench",
+        "--suite",
+        "rollback",
+        "--frames",
+        "10000",
+        "--repeats",
+        "5",
+        "--csv",
+        "/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-rollback.csv"
+      ],
+      "started": "2026-11-19T21:14:39.831170+08:00",
+      "elapsed_seconds": 41.07941891695373,
+      "exit_code": 0,
+      "csv": "/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-rollback.csv",
+      "log": "/tmp/rust-conveyor-perf-20261119.rkxdsP/rollback-runtime.log",
+      "csv_bytes": 82695064,
+      "real_seconds": 41.06,
+      "user_seconds": 40.46,
+      "system_seconds": 0.36,
+      "rss_bytes": 94339072,
+      "sha256": "6a320f5e018136d4d2c35f3dcea2e53110d249532ae9cf040c7968b0b16b496a",
+      "log_sha256": "21af8ea03ef409080b8b79d3035b33465ac8beed1ba0a3faf17525e391916f53"
+    },
+    {
+      "suite": "diagnostics",
+      "command": [
+        "/Users/bytedance/home/Develop/PlayGround/RustConveyor/target/release/rust_conveyor",
+        "bench",
+        "--suite",
+        "diagnostics",
+        "--operations",
+        "10000",
+        "--csv",
+        "/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-diagnostics.csv"
+      ],
+      "started": "2026-11-19T21:15:20.912822+08:00",
+      "elapsed_seconds": 1.3623835829785094,
+      "exit_code": 0,
+      "csv": "/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-diagnostics.csv",
+      "log": "/tmp/rust-conveyor-perf-20261119.rkxdsP/diagnostics-runtime.log",
+      "csv_bytes": 2132395,
+      "real_seconds": 1.34,
+      "user_seconds": 1.3,
+      "system_seconds": 0.02,
+      "rss_bytes": 110772224,
+      "sha256": "1038ce20a71430d6d818a738751b77c926dd918209c95da15196ada046aa930b",
+      "log_sha256": "6d8be95e51cb3dee5f310c20c137919b91c9bb358ebd9cdc31a9600e02adf251"
+    },
+    {
+      "suite": "rings",
+      "command": [
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/rings-fixture",
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-rings.csv"
+      ],
+      "started": "2026-11-19T21:22:14.615462+08:00",
+      "elapsed_seconds": 1147.2903672079556,
+      "exit_code": 0,
+      "csv": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-rings.csv",
+      "log": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/rings-runtime.log",
+      "csv_bytes": 197270172,
+      "real_seconds": 1147.3,
+      "user_seconds": 1127.66,
+      "system_seconds": 11.22,
+      "rss_bytes": 132333568,
+      "sha256": "34de29c00333f32d0970156704b1f403fc17442a7eac394804316eec5c52f159",
+      "log_sha256": "4e2abb4d088af91c869628ead811ab8e6aeeb3b489e2aef397bf94c8b546d483"
+    },
+    {
+      "suite": "topology",
+      "command": [
+        "/Users/bytedance/home/Develop/PlayGround/RustConveyor/target/release/rust_conveyor",
+        "bench",
+        "--suite",
+        "alpha11-edits",
+        "--operations",
+        "10000",
+        "--followup-frames",
+        "120",
+        "--repeats",
+        "5",
+        "--csv",
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-topology.csv"
+      ],
+      "started": "2026-11-19T21:41:21.943304+08:00",
+      "elapsed_seconds": 162.34417708299588,
+      "exit_code": 0,
+      "csv": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-topology.csv",
+      "log": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/topology-runtime.log",
+      "csv_bytes": 1272094370,
+      "real_seconds": 162.26,
+      "user_seconds": 160.15,
+      "system_seconds": 1.24,
+      "rss_bytes": 18792448,
+      "sha256": "90701f7d0fe838a114e3ce14b980a93230e76eb9f0e594ad87ce7b3ff934b5b3",
+      "log_sha256": "b3e41103deb49586727b89087de1ee5a62bd59ffe92be9e188a6578e650b521b"
+    },
+    {
+      "suite": "grid",
+      "command": [
+        "/Users/bytedance/home/Develop/PlayGround/RustConveyor/target/release/grid_bench",
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-grid.csv",
+        "256"
+      ],
+      "started": "2026-11-19T21:44:04.287696+08:00",
+      "elapsed_seconds": 11.29572554200422,
+      "exit_code": 0,
+      "csv": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-grid.csv",
+      "log": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/grid-runtime.log",
+      "csv_bytes": 444088,
+      "real_seconds": 11.27,
+      "user_seconds": 10.7,
+      "system_seconds": 0.1,
+      "rss_bytes": 236077056,
+      "sha256": "345635342f9aa515df547143bb8c77e136db23ca4e87dc52597b8dba4f58a605",
+      "log_sha256": "757aa268fe1d362e4197de414562e9e91758a84f63fe5623974ea02f37423158"
+    },
+    {
+      "suite": "c1-functional",
+      "command": [
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/current-core",
+        "functional",
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/c1-functional.csv",
+        "1",
+        "1"
+      ],
+      "started": "2026-11-19T21:44:16.194193+08:00",
+      "elapsed_seconds": 0.10277979192323983,
+      "exit_code": 0,
+      "csv": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/c1-functional.csv",
+      "log": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/c1-functional-runtime.log",
+      "competition_processes": 0,
+      "real_seconds": 0.08,
+      "user_seconds": 0.06,
+      "system_seconds": 0.0,
+      "rss_bytes": 11321344,
+      "sha256": "309d73a57ef894b989e43b663df4b7ceadb4a4e3e094423c7375e047d288aff0",
+      "csv_bytes": 461,
+      "log_sha256": "cec8b67808ffea25657194c3fb7d18fac7319083b74929d57193c2f3249c0689"
+    },
+    {
+      "suite": "c1",
+      "command": [
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/current-core",
+        "c1",
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/c1.csv",
+        "10000",
+        "5"
+      ],
+      "started": "2026-11-19T21:44:16.297794+08:00",
+      "elapsed_seconds": 6.070239125052467,
+      "exit_code": 0,
+      "csv": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/c1.csv",
+      "log": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/c1-runtime.log",
+      "competition_processes": 0,
+      "real_seconds": 6.04,
+      "user_seconds": 5.94,
+      "system_seconds": 0.07,
+      "rss_bytes": 33423360,
+      "sha256": "13115d7ebf897fe54bce8b64d48da26a2b106533ed96e5c560eed4b49f6106aa",
+      "csv_bytes": 56068041,
+      "log_sha256": "4095fa0c9a6dbd0ca25f94d34b809a7f222e1a4d363f26e39e43d40e97129f10"
+    },
+    {
+      "suite": "live-edits",
+      "command": [
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/current-core",
+        "edits",
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/live-edits.csv",
+        "128",
+        "5"
+      ],
+      "started": "2026-11-19T21:44:22.369350+08:00",
+      "elapsed_seconds": 49.33524616691284,
+      "exit_code": 0,
+      "csv": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/live-edits.csv",
+      "log": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/live-edits-runtime.log",
+      "competition_processes": 0,
+      "real_seconds": 49.31,
+      "user_seconds": 48.79,
+      "system_seconds": 0.34,
+      "rss_bytes": 31997952,
+      "sha256": "4ef877a5e0ecd8d75c501cde2927c925c74864d3cca7cefad25e4b2d394920e1",
+      "csv_bytes": 186683,
+      "log_sha256": "7acc2c7fbfed4f12a90e0a47205417d621d825f34fd7a7ce568afd019881e905"
+    },
+    {
+      "suite": "tail-plain-short",
+      "command": [
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/current-core",
+        "tail",
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-plain-short.csv",
+        "10000",
+        "5",
+        "stable",
+        "plain"
+      ],
+      "started": "2026-11-19T21:45:11.705508+08:00",
+      "elapsed_seconds": 1.1532614170573652,
+      "exit_code": 0,
+      "csv": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-plain-short.csv",
+      "log": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-plain-short-runtime.log",
+      "competition_processes": 0,
+      "real_seconds": 1.13,
+      "user_seconds": 1.11,
+      "system_seconds": 0.01,
+      "rss_bytes": 11534336,
+      "sha256": "b05ef02e6d789f13c89a063ef97345365922aad967577b3dc58bac22b451fecd",
+      "csv_bytes": 3694865,
+      "log_sha256": "02b8b5b50b617d63147b36fc64589798db32831adffa2cd5b6839f406c0cb0ee"
+    },
+    {
+      "suite": "tail-plain-extended",
+      "command": [
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/current-core",
+        "tail",
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-plain-extended.csv",
+        "200000",
+        "5",
+        "stable",
+        "plain"
+      ],
+      "started": "2026-11-19T21:45:12.860226+08:00",
+      "elapsed_seconds": 22.41194370901212,
+      "exit_code": 0,
+      "csv": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-plain-extended.csv",
+      "log": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-plain-extended-runtime.log",
+      "competition_processes": 0,
+      "real_seconds": 22.39,
+      "user_seconds": 22.03,
+      "system_seconds": 0.22,
+      "rss_bytes": 37142528,
+      "sha256": "6aa9a4992282457dfef38f00ca6d7879a108280f7c3732068f6c71cfa0db5edc",
+      "csv_bytes": 75449516,
+      "log_sha256": "148d62912b5cd05bd66dcbcc967bb92c024f9b09b7238e653dc1cce361b156b5"
+    },
+    {
+      "suite": "tail-probe-short",
+      "command": [
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/current-core",
+        "tail",
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-probe-short.csv",
+        "10000",
+        "5",
+        "stable",
+        "probe"
+      ],
+      "started": "2026-11-19T21:45:35.273995+08:00",
+      "elapsed_seconds": 1.194327124976553,
+      "exit_code": 0,
+      "csv": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-probe-short.csv",
+      "log": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-probe-short-runtime.log",
+      "competition_processes": 0,
+      "real_seconds": 1.17,
+      "user_seconds": 1.12,
+      "system_seconds": 0.03,
+      "rss_bytes": 12943360,
+      "sha256": "fb6cfebad7cec1275d341d9fcc2d877e634217c925bd4a8aff08b6d0b6fa3323",
+      "csv_bytes": 3744895,
+      "log_sha256": "c872eb09654fa77c5421755469c0b9a3b6127516af764cd903c42b05e568a4aa"
+    },
+    {
+      "suite": "tail-probe-extended",
+      "command": [
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/current-core",
+        "tail",
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-probe-extended.csv",
+        "200000",
+        "5",
+        "stable",
+        "probe"
+      ],
+      "started": "2026-11-19T21:45:36.470918+08:00",
+      "elapsed_seconds": 22.973350916989148,
+      "exit_code": 0,
+      "csv": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-probe-extended.csv",
+      "log": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-probe-extended-runtime.log",
+      "competition_processes": 0,
+      "real_seconds": 22.95,
+      "user_seconds": 22.19,
+      "system_seconds": 0.64,
+      "rss_bytes": 37060608,
+      "sha256": "310f4ac9eba2e916db01ce2b6a825c017cd0554cc3dab0a7c96bcfcd44aa77cc",
+      "csv_bytes": 76449455,
+      "log_sha256": "860ea1f2a547d45f0ded9bccf7ac55eddf3bc94d9c41817b9d33e2a53ce35eaa"
+    },
+    {
+      "suite": "tail-c1-plain",
+      "command": [
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/current-core",
+        "tail",
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-c1-plain.csv",
+        "200000",
+        "5",
+        "merge3_equal",
+        "plain"
+      ],
+      "started": "2026-11-19T21:45:59.445510+08:00",
+      "elapsed_seconds": 4.082726250053383,
+      "exit_code": 0,
+      "csv": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-c1-plain.csv",
+      "log": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-c1-plain-runtime.log",
+      "competition_processes": 0,
+      "real_seconds": 4.06,
+      "user_seconds": 3.94,
+      "system_seconds": 0.08,
+      "rss_bytes": 36864000,
+      "sha256": "b9a71fec69f626840390d3de94028c5f7da081ba14a550ae57bf665cc99b3d69",
+      "csv_bytes": 73612278,
+      "log_sha256": "e6f3097b8a258d265412487d088abedd55e4bc4665f325bb3dd76b3777b0d5b2"
+    },
+    {
+      "suite": "tail-c1-probe",
+      "command": [
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/current-core",
+        "tail",
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-c1-probe.csv",
+        "200000",
+        "5",
+        "merge3_equal",
+        "probe"
+      ],
+      "started": "2026-11-19T21:46:03.529747+08:00",
+      "elapsed_seconds": 4.550457374891266,
+      "exit_code": 0,
+      "csv": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-c1-probe.csv",
+      "log": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-c1-probe-runtime.log",
+      "competition_processes": 0,
+      "real_seconds": 4.53,
+      "user_seconds": 4.09,
+      "system_seconds": 0.4,
+      "rss_bytes": 36929536,
+      "sha256": "2bd851dd7d2d4932d3091c39c2ed70d87dc10c73db9b10b90af95c26388e3bd5",
+      "csv_bytes": 73617680,
+      "log_sha256": "b15074c6cd01ea6665bf5cdaa2bc1481f3720508080c1da893f151dbec426bc0"
+    },
+    {
+      "suite": "tail-contention",
+      "command": [
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/current-core",
+        "tail",
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-contention.csv",
+        "10000",
+        "5",
+        "stable",
+        "probe"
+      ],
+      "started": "2026-11-19T21:46:08.172408+08:00",
+      "elapsed_seconds": 2.598053542082198,
+      "exit_code": 0,
+      "csv": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-contention.csv",
+      "log": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-contention-runtime.log",
+      "competition_processes": 20,
+      "real_seconds": 2.37,
+      "user_seconds": 1.39,
+      "system_seconds": 0.03,
+      "rss_bytes": 14303232,
+      "sha256": "9febbace189465b76edeaf7648872ab0cddb720655a813d45f0d8348784acfa3",
+      "csv_bytes": 3746049,
+      "log_sha256": "3432eb9858a0f494757fb4449cece263bc53e0290b4bf62a10d1b1b2a6d1a2aa"
+    },
+    {
+      "suite": "tail-c1-contention",
+      "command": [
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/current-core",
+        "tail",
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-c1-contention.csv",
+        "10000",
+        "5",
+        "merge3_equal",
+        "probe"
+      ],
+      "started": "2026-11-19T21:46:11.257732+08:00",
+      "elapsed_seconds": 1.1173434170195833,
+      "exit_code": 0,
+      "csv": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-c1-contention.csv",
+      "log": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-c1-contention-runtime.log",
+      "competition_processes": 20,
+      "real_seconds": 0.63,
+      "user_seconds": 0.23,
+      "system_seconds": 0.02,
+      "rss_bytes": 14073856,
+      "sha256": "b93bf6073eea0b8134b732160de947282727c27166bb230704a5147eff4b5647",
+      "csv_bytes": 3607507,
+      "log_sha256": "bf66dca106c18c7413474a98fa4aeb30426fae402c32311716ffb7971508dec5"
+    },
+    {
+      "suite": "tail-control",
+      "command": [
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/current-core",
+        "tail",
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-control.csv",
+        "10000",
+        "1",
+        "stable",
+        "control"
+      ],
+      "started": "2026-11-19T21:46:12.663315+08:00",
+      "elapsed_seconds": 0.2644354170188308,
+      "exit_code": 0,
+      "csv": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-control.csv",
+      "log": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-control-runtime.log",
+      "competition_processes": 0,
+      "real_seconds": 0.25,
+      "user_seconds": 0.23,
+      "system_seconds": 0.0,
+      "rss_bytes": 11550720,
+      "sha256": "36fd706fed5d191b3811fc683936529cb4c2bd9a5d12346cb91f212bb510d267",
+      "csv_bytes": 769135,
+      "log_sha256": "d5d240334fd596c6d424f4b113d74247a056e9255293b7a52932f21955f71283"
+    },
+    {
+      "suite": "tail-post",
+      "command": [
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/current-core",
+        "tail",
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-post.csv",
+        "10000",
+        "5",
+        "stable",
+        "probe"
+      ],
+      "started": "2026-11-19T21:46:12.928911+08:00",
+      "elapsed_seconds": 1.2012705419911072,
+      "exit_code": 0,
+      "csv": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-post.csv",
+      "log": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-post-runtime.log",
+      "competition_processes": 0,
+      "real_seconds": 1.18,
+      "user_seconds": 1.13,
+      "system_seconds": 0.03,
+      "rss_bytes": 12943360,
+      "sha256": "dbd1b127b1f162c88606b3b96771b53ff910462e4bb193b22fcf96f47d5554b3",
+      "csv_bytes": 3744876,
+      "log_sha256": "3caca18a7f284b959bf46da7b25651bc4ee9d87cfd45bdb2ffcd612c61800ef9"
+    },
+    {
+      "suite": "tail-c1-post",
+      "command": [
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/current-core",
+        "tail",
+        "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-c1-post.csv",
+        "10000",
+        "5",
+        "merge3_equal",
+        "probe"
+      ],
+      "started": "2026-11-19T21:46:14.131513+08:00",
+      "elapsed_seconds": 0.26396366697736084,
+      "exit_code": 0,
+      "csv": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-c1-post.csv",
+      "log": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-c1-post-runtime.log",
+      "competition_processes": 0,
+      "real_seconds": 0.24,
+      "user_seconds": 0.21,
+      "system_seconds": 0.02,
+      "rss_bytes": 12763136,
+      "sha256": "7049df45273ed3bbe1c12fff7d55fa07bfa16aec187d95af6f70c2a1e7199775",
+      "csv_bytes": 3604573,
+      "log_sha256": "d5d3f615c166c518b43c64068d1afdd99de7a95fcbc2200ef06c2e9a722dd287"
+    }
+  ],
+  "rings_fixture": {
+    "binary": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/rings-fixture",
+    "binary_sha256": "8cbccd103e551007e039bb3611167589eac21001082d9b717a93249c20a046f2",
+    "source_sha256": "f19986e206cada10ae51f8ba2c33a38478fa93e48fe0a466e25a6163c830e05f",
+    "reason": "Junction at=0 now creates one object; old fixture supplied two keys.",
+    "production_core_changed": false
+  },
+  "failed_runs": [
+    {
+      "suite": "rings-original-fixture",
+      "command": [
+        "/Users/bytedance/home/Develop/PlayGround/RustConveyor/target/release/rust_conveyor",
+        "bench",
+        "--suite",
+        "alpha11",
+        "--frames",
+        "10000",
+        "--repeats",
+        "5",
+        "--csv",
+        "/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-rings.csv"
+      ],
+      "started": "2026-11-19T21:15:22.276703+08:00",
+      "elapsed_seconds": 272.7559237079695,
+      "exit_code": 1,
+      "csv": "/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-rings-failed.csv",
+      "log": "/tmp/rust-conveyor-perf-20261119.rkxdsP/rings-runtime-failed.log",
+      "csv_bytes": 51921844,
+      "real_seconds": 272.72,
+      "user_seconds": 268.31,
+      "system_seconds": 2.55,
+      "rss_bytes": 32931840,
+      "sha256": "b01ac908326fff87359f3f126c8e9909d3155da3666844021152611420d615dc",
+      "log_sha256": "7866693dac3ac0287162ee002ddd3915d6ca6c3e14200634958df85844f06740"
+    }
+  ],
+  "supplemental_binary": {
+    "binary": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/current-core",
+    "binary_sha256": "f92cee32e3d0c33a39894b0f266ea4e94ad71e308d8be2a1196f26d004872924",
+    "harness_sha256": "19abd22de2fcc51a99ed1e42608a5047af784ded3a60df8f09819cb5200f023b",
+    "rustc_flags": [
+      "--edition",
+      "2024",
+      "-C",
+      "opt-level=3",
+      "-C",
+      "debuginfo=1"
+    ]
+  },
+  "pilot_runs": [
+    {
+      "suite": "pilot-functional",
+      "command": [
+        "/tmp/rust-conveyor-perf-20261119.rkxdsP/current-core",
+        "functional",
+        "/tmp/rust-conveyor-perf-20261119.rkxdsP/pilot-functional.csv",
+        "1",
+        "1"
+      ],
+      "started": "2026-11-19T21:13:43.339830+08:00",
+      "elapsed_seconds": 0.638115584035404,
+      "exit_code": 0,
+      "csv": "/tmp/rust-conveyor-perf-20261119.rkxdsP/pilot-functional.csv",
+      "log": "/tmp/rust-conveyor-perf-20261119.rkxdsP/pilot-functional-runtime.log",
+      "competition_processes": 0
+    },
+    {
+      "suite": "pilot-c1",
+      "command": [
+        "/tmp/rust-conveyor-perf-20261119.rkxdsP/current-core",
+        "c1",
+        "/tmp/rust-conveyor-perf-20261119.rkxdsP/pilot-c1.csv",
+        "64",
+        "1"
+      ],
+      "started": "2026-11-19T21:13:43.978623+08:00",
+      "elapsed_seconds": 0.5815805000020191,
+      "exit_code": 0,
+      "csv": "/tmp/rust-conveyor-perf-20261119.rkxdsP/pilot-c1.csv",
+      "log": "/tmp/rust-conveyor-perf-20261119.rkxdsP/pilot-c1-runtime.log",
+      "competition_processes": 0
+    },
+    {
+      "suite": "pilot-live-edits",
+      "command": [
+        "/tmp/rust-conveyor-perf-20261119.rkxdsP/current-core",
+        "edits",
+        "/tmp/rust-conveyor-perf-20261119.rkxdsP/pilot-live-edits.csv",
+        "2",
+        "1"
+      ],
+      "started": "2026-11-19T21:13:44.562455+08:00",
+      "elapsed_seconds": 0.25372550007887185,
+      "exit_code": 0,
+      "csv": "/tmp/rust-conveyor-perf-20261119.rkxdsP/pilot-live-edits.csv",
+      "log": "/tmp/rust-conveyor-perf-20261119.rkxdsP/pilot-live-edits-runtime.log",
+      "competition_processes": 0
+    },
+    {
+      "suite": "pilot-tail",
+      "command": [
+        "/tmp/rust-conveyor-perf-20261119.rkxdsP/current-core",
+        "tail",
+        "/tmp/rust-conveyor-perf-20261119.rkxdsP/pilot-tail.csv",
+        "64",
+        "1",
+        "stable",
+        "probe"
+      ],
+      "started": "2026-11-19T21:13:44.817911+08:00",
+      "elapsed_seconds": 0.0411164159886539,
+      "exit_code": 0,
+      "csv": "/tmp/rust-conveyor-perf-20261119.rkxdsP/pilot-tail.csv",
+      "log": "/tmp/rust-conveyor-perf-20261119.rkxdsP/pilot-tail-runtime.log",
+      "competition_processes": 0
+    }
+  ],
+  "pilot_correction": {
+    "reason": "Diagnostic reservation profiles retain Rc trajectory references in Frame and last_attempt; immediate trajectory release equality applies only with diagnostic capture off.",
+    "failed_run_file": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/failed-current-pilot-runs.json",
+    "production_code_changed": false,
+    "formal_samples_affected": 0
+  },
+  "raw_files": [
+    {
+      "path": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-diagnostics.csv",
+      "bytes": 2132395,
+      "sha256": "1038ce20a71430d6d818a738751b77c926dd918209c95da15196ada046aa930b"
+    },
+    {
+      "path": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-diagnostics.csv.alloc.csv",
+      "bytes": 334716,
+      "sha256": "29c8c488b2c16887f344ad678f270787efbd216465f8ed92a3c4337c34de21b2"
+    },
+    {
+      "path": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-edits.csv",
+      "bytes": 602241461,
+      "sha256": "93cdc8ad7ef0408ba526de23347594727e183de043bc604c71f3d306e5a09503"
+    },
+    {
+      "path": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-grid.csv",
+      "bytes": 444088,
+      "sha256": "345635342f9aa515df547143bb8c77e136db23ca4e87dc52597b8dba4f58a605"
+    },
+    {
+      "path": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-junction.csv",
+      "bytes": 29156503,
+      "sha256": "d8469a8e9297639126185aac8456f5f5e0658e7cf49b3c80434118c01a2cc622"
+    },
+    {
+      "path": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-mixed.csv",
+      "bytes": 109867075,
+      "sha256": "2821924b126e2a339ed73bd86f738bcab8b9714bbf1fbfbdbea2f1a199d9617d"
+    },
+    {
+      "path": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-rings-failed.csv",
+      "bytes": 51921844,
+      "sha256": "b01ac908326fff87359f3f126c8e9909d3155da3666844021152611420d615dc"
+    },
+    {
+      "path": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-rings.csv",
+      "bytes": 197270172,
+      "sha256": "34de29c00333f32d0970156704b1f403fc17442a7eac394804316eec5c52f159"
+    },
+    {
+      "path": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-rollback.csv",
+      "bytes": 82695064,
+      "sha256": "6a320f5e018136d4d2c35f3dcea2e53110d249532ae9cf040c7968b0b16b496a"
+    },
+    {
+      "path": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-scaling.csv",
+      "bytes": 431229464,
+      "sha256": "69b85251ea4fbbc14917b322ff812ff9005cd3a0b3b7db098ea26555731701d5"
+    },
+    {
+      "path": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/alpha11-topology.csv",
+      "bytes": 1272094370,
+      "sha256": "90701f7d0fe838a114e3ce14b980a93230e76eb9f0e594ad87ce7b3ff934b5b3"
+    },
+    {
+      "path": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/c1-functional.csv",
+      "bytes": 461,
+      "sha256": "309d73a57ef894b989e43b663df4b7ceadb4a4e3e094423c7375e047d288aff0"
+    },
+    {
+      "path": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/c1.csv",
+      "bytes": 56068041,
+      "sha256": "13115d7ebf897fe54bce8b64d48da26a2b106533ed96e5c560eed4b49f6106aa"
+    },
+    {
+      "path": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/live-edits.csv",
+      "bytes": 186683,
+      "sha256": "4ef877a5e0ecd8d75c501cde2927c925c74864d3cca7cefad25e4b2d394920e1"
+    },
+    {
+      "path": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-c1-contention.csv",
+      "bytes": 3607507,
+      "sha256": "b93bf6073eea0b8134b732160de947282727c27166bb230704a5147eff4b5647"
+    },
+    {
+      "path": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-c1-plain.csv",
+      "bytes": 73612278,
+      "sha256": "b9a71fec69f626840390d3de94028c5f7da081ba14a550ae57bf665cc99b3d69"
+    },
+    {
+      "path": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-c1-post.csv",
+      "bytes": 3604573,
+      "sha256": "7049df45273ed3bbe1c12fff7d55fa07bfa16aec187d95af6f70c2a1e7199775"
+    },
+    {
+      "path": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-c1-probe.csv",
+      "bytes": 73617680,
+      "sha256": "2bd851dd7d2d4932d3091c39c2ed70d87dc10c73db9b10b90af95c26388e3bd5"
+    },
+    {
+      "path": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-contention.csv",
+      "bytes": 3746049,
+      "sha256": "9febbace189465b76edeaf7648872ab0cddb720655a813d45f0d8348784acfa3"
+    },
+    {
+      "path": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-control.csv",
+      "bytes": 769135,
+      "sha256": "36fd706fed5d191b3811fc683936529cb4c2bd9a5d12346cb91f212bb510d267"
+    },
+    {
+      "path": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-plain-extended.csv",
+      "bytes": 75449516,
+      "sha256": "6aa9a4992282457dfef38f00ca6d7879a108280f7c3732068f6c71cfa0db5edc"
+    },
+    {
+      "path": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-plain-short.csv",
+      "bytes": 3694865,
+      "sha256": "b05ef02e6d789f13c89a063ef97345365922aad967577b3dc58bac22b451fecd"
+    },
+    {
+      "path": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-post.csv",
+      "bytes": 3744876,
+      "sha256": "dbd1b127b1f162c88606b3b96771b53ff910462e4bb193b22fcf96f47d5554b3"
+    },
+    {
+      "path": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-probe-extended.csv",
+      "bytes": 76449455,
+      "sha256": "310f4ac9eba2e916db01ce2b6a825c017cd0554cc3dab0a7c96bcfcd44aa77cc"
+    },
+    {
+      "path": "/private/tmp/rust-conveyor-perf-20261119.rkxdsP/tail-probe-short.csv",
+      "bytes": 3744895,
+      "sha256": "fb6cfebad7cec1275d341d9fcc2d877e634217c925bd4a8aff08b6d0b6fa3323"
+    }
+  ],
+  "reproduction_assets": {
+    "analyze.py": "0ecdaacca066e479215bc306296d8605c6f5afb193c6667e78bf8d7b2e9a5a0e",
+    "current_core.rs": "19abd22de2fcc51a99ed1e42608a5047af784ded3a60df8f09819cb5200f023b",
+    "render_report.py": "9c0006cc1d92083dd805b4c1793582e6993c7ff0716c7f3cd0bf4a5c28480b05",
+    "rings_fixture.rs": "f19986e206cada10ae51f8ba2c33a38478fa93e48fe0a466e25a6163c830e05f",
+    "run.py": "bb8e9dce727c45688ff1344bc4357bba78d06b6c23b7edd6897c42352889a517",
+    "run_current.py": "782f23721440e73644fc8ac156d2229c0efeb1fd97179825942ce18ca60e85a5",
+    "verify_delivery.py": "4065fc27e7c2da2ad7f310aae54f9604589f0d22126337da5679e7f7a2a0c144"
+  }
+}
