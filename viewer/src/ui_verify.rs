@@ -14,6 +14,9 @@ enum Action {
     WaitFrame(u64),
     Key(egui::Key),
     AdjustPriority(usize),
+    HoldDrag(Coord, Coord, PointerButton),
+    WaitDragFrames(u64),
+    ReleaseDrag(Coord, PointerButton),
 }
 pub struct Verification {
     path: std::path::PathBuf,
@@ -22,6 +25,7 @@ pub struct Verification {
     capture: Option<String>,
     started: std::time::Instant,
     settle: bool,
+    drag_frame: u64,
 }
 impl Verification {
     pub fn new(path: String) -> Self {
@@ -143,12 +147,35 @@ impl Verification {
             Action::Click("传送带".into()),
             Action::Drag(coord(-2, 0), coord(-2, 0), PointerButton::Primary),
             Action::Capture("sources-and-queue.png".into()),
+            Action::Click("运行".into()),
+            Action::HoldDrag(coord(-1, -2), coord(1, -2), PointerButton::Primary),
+            Action::WaitDragFrames(6),
+            Action::ReleaseDrag(coord(1, -2), PointerButton::Primary),
+            Action::Check(|v| {
+                assert!(v.running);
+                assert!(v.model.cells.contains_key(&coord(0, -2)));
+                assert_eq!(v.model.paths.len(), 4);
+                crate::diagnostics::Snapshot::capture(&v.model, None)
+                    .replay()
+                    .unwrap();
+            }),
+            Action::Capture("building-while-running.png".into()),
+            Action::HoldDrag(coord(-1, -2), coord(1, -2), PointerButton::Secondary),
+            Action::WaitDragFrames(6),
+            Action::ReleaseDrag(coord(1, -2), PointerButton::Secondary),
+            Action::Check(|v| {
+                assert!(v.running);
+                assert!(!v.model.cells.contains_key(&coord(0, -2)));
+                assert_eq!(v.model.paths.len(), 3);
+            }),
             Action::Drag(coord(0, 1), coord(0, 3), PointerButton::Secondary),
             Action::Check(|v| {
+                assert!(v.running);
                 assert!(!v.model.cells[&coord(0, 0)].is_split());
                 assert_eq!(v.model.paths.len(), 1);
             }),
             Action::Capture("branch-erased.png".into()),
+            Action::Click("暂停".into()),
             Action::Click("导出诊断快照 · F8".into()),
             Action::Check(|v| {
                 let path = v.last_snapshot.as_ref().expect("snapshot button exported");
@@ -177,6 +204,7 @@ impl Verification {
             capture: None,
             started: std::time::Instant::now(),
             settle: false,
+            drag_frame: 0,
         }
     }
     pub fn input(&mut self, raw: &mut egui::RawInput) {
@@ -279,6 +307,48 @@ impl Verification {
                 self.settle = true;
                 println!("UI DRAG {a:?} -> {b:?} {button:?}");
             }
+            Some(Action::HoldDrag(a, b, button)) => {
+                let start = viewer.screen_cell(a);
+                let end = viewer.screen_cell(b);
+                assert!(viewer.canvas_rect.contains(start) && viewer.canvas_rect.contains(end));
+                self.drag_frame = viewer.model.sim.stats().frame;
+                self.events.extend([
+                    Event::PointerMoved(start),
+                    Event::PointerButton {
+                        pos: start,
+                        button,
+                        pressed: true,
+                        modifiers: Modifiers::NONE,
+                    },
+                    Event::PointerMoved(end),
+                ]);
+                self.settle = true;
+            }
+            Some(Action::WaitDragFrames(count)) => {
+                assert!(viewer.running);
+                assert!(
+                    viewer.gesture.is_some(),
+                    "drag released before advance check"
+                );
+                if viewer.model.sim.stats().frame < self.drag_frame + count {
+                    self.actions.push_front(Action::WaitDragFrames(count));
+                } else {
+                    println!("PASS simulation advanced while dragging");
+                }
+            }
+            Some(Action::ReleaseDrag(p, button)) => {
+                let end = viewer.screen_cell(p);
+                self.events.extend([
+                    Event::PointerMoved(end),
+                    Event::PointerButton {
+                        pos: end,
+                        button,
+                        pressed: false,
+                        modifiers: Modifiers::NONE,
+                    },
+                ]);
+                self.settle = true;
+            }
             Some(Action::Capture(name)) => {
                 self.capture = Some(name);
                 ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(egui::UserData::default()));
@@ -293,7 +363,6 @@ impl Verification {
             }
             Some(Action::WaitFrame(frame)) => {
                 assert!(viewer.running, "waiting for frame while paused");
-                assert!(viewer.gesture.is_none(), "waiting with unfinished gesture");
                 if viewer.model.sim.stats().frame < frame {
                     self.actions.push_front(Action::WaitFrame(frame));
                 }

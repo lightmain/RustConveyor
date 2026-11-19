@@ -523,7 +523,6 @@ impl Viewer {
             self.selected = Some(gesture.start);
             return;
         }
-        self.running = false;
         let mut world: World = self.model.world.clone();
         let path = route(gesture.start, gesture.end, gesture.vertical_first);
         if !gesture.erase
@@ -938,7 +937,7 @@ impl eframe::App for Viewer {
             });
         }
         let now = Instant::now();
-        if self.running && self.gesture.is_none() {
+        if self.running {
             self.accumulator += (now - self.clock).as_secs_f64().min(0.25) * 60.0 * self.rate;
             let steps = (self.accumulator as usize).min(240);
             self.accumulator -= steps as f64;
