@@ -351,76 +351,107 @@ fn diagnostic_replay_reports_changed_errors_and_state() {
 }
 
 #[test]
-fn both_modes_run_all_presets_and_replay_runtime_switches() {
+fn all_presets_run_and_replay() {
     use crate::diagnostics::Snapshot;
-    use rust_conveyor::simulation::JunctionMode;
-    for mode in [JunctionMode::C1, JunctionMode::C2] {
-        for scene in 0..SCENES.len() {
-            let mut m = Model::new(scene).unwrap();
-            m.set_mode(mode);
-            for _ in 0..600 {
-                m.step().unwrap();
-            }
-            let before = m.sim.export().unwrap();
-            m.set_mode(if mode == JunctionMode::C1 {
-                JunctionMode::C2
-            } else {
-                JunctionMode::C1
-            });
-            assert_eq!(m.sim.export().unwrap(), before);
-            for _ in 0..120 {
-                m.step().unwrap();
-            }
-            m.validate_layout().unwrap();
-            Snapshot::capture(&m, None).replay().unwrap();
+    for scene in 0..SCENES.len() {
+        let mut m = Model::new(scene).unwrap();
+        for _ in 0..720 {
+            m.step().unwrap();
         }
+        m.validate_layout().unwrap();
+        Snapshot::capture(&m, None).replay().unwrap();
     }
 }
 
 #[test]
 fn fed_full_ring_has_no_extra_node_slot_and_feeder_removal_rejoins() {
-    use rust_conveyor::simulation::JunctionMode;
-    for mode in [JunctionMode::C1, JunctionMode::C2] {
-        let mut m = Model::new(4).unwrap();
-        m.set_mode(mode);
-        let ring: BTreeSet<_> = m.cells.keys().copied().collect();
-        assert_eq!(ring.len(), 28);
-        let mut world = m.world.clone();
-        draw_belts(
-            &mut world,
-            &route(coord(-3, 2), coord(0, 2), false),
-            Direction::East,
-        );
-        world.insert(coord(-4, 2), Tile::Source);
-        m.apply_world(world).unwrap();
-        for _ in 0..3600 {
-            m.step().unwrap();
-        }
-        let count = m
-            .sim
-            .export()
+    let mut m = Model::new(4).unwrap();
+    let ring: BTreeSet<_> = m.cells.keys().copied().collect();
+    assert_eq!(ring.len(), 28);
+    let mut world = m.world.clone();
+    draw_belts(
+        &mut world,
+        &route(coord(-3, 2), coord(0, 2), false),
+        Direction::East,
+    );
+    world.insert(coord(-4, 2), Tile::Source);
+    m.apply_world(world).unwrap();
+    for _ in 0..3600 {
+        m.step().unwrap();
+    }
+    let count = m
+        .sim
+        .export()
+        .unwrap()
+        .iter()
+        // The feeder's final half-cell lies inside the merge tile but
+        // belongs to the incoming side arm, outside the cyclic route.
+        .filter(|(_, segment, _)| {
+            m.sim
+                .line_path(*segment)
+                .unwrap()
+                .iter()
+                .all(|arm| ring.contains(&arm.position))
+        })
+        .count();
+    assert!(count <= 112, "ring accepted {count} items");
+    let mut world = m.world.clone();
+    world.remove(&coord(-1, 2));
+    m.apply_world(world).unwrap();
+    assert!(!m.cells[&coord(0, 2)].is_merge());
+    m.validate_layout().unwrap();
+    for _ in 0..120 {
+        m.step().unwrap();
+    }
+}
+
+#[test]
+fn legacy_route_spacing_snapshots_load_but_removed_mode_is_rejected() {
+    use crate::diagnostics::Snapshot;
+    use serde_json::{Value, json};
+    let mut m = Model::new(7).unwrap();
+    for _ in 0..90 {
+        m.step().unwrap();
+    }
+    let mut value = serde_json::to_value(Snapshot::capture(&m, None)).unwrap();
+    assert!(value["state"].get("conservative").is_none());
+    assert!(
+        value["operations"]
+            .as_array()
             .unwrap()
             .iter()
-            // The feeder's final half-cell lies inside the merge tile but
-            // belongs to the incoming side arm, outside the cyclic route.
-            .filter(|(_, segment, _)| {
-                m.sim
-                    .line_path(*segment)
-                    .unwrap()
-                    .iter()
-                    .all(|arm| ring.contains(&arm.position))
-            })
-            .count();
-        assert!(count <= 112, "{mode:?} ring accepted {count} items");
-        let mut world = m.world.clone();
-        world.remove(&coord(-1, 2));
-        m.apply_world(world).unwrap();
-        assert!(!m.cells[&coord(0, 2)].is_merge());
-        m.validate_layout().unwrap();
-        for _ in 0..120 {
-            m.step().unwrap();
-        }
+            .all(|op| op["operation"] != "mode")
+    );
+    value["state"]["conservative"] = Value::Bool(false);
+    for segment in value["state"]["segments"].as_array_mut().unwrap() {
+        segment["node_hold"] =
+            format!("{} / output None", segment["node_hold"].as_str().unwrap()).into();
     }
+    value["operations"].as_array_mut().unwrap().insert(
+        0,
+        json!({
+            "operation": "mode", "conservative": false
+        }),
+    );
+    let old = Snapshot::decode(&serde_json::to_vec(&value).unwrap()).unwrap();
+    old.replay().unwrap();
+    assert_eq!(
+        old.resume().unwrap().sim.export().unwrap(),
+        m.sim.export().unwrap()
+    );
+    value["operations"][0]["conservative"] = Value::Bool(true);
+    assert!(
+        Snapshot::decode(&serde_json::to_vec(&value).unwrap())
+            .unwrap_err()
+            .contains("已删除")
+    );
+    value["operations"][0]["conservative"] = Value::Bool(false);
+    value["state"]["conservative"] = Value::Bool(true);
+    assert!(
+        Snapshot::decode(&serde_json::to_vec(&value).unwrap())
+            .unwrap_err()
+            .contains("已删除")
+    );
 }
 
 #[test]

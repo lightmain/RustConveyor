@@ -1,6 +1,6 @@
 use rust_conveyor::SegmentId;
 use rust_conveyor::grid::{Cell, Coord, Direction};
-use rust_conveyor::simulation::{Config, JunctionMode, Simulator};
+use rust_conveyor::simulation::{Config, Simulator};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const SCENES: [&str; 10] = [
@@ -344,19 +344,6 @@ impl Model {
             self.capture_failure(&result);
         }
         result
-    }
-    pub fn set_mode(&mut self, mode: JunctionMode) {
-        if self.sim.junction_mode() == mode {
-            return;
-        }
-        self.sim.set_junction_mode(mode);
-        if let Some(recorder) = &mut self.recorder {
-            recorder
-                .operations
-                .push(crate::diagnostics::Operation::Mode {
-                    conservative: mode == JunctionMode::C2,
-                });
-        }
     }
     pub fn set_merge_priorities(&mut self, p: Coord, levels: &[u32]) -> Result<(), String> {
         let id = self.segment_at(p).ok_or("未找到合并格")?;

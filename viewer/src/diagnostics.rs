@@ -90,9 +90,6 @@ fn edited_world(before: &World, changes: &[Change]) -> Result<World, String> {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "operation", rename_all = "snake_case")]
 pub enum Operation {
-    Mode {
-        conservative: bool,
-    },
     MergePriorities {
         cell: [i32; 2],
         levels: Vec<u32>,
@@ -192,7 +189,6 @@ pub struct State {
     world: WorldData,
     segments: Vec<Segment>,
     validation_error: Option<String>,
-    conservative: bool,
 }
 impl State {
     fn capture(model: &Model) -> Result<Self, String> {
@@ -228,11 +224,7 @@ impl State {
                 queue,
                 length: o.metric_length(),
                 arms: format!("{:?}", sim.line_path(id).map_err(|e| e.to_string())?),
-                node_hold: format!(
-                    "input {:?} / output {:?}",
-                    o.node_reservation(),
-                    o.output_reservation()
-                ),
+                node_hold: format!("input {:?}", o.node_reservation()),
             });
         }
         Ok(Self {
@@ -247,7 +239,6 @@ impl State {
             world: world_data(&model.world),
             segments,
             validation_error: model.validate_layout().err(),
-            conservative: sim.junction_mode() == rust_conveyor::simulation::JunctionMode::C2,
         })
     }
 }
@@ -297,7 +288,59 @@ impl Snapshot {
     }
     pub fn read(path: &Path) -> Result<Self, String> {
         let data = std::fs::read(path).map_err(|e| format!("读取快照失败：{e}"))?;
-        serde_json::from_slice(&data).map_err(|e| format!("快照格式错误：{e}"))
+        Self::decode(&data)
+    }
+    /// Accept old route-spacing journals without restoring the removed mode.
+    /// Reject journals that ever used it instead of silently changing physics.
+    pub(crate) fn decode(data: &[u8]) -> Result<Self, String> {
+        let mut value: serde_json::Value =
+            serde_json::from_slice(data).map_err(|e| format!("快照格式错误：{e}"))?;
+        let removed_mode = || "快照包含已删除的预约模式，请使用生成快照的代码版本".to_string();
+        if let Some(state) = value
+            .get_mut("state")
+            .and_then(serde_json::Value::as_object_mut)
+        {
+            if let Some(mode) = state.remove("conservative")
+                && mode != false
+            {
+                return Err(removed_mode());
+            }
+            if let Some(segments) = state
+                .get_mut("segments")
+                .and_then(serde_json::Value::as_array_mut)
+            {
+                for segment in segments {
+                    if let Some(hold) = segment.get_mut("node_hold")
+                        && let Some(text) = hold.as_str()
+                        && let Some((input, _)) = text.split_once(" / output ")
+                    {
+                        *hold = input.to_string().into();
+                    }
+                }
+            }
+        }
+        if let Some(operations) = value
+            .get_mut("operations")
+            .and_then(serde_json::Value::as_array_mut)
+        {
+            for operation in operations.iter() {
+                if operation
+                    .get("operation")
+                    .and_then(serde_json::Value::as_str)
+                    == Some("mode")
+                    && operation.get("conservative") != Some(&serde_json::Value::Bool(false))
+                {
+                    return Err(removed_mode());
+                }
+            }
+            operations.retain(|operation| {
+                operation
+                    .get("operation")
+                    .and_then(serde_json::Value::as_str)
+                    != Some("mode")
+            });
+        }
+        serde_json::from_value(value).map_err(|e| format!("快照格式错误：{e}"))
     }
     pub fn write(&self, directory: &Path) -> Result<PathBuf, String> {
         std::fs::create_dir_all(directory).map_err(|e| format!("创建诊断目录失败：{e}"))?;
@@ -341,14 +384,6 @@ impl Snapshot {
             match operation {
                 Operation::MergePriorities { cell, levels } => {
                     model.set_merge_priorities(coord(cell[0], cell[1]), levels)?;
-                    last_error = None;
-                }
-                Operation::Mode { conservative } => {
-                    model.set_mode(if *conservative {
-                        rust_conveyor::simulation::JunctionMode::C2
-                    } else {
-                        rust_conveyor::simulation::JunctionMode::C1
-                    });
                     last_error = None;
                 }
                 Operation::Steps { count } => {

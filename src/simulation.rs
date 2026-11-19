@@ -15,13 +15,6 @@ mod centerline;
 #[path = "grid_world.rs"]
 mod grid_world;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum JunctionMode {
-    #[default]
-    C1,
-    C2,
-}
-
 #[derive(Clone, Copy, Debug)]
 pub struct Config {
     pub speed: f64,
@@ -82,7 +75,6 @@ pub struct Object {
     path: Option<ItemQueue>,
     pub(crate) lines: Option<std::rc::Rc<[crate::grid::LineArm]>>,
     pub(crate) node_hold: Option<(ItemId, usize)>,
-    pub(crate) split_hold: Option<(ItemId, usize)>,
     active: bool,
 }
 impl Object {
@@ -99,9 +91,6 @@ impl Object {
     /// An empty slice means every entrance has priority zero.
     pub fn merge_priorities(&self) -> &[u32] {
         &self.merge_levels
-    }
-    pub fn output_reservation(&self) -> Option<(ItemId, usize)> {
-        self.split_hold
     }
     fn grid_position(
         &self,
@@ -137,7 +126,6 @@ impl Object {
             path: self.path.as_ref().map(ItemQueue::snapshot),
             lines: self.lines.clone(),
             node_hold: self.node_hold,
-            split_hold: self.split_hold,
             active: self.active,
         }
     }
@@ -158,7 +146,6 @@ impl Object {
             path: None,
             lines: None,
             node_hold: None,
-            split_hold: None,
             active: true,
         }
     }
@@ -365,7 +352,6 @@ pub struct Simulator {
     scalars: Scalars,
     last_attempt: Option<Frame>,
     capture: bool,
-    mode: JunctionMode,
 }
 impl Simulator {
     pub fn new(config: Config) -> Result<Self, Error> {
@@ -383,19 +369,10 @@ impl Simulator {
             },
             last_attempt: None,
             capture: false,
-            mode: JunctionMode::C1,
         })
     }
     pub fn config(&self) -> Config {
         self.config
-    }
-    pub fn junction_mode(&self) -> JunctionMode {
-        self.mode
-    }
-    pub fn set_junction_mode(&mut self, mode: JunctionMode) {
-        // Existing items/holds are retained. C2 drains any old near-node items
-        // before issuing new conservative admissions; no teleport or deletion.
-        self.mode = mode;
     }
     pub fn set_merge_priorities(&mut self, id: SegmentId, levels: &[u32]) -> Result<(), Error> {
         let o = self.object(id)?;
@@ -1822,9 +1799,6 @@ impl Simulator {
                     let source = self.objects.get_mut(&planned.id).ok_or(Error::Invariant)?;
                     if source.exit.is_split() {
                         source.output_priority = (event.output_slot + 1) % source.output_count();
-                        if source.lines.is_some() {
-                            source.split_hold = Some((item, event.output_slot));
-                        }
                     }
                 }
             }

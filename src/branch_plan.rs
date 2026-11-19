@@ -183,18 +183,7 @@ impl Planner<'_> {
                         {
                             continue;
                         }
-                        if o.exit.is_split() && self.sim.center_split_busy(self.ids[i]) {
-                            continue;
-                        }
                         let Some(head) = head else { continue };
-                        if self.sim.junction_mode() == crate::simulation::JunctionMode::C2
-                            && frontier
-                                .start
-                                .cmp(self.minimum.combine(self.minimum))
-                                .is_lt()
-                        {
-                            continue;
-                        }
                         // Keep ownership on the input until positive motion
                         // beyond J is possible. Route choice is still revisable.
                         let curve = frontier.curve.follow(
@@ -263,7 +252,6 @@ impl Planner<'_> {
         }
         let mut best: Option<Position> = None;
         let mut junction = o.exit.is_split();
-        let conservative = self.sim.junction_mode() == crate::simulation::JunctionMode::C2;
         for outlet in 0..o.output_count() {
             if let Output::Downstream { segment, .. } = o.output_at(outlet)? {
                 let merge = self.sim.object(segment)?.entry.is_merge();
@@ -272,15 +260,6 @@ impl Planner<'_> {
                     continue;
                 }
                 let frontier = self.frontier(self.slots[&segment])?;
-                if conservative
-                    && ((o.exit.is_split() && self.sim.center_split_busy(self.ids[i]))
-                        || frontier
-                            .start
-                            .cmp(self.minimum.combine(self.minimum))
-                            .is_lt())
-                {
-                    continue;
-                }
                 if best
                     .as_ref()
                     .is_none_or(|p| frontier.end().cmp(p.end()).is_gt())
@@ -563,7 +542,7 @@ impl Planner<'_> {
         // Handoff is planned before any frontier is published. Only the next
         // reserved entrance follows the crossing item's remaining trajectory;
         // the previous entrance's follower stays at the waiting line.
-        if self.sim.junction_mode() == crate::simulation::JunctionMode::C1 {
+        {
             let local_of: BTreeMap<_, _> = members
                 .iter()
                 .enumerate()

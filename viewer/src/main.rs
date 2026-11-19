@@ -7,7 +7,6 @@ mod ui_verify;
 use eframe::egui::{self, Color32, Pos2, Rect, Stroke, Vec2};
 use model::{Model, SCENES, Tile, World, coord, direction, draw_belts, route, vector};
 use rust_conveyor::grid::{Cell, Coord, Direction};
-use rust_conveyor::simulation::JunctionMode;
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
@@ -91,9 +90,7 @@ impl Viewer {
         response
     }
     fn reset(&mut self) {
-        let mode = self.model.sim.junction_mode();
         self.model = Model::new(self.scene).expect("valid preset");
-        self.model.set_mode(mode);
         self.running = false;
         self.accumulator = 0.0;
         self.selected = None;
@@ -230,32 +227,10 @@ impl Viewer {
                 .logarithmic(true)
                 .text("倍速"),
         );
-        let mut conservative = self.model.sim.junction_mode() == JunctionMode::C2;
-        let mode = ui
-            .checkbox(&mut conservative, "C-2 · 预留完整 0.25 格")
-            .on_hover_text("实验对照：已因降低运力弃选。当前采用 C-1。");
-        self.hits.insert("C-2".into(), mode.rect);
-        if mode.changed() {
-            self.model.set_mode(if conservative {
-                JunctionMode::C2
-            } else {
-                JunctionMode::C1
-            });
-            self.message = if conservative {
-                "方案 C-2：已有物品继续前进，节点安全区清空后发放新预约"
-            } else {
-                "方案 C-1：按选中路线保持间距，分流后的图标可能靠近"
-            }
-            .into();
-        }
         ui.label(
-            egui::RichText::new(if conservative {
-                "当前 C-2 · 保守预留"
-            } else {
-                "当前 C-1 · 路线间距"
-            })
-            .color(MUTED)
-            .size(11.0),
+            egui::RichText::new("按选中路线保持间距")
+                .color(MUTED)
+                .size(11.0),
         );
         ui.add_space(12.0);
         ui.separator();

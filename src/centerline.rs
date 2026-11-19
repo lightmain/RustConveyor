@@ -41,7 +41,7 @@ impl Simulator {
     }
 
     /// Check transparent seams and merge approaches before publishing queues.
-    /// C-1 split arms intentionally do not constrain unrelated output routes.
+    /// Split arms intentionally do not constrain unrelated output routes.
     pub(super) fn check_center_spacing<'a>(
         &self,
         queue: impl Fn(SegmentId) -> Option<&'a ItemQueue>,
@@ -123,7 +123,6 @@ impl Simulator {
             return Err(Error::InvalidConfig);
         }
         let mut next = Simulator::new(self.config)?;
-        next.mode = self.mode;
         next.capture = self.capture;
         next.scalars.last_item = self.scalars.last_item;
         next.scalars.last_segment = self.scalars.last_segment;
@@ -346,7 +345,6 @@ impl Simulator {
                             Some((item, slot))
                         };
                     let input_hold = remap(old.node_hold, before.inputs, after.inputs);
-                    let output_hold = remap(old.split_hold, before.outputs, after.outputs);
                     let o = next.objects.get_mut(&id).unwrap();
                     if entrance {
                         o.priority = before
@@ -373,9 +371,6 @@ impl Simulator {
                     }
                     if entrance && o.entry.is_merge() {
                         o.node_hold = input_hold;
-                    }
-                    if !entrance && o.exit.is_split() {
-                        o.split_hold = output_hold;
                     }
                 }
             }
@@ -422,60 +417,7 @@ impl Simulator {
             })
     }
 
-    pub(crate) fn center_split_busy(&self, id: SegmentId) -> bool {
-        if self.mode != JunctionMode::C2 {
-            return false;
-        }
-        let o = self.object(id).unwrap();
-        (0..o.output_count()).any(|slot| {
-            if let Ok(Output::Downstream { segment, .. }) = o.output_at(slot) {
-                let down = self.object(segment).unwrap();
-                !down.queue.is_empty()
-                    && down
-                        .queue
-                        .remaining_distance(down.metric_length())
-                        .cmp(Distance::new(self.config.minimum))
-                        .is_lt()
-            } else {
-                false
-            }
-        })
-    }
-
     pub(super) fn prepare_center_holds(&mut self, tx: &mut Transaction) -> Result<(), Error> {
-        let split_ids: Vec<_> = self
-            .active_ids()
-            .filter(|&id| {
-                let o = self.objects.get(&id).unwrap();
-                o.lines.is_some() && o.split_hold.is_some()
-            })
-            .collect();
-        for id in split_ids {
-            let o = self.object(id)?;
-            let (item, slot) = o.split_hold.unwrap();
-            let retained = if let Output::Downstream { segment, .. } = o.output_at(slot)? {
-                self.index
-                    .locate_compensated(item)
-                    .is_ok_and(|(owner, distance)| {
-                        owner == segment
-                            && Distance::new(self.object(owner).unwrap().metric_length())
-                                .minus(distance)
-                                .cmp(Distance::new(if self.mode == JunctionMode::C2 {
-                                    self.config.minimum
-                                } else {
-                                    0.0
-                                }))
-                                .is_lt()
-                    })
-            } else {
-                false
-            };
-            if !retained {
-                let o = self.objects.get_mut(&id).unwrap();
-                tx.save(id, o);
-                o.split_hold = None;
-            }
-        }
         let ids: Vec<_> = self
             .active_ids()
             .filter(|&id| {
@@ -500,25 +442,10 @@ impl Simulator {
                         owner == id
                             && Distance::new(o.metric_length())
                                 .minus(distance)
-                                .cmp(Distance::new(if self.mode == JunctionMode::C2 {
-                                    self.config.minimum
-                                } else {
-                                    0.0
-                                }))
+                                .cmp(Distance::default())
                                 .is_le()
                     })
             });
-            // Mode switches/initial seeds drain existing occupants first.
-            if hold.is_none()
-                && self.mode == JunctionMode::C2
-                && !o.queue.is_empty()
-                && o.queue
-                    .remaining_distance(o.metric_length())
-                    .cmp(Distance::new(self.config.minimum))
-                    .is_lt()
-            {
-                hold = Some((o.queue.at(o.queue.len() - 1)?.0, o.priority));
-            }
             if hold.is_none() {
                 let slot = crate::ports::select_merge_input(
                     (0..o.input_count()).filter_map(|slot| {

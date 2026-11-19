@@ -48,13 +48,6 @@ impl Verification {
             }));
         }
         actions.extend([
-            Action::Click("C-2".into()),
-            Action::Check(|v| {
-                assert_eq!(
-                    v.model.sim.junction_mode(),
-                    rust_conveyor::simulation::JunctionMode::C2
-                )
-            }),
             Action::Click("预设".into()),
             Action::Click("preset-6".into()),
             Action::Drag(coord(0, 0), coord(0, 0), PointerButton::Primary),
@@ -64,7 +57,7 @@ impl Verification {
                 assert_eq!(v.model.sim.object(id).unwrap().input_count(), 2);
                 assert_eq!(v.model.segment_at(coord(1, 0)), Some(id));
             }),
-            Action::Capture("c2-merge-selection.png".into()),
+            Action::Capture("merge-selection.png".into()),
             Action::Drag(coord(1, 0), coord(1, 0), PointerButton::Primary),
             Action::Check(|v| {
                 let id = v.selected.and_then(|p| v.model.segment_at(p)).unwrap();
@@ -84,15 +77,7 @@ impl Verification {
             Action::Check(|v| assert!(v.running)),
             Action::WaitFrame(600),
             Action::Click("暂停".into()),
-            Action::Capture("c2-split-selection.png".into()),
-            Action::Click("C-2".into()),
-            Action::Check(|v| {
-                assert_eq!(
-                    v.model.sim.junction_mode(),
-                    rust_conveyor::simulation::JunctionMode::C1
-                )
-            }),
-            Action::Capture("c1-mode-switch.png".into()),
+            Action::Capture("split-selection.png".into()),
             Action::Click("预设".into()),
             Action::Click("preset-7".into()),
             Action::Drag(coord(0, 0), coord(0, 0), PointerButton::Primary),
