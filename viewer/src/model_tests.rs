@@ -307,6 +307,18 @@ fn diagnostic_failed_edit_is_frozen_after_more_steps_and_edits() {
     let json = serde_json::to_string(retained).unwrap();
     let decoded: Snapshot = serde_json::from_str(&json).unwrap();
     assert_eq!(decoded.replay().unwrap().sim.stats().frame, 17);
+    let resumed = decoded.resume().unwrap();
+    // Export immediately after loading a previously rejected edit must also
+    // retain that error and compare against the newly reconstructed state.
+    resumed
+        .recorder
+        .as_ref()
+        .unwrap()
+        .failure
+        .as_ref()
+        .unwrap()
+        .replay()
+        .unwrap();
     // Current-state capture also replays earlier failed edits and their rollback.
     Snapshot::capture(&m, None).replay().unwrap();
 }
@@ -409,4 +421,95 @@ fn fed_full_ring_has_no_extra_node_slot_and_feeder_removal_rejoins() {
             m.step().unwrap();
         }
     }
+}
+
+#[test]
+fn merge_priority_edits_replay_and_resume_with_a_continuous_journal() {
+    use crate::diagnostics::Snapshot;
+    let mut m = Model::new(7).unwrap();
+    for _ in 0..231 {
+        m.step().unwrap();
+    }
+    m.set_merge_priorities(coord(0, 0), &[0, 4, 4]).unwrap();
+    for _ in 0..369 {
+        m.step().unwrap();
+    }
+    let snapshot: Snapshot =
+        serde_json::from_slice(&serde_json::to_vec(&Snapshot::capture(&m, None)).unwrap()).unwrap();
+    let mut resumed = snapshot.resume().unwrap();
+    snapshot.replay().unwrap();
+    for _ in 0..600 {
+        m.step().unwrap();
+        resumed.step().unwrap();
+        assert_eq!(m.sim.export().unwrap(), resumed.sim.export().unwrap());
+        assert_eq!(m.sim.stats(), resumed.sim.stats());
+    }
+    Snapshot::capture(&resumed, None).replay().unwrap();
+    let mut obsolete = Snapshot::capture(&m, None);
+    obsolete.state.as_mut().unwrap().frame += 1;
+    assert!(obsolete.replay().is_err());
+    assert_eq!(
+        obsolete.replay_operations().unwrap().sim.stats(),
+        m.sim.stats()
+    );
+}
+
+#[test]
+fn user_snapshot_layout_with_unequal_input_lengths_rotates_with_current_behavior() {
+    use crate::diagnostics::Snapshot;
+    // Portable geometry of snapshot-1795086702279236000-frame-654:
+    // the two turning inputs are longer than the straight input.
+    let mut original = Model::new(9).unwrap();
+    let mut world = World::new();
+    for y in -1..=1 {
+        draw_belts(
+            &mut world,
+            &route(coord(-6, y), coord(-3, y), false),
+            Direction::East,
+        );
+        world.insert(coord(-7, y), Tile::Source);
+    }
+    for (y, facing, input) in [
+        (-1, Direction::South, Direction::North),
+        (1, Direction::North, Direction::South),
+    ] {
+        world.insert(
+            coord(-3, y),
+            Tile::Belt {
+                facing,
+                input,
+                branches: Vec::new(),
+            },
+        );
+    }
+    draw_belts(
+        &mut world,
+        &route(coord(-3, 0), coord(1, 0), false),
+        Direction::East,
+    );
+    world.insert(coord(2, 0), Tile::Source);
+    original.apply_world(world).unwrap();
+    for _ in 0..654 {
+        original.step().unwrap();
+    }
+    let snapshot = Snapshot::capture(&original, None);
+    let mut m = snapshot.replay_operations().unwrap();
+    let common = m.segment_at(coord(-3, 0)).unwrap();
+    m.sim.capture_diagnostics(true);
+    let mut slots = Vec::new();
+    let consumed = m.sim.stats().consumed;
+    for _ in 0..1200 {
+        let frame = m.sim.step(None, None).unwrap();
+        for r in frame.reservations {
+            if let Output::Downstream { segment, input } = r.target
+                && segment == common
+            {
+                slots.push(input);
+            }
+        }
+        m.validate_layout().unwrap();
+    }
+    assert_eq!(slots.len(), 80);
+    assert_eq!(m.sim.stats().consumed - consumed, 80);
+    assert!(slots.windows(2).all(|pair| pair[1] == (pair[0] + 1) % 3));
 }

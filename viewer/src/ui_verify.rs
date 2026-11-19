@@ -13,6 +13,7 @@ enum Action {
     SceneCheck(usize),
     WaitFrame(u64),
     Key(egui::Key),
+    AdjustPriority(usize),
 }
 pub struct Verification {
     path: std::path::PathBuf,
@@ -88,6 +89,26 @@ impl Verification {
                 )
             }),
             Action::Capture("c1-mode-switch.png".into()),
+            Action::Click("预设".into()),
+            Action::Click("preset-7".into()),
+            Action::Drag(coord(0, 0), coord(0, 0), PointerButton::Primary),
+            Action::AdjustPriority(1),
+            Action::Check(|v| {
+                let id = v.model.segment_at(coord(0, 0)).unwrap();
+                let levels = v.model.sim.object(id).unwrap().merge_priorities();
+                assert_eq!(levels.len(), 3);
+                assert_eq!(levels[0], 0);
+                assert!(levels[1] > 0);
+                assert_eq!(levels[2], 0);
+                crate::diagnostics::Snapshot::capture(&v.model, None)
+                    .replay()
+                    .unwrap();
+            }),
+            Action::Capture("merge-priorities.png".into()),
+            Action::Click("运行".into()),
+            Action::WaitFrame(600),
+            Action::Click("暂停".into()),
+            Action::Capture("priority-merge-running.png".into()),
             Action::Click("预设".into()),
             Action::Click("preset-9".into()),
         ]);
@@ -285,6 +306,28 @@ impl Verification {
                     repeat: false,
                     modifiers: Modifiers::NONE,
                 }));
+                self.settle = true;
+            }
+            Some(Action::AdjustPriority(slot)) => {
+                let start = viewer.hits[&format!("merge-priority-{slot}")].center();
+                let end = start + egui::vec2(12.0, 0.0);
+                self.events.extend([
+                    Event::PointerMoved(start),
+                    Event::PointerButton {
+                        pos: start,
+                        button: PointerButton::Primary,
+                        pressed: true,
+                        modifiers: Modifiers::NONE,
+                    },
+                    Event::PointerMoved(start + egui::vec2(4.0, 0.0)),
+                    Event::PointerMoved(end),
+                    Event::PointerButton {
+                        pos: end,
+                        button: PointerButton::Primary,
+                        pressed: false,
+                        modifiers: Modifiers::NONE,
+                    },
+                ]);
                 self.settle = true;
             }
             None => {

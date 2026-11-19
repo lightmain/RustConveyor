@@ -77,6 +77,7 @@ pub struct Object {
     pub exit: ExitPolicy,
     pub output_priority: usize,
     pub priority: usize,
+    pub(crate) merge_levels: std::rc::Rc<[u32]>,
     pub key: LogicalKey,
     path: Option<ItemQueue>,
     pub(crate) lines: Option<std::rc::Rc<[crate::grid::LineArm]>>,
@@ -93,6 +94,11 @@ impl Object {
     }
     pub fn node_reservation(&self) -> Option<(ItemId, usize)> {
         self.node_hold
+    }
+    /// Larger values win among ready inputs; equal values rotate.
+    /// An empty slice means every entrance has priority zero.
+    pub fn merge_priorities(&self) -> &[u32] {
+        &self.merge_levels
     }
     pub fn output_reservation(&self) -> Option<(ItemId, usize)> {
         self.split_hold
@@ -126,6 +132,7 @@ impl Object {
             exit: self.exit,
             output_priority: self.output_priority,
             priority: self.priority,
+            merge_levels: self.merge_levels.clone(),
             key: self.key,
             path: self.path.as_ref().map(ItemQueue::snapshot),
             lines: self.lines.clone(),
@@ -146,6 +153,7 @@ impl Object {
             exit: ExitPolicy::Single,
             output_priority: 0,
             priority: 0,
+            merge_levels: std::rc::Rc::from([]),
             key,
             path: None,
             lines: None,
@@ -388,6 +396,18 @@ impl Simulator {
         // Existing items/holds are retained. C2 drains any old near-node items
         // before issuing new conservative admissions; no teleport or deletion.
         self.mode = mode;
+    }
+    pub fn set_merge_priorities(&mut self, id: SegmentId, levels: &[u32]) -> Result<(), Error> {
+        let o = self.object(id)?;
+        if !o.entry.is_merge() || levels.len() != o.input_count() {
+            return Err(Error::InvalidConfig);
+        }
+        self.objects.get_mut(&id).unwrap().merge_levels = if levels.iter().all(|&v| v == 0) {
+            std::rc::Rc::from([])
+        } else {
+            std::rc::Rc::from(levels)
+        };
+        Ok(())
     }
     pub fn stats(&self) -> Stats {
         self.scalars.stats
@@ -719,6 +739,7 @@ impl Simulator {
         o.entry = entry;
         o.exit = exit;
         o.priority = 0;
+        o.merge_levels = std::rc::Rc::from([]);
         o.output_priority = 0;
         Ok(())
     }
@@ -1102,6 +1123,7 @@ impl Simulator {
                 up.inputs = old.inputs;
                 up.entry = old.entry;
                 up.priority = old.priority;
+                up.merge_levels = old.merge_levels;
                 let mut down = Object::ordinary(old.length - at as u32, front, old.key.child(2));
                 down.output = old.output;
                 down.exit = old.exit;
@@ -1174,6 +1196,7 @@ impl Simulator {
                 object.inputs = up.inputs;
                 object.entry = up.entry;
                 object.priority = up.priority;
+                object.merge_levels = up.merge_levels;
                 object.output = down.output;
                 object.exit = down.exit;
                 object.extra_outputs = down.extra_outputs;

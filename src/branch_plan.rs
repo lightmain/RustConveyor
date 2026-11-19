@@ -506,7 +506,8 @@ impl Planner<'_> {
             + queue.capacity() * std::mem::size_of::<usize>()
             + held.len() * std::mem::size_of::<(usize, (Option<usize>, usize, Distance))>()
             + targets.len() * std::mem::size_of::<usize>()
-            + members.len() * std::mem::size_of::<Motion>();
+            + members.len()
+                * (std::mem::size_of::<Motion>() + std::mem::size_of::<(usize, usize)>());
         self.work.scratch_bytes = self.work.scratch_bytes.max(self.base_scratch + batch_bytes);
         // All proposals and replacement notifications are drained before
         // changing any frontier, admission quota, or source motion.
@@ -559,6 +560,87 @@ impl Planner<'_> {
             }
             motions.push(motion);
         }
+        // Handoff is planned before any frontier is published. Only the next
+        // reserved entrance follows the crossing item's remaining trajectory;
+        // the previous entrance's follower stays at the waiting line.
+        if self.sim.junction_mode() == crate::simulation::JunctionMode::C1 {
+            let local_of: BTreeMap<_, _> = members
+                .iter()
+                .enumerate()
+                .map(|(local, &i)| (i, local))
+                .collect();
+            for &target in &targets {
+                let down = self.sim.object(self.ids[target])?;
+                if down.lines.is_none() {
+                    continue;
+                }
+                let Some(&(Some(winner), slot, _)) = held.get(&target) else {
+                    continue;
+                };
+                let Some(event) = motions[winner].departures.first().cloned() else {
+                    continue;
+                };
+                if !matches!(event.target, Output::Downstream { segment, .. } if segment == self.ids[target])
+                {
+                    continue;
+                }
+                let next_slot = crate::ports::select_merge_input(
+                    (0..down.input_count()).filter_map(|input| {
+                        let (source, _) = down.inputs[input].source()?;
+                        let &local = local_of.get(&self.slots[&source])?;
+                        let up = self.sim.object(source).ok()?;
+                        let distance = if local == winner {
+                            if up.queue.len() < 2 {
+                                return None;
+                            }
+                            up.queue.prefix_compensated(2).ok()?
+                        } else {
+                            if !motions[local].departures.is_empty() {
+                                return None;
+                            }
+                            up.queue.head_compensated()?
+                        };
+                        Some((input, distance))
+                    }),
+                    down.input_count(),
+                    (slot + 1) % down.input_count(),
+                    down.merge_priorities(),
+                    self.minimum,
+                    self.duration,
+                );
+                if next_slot == Some(slot) {
+                    continue;
+                }
+                let candidate = &candidates[winner][selected[winner].ok_or(Error::Invariant)?];
+                let Permit::Transparent(frontier) = &candidate.permit else {
+                    continue;
+                };
+                let mut motion = segment::predict(
+                    &self.sim.object(self.ids[members[winner]])?.queue,
+                    self.duration,
+                    self.minimum,
+                    Permit::Junction(frontier.clone()),
+                    1,
+                    &mut self.work,
+                )?;
+                self.work.predictions += 1;
+                motion.departures = motions[winner].departures.clone();
+                motions[winner] = motion;
+                if let Some(input) = next_slot {
+                    let (source, _) = down.inputs[input].source().unwrap();
+                    let local = local_of[&self.slots[&source]];
+                    motions[local] = segment::predict(
+                        &self.sim.object(source)?.queue,
+                        self.duration,
+                        self.minimum,
+                        Permit::Approach(event.profile),
+                        0,
+                        &mut self.work,
+                    )?;
+                    self.work.predictions += 1;
+                }
+            }
+        }
         if self.fault == Some(Fault::AfterReservation)
             && (motions.iter().any(|m| !m.departures.is_empty())
                 || held.values().any(|v| v.0.is_none()))
@@ -589,6 +671,13 @@ impl Planner<'_> {
     ) -> bool {
         let o = self.sim.object(self.ids[target]).unwrap();
         time.cmp(old_time)
+            .then_with(|| {
+                o.merge_priorities()
+                    .get(old)
+                    .copied()
+                    .unwrap_or(0)
+                    .cmp(&o.merge_priorities().get(slot).copied().unwrap_or(0))
+            })
             .then_with(|| {
                 ((slot + o.input_count() - o.priority) % o.input_count())
                     .cmp(&((old + o.input_count() - o.priority) % o.input_count()))

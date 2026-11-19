@@ -358,6 +358,24 @@ impl Model {
                 });
         }
     }
+    pub fn set_merge_priorities(&mut self, p: Coord, levels: &[u32]) -> Result<(), String> {
+        let id = self.segment_at(p).ok_or("未找到合并格")?;
+        if !self.cells.get(&p).is_some_and(|cell| cell.is_merge()) {
+            return Err("选中格不是合并格".into());
+        }
+        self.sim
+            .set_merge_priorities(id, levels)
+            .map_err(|e| e.to_string())?;
+        if let Some(recorder) = &mut self.recorder {
+            recorder
+                .operations
+                .push(crate::diagnostics::Operation::MergePriorities {
+                    cell: [p.x, p.y],
+                    levels: levels.to_vec(),
+                });
+        }
+        Ok(())
+    }
     pub fn segment_at(&self, p: Coord) -> Option<SegmentId> {
         let (id, _) = self.sim.cell_at(p)?;
         self.sim.locate_cell(id).ok().map(|(s, _)| s)

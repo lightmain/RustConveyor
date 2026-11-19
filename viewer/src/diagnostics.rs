@@ -93,6 +93,10 @@ pub enum Operation {
     Mode {
         conservative: bool,
     },
+    MergePriorities {
+        cell: [i32; 2],
+        levels: Vec<u32>,
+    },
     Steps {
         count: u64,
     },
@@ -165,6 +169,8 @@ pub struct Segment {
     cell_ids: Vec<u64>,
     entrance_space: f64,
     input_priority: usize,
+    #[serde(default)]
+    merge_priorities: Vec<u32>,
     output_priority: usize,
     inputs: String,
     outputs: String,
@@ -215,6 +221,7 @@ impl State {
                 cell_ids: path.iter().map(|p| sim.cell_at(*p).unwrap().0.0).collect(),
                 entrance_space: o.entrance_space(),
                 input_priority: o.priority,
+                merge_priorities: o.merge_priorities().to_vec(),
                 output_priority: o.output_priority,
                 inputs: format!("{:?}", o.inputs),
                 outputs: format!("{:?} / {:?}", o.output, o.extra_outputs),
@@ -307,6 +314,21 @@ impl Snapshot {
         Ok(path)
     }
     pub fn replay(&self) -> Result<Model, String> {
+        let model = self.replay_operations()?;
+        if let Some(expected) = &self.state {
+            let actual = State::capture(&model)?;
+            if &actual != expected {
+                return Err(format!(
+                    "重放完成但状态不一致（帧 {}）；请使用产生快照的代码版本",
+                    actual.frame
+                ));
+            }
+        }
+        Ok(model)
+    }
+    /// Re-run the editing journal using current behavior. Operation errors
+    /// remain strict; obsolete final item positions are deliberately ignored.
+    pub fn replay_operations(&self) -> Result<Model, String> {
         let config = Config::default();
         if self.schema != SCHEMA || self.config != [config.speed, config.dt, config.minimum] {
             return Err("快照版本或模拟配置不兼容".into());
@@ -317,6 +339,10 @@ impl Snapshot {
         let mut last_error = None;
         for (i, operation) in self.operations.iter().enumerate() {
             match operation {
+                Operation::MergePriorities { cell, levels } => {
+                    model.set_merge_priorities(coord(cell[0], cell[1]), levels)?;
+                    last_error = None;
+                }
                 Operation::Mode { conservative } => {
                     model.set_mode(if *conservative {
                         rust_conveyor::simulation::JunctionMode::C2
@@ -356,14 +382,18 @@ impl Snapshot {
                 self.error
             ));
         }
-        if let Some(expected) = &self.state {
-            let actual = State::capture(&model)?;
-            if &actual != expected {
-                return Err(format!(
-                    "重放完成但状态不一致（帧 {}）；请使用产生快照的代码版本",
-                    actual.frame
-                ));
-            }
+        Ok(model)
+    }
+    pub fn resume(&self) -> Result<Model, String> {
+        let mut model = self.replay_operations()?;
+        model.recorder = Some(Recorder {
+            scene: self.scene,
+            operations: self.operations.clone(),
+            failure: None,
+        });
+        if self.error.is_some() {
+            let failure = Snapshot::capture(&model, self.error.clone());
+            model.recorder.as_mut().unwrap().failure = Some(Box::new(failure));
         }
         Ok(model)
     }

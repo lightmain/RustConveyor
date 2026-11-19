@@ -334,7 +334,7 @@ impl Simulator {
                 if let Some(&(old, _)) = self.grid.arms.get(&arm) {
                     let old = self.object(old)?;
                     let before = self.cell_at(arm.position).unwrap().1;
-                    let after = next.cell_at(arm.position).unwrap().1;
+                    let after = *next.cell_at(arm.position).unwrap().1;
                     let remap =
                         |hold: Option<(ItemId, usize)>,
                          before: [Option<crate::grid::Direction>; 3],
@@ -349,7 +349,25 @@ impl Simulator {
                     let output_hold = remap(old.split_hold, before.outputs, after.outputs);
                     let o = next.objects.get_mut(&id).unwrap();
                     if entrance {
-                        o.priority = old.priority % o.input_count();
+                        o.priority = before
+                            .inputs
+                            .get(old.priority)
+                            .and_then(|side| after.inputs.iter().position(|s| s == side))
+                            .unwrap_or(0)
+                            % o.input_count();
+                        if o.entry.is_merge() && !old.merge_levels.is_empty() {
+                            o.merge_levels = (0..o.input_count())
+                                .map(|slot| {
+                                    before
+                                        .inputs
+                                        .iter()
+                                        .position(|side| *side == after.inputs[slot])
+                                        .and_then(|slot| old.merge_levels.get(slot).copied())
+                                        .unwrap_or(0)
+                                })
+                                .collect::<Vec<_>>()
+                                .into();
+                        }
                     } else {
                         o.output_priority = old.output_priority % o.output_count();
                     }
@@ -477,7 +495,7 @@ impl Simulator {
                             .and_then(|i| i.source())
                             .is_some_and(|(s, _)| s == owner)
                         {
-                            return true;
+                            return distance.cmp(Distance::new(self.config.minimum)).is_lt();
                         }
                         owner == id
                             && Distance::new(o.metric_length())
@@ -502,19 +520,21 @@ impl Simulator {
                 hold = Some((o.queue.at(o.queue.len() - 1)?.0, o.priority));
             }
             if hold.is_none() {
-                let mut best: Option<(Distance, usize, ItemId)> = None;
-                for offset in 0..o.input_count() {
-                    let slot = (o.priority + offset) % o.input_count();
-                    if let Some((source, _)) = o.inputs[slot].source() {
-                        let up = self.object(source)?;
-                        if let Some(distance) = up.queue.head_compensated()
-                            && best.is_none_or(|(old, _, _)| distance.cmp(old).is_lt())
-                        {
-                            best = Some((distance, slot, up.queue.at(0)?.0));
-                        }
-                    }
+                let slot = crate::ports::select_merge_input(
+                    (0..o.input_count()).filter_map(|slot| {
+                        let (source, _) = o.inputs[slot].source()?;
+                        Some((slot, self.object(source).ok()?.queue.head_compensated()?))
+                    }),
+                    o.input_count(),
+                    o.priority,
+                    &o.merge_levels,
+                    Distance::new(self.config.minimum),
+                    Distance::new(self.config.speed * self.config.dt),
+                );
+                if let Some(slot) = slot {
+                    let (source, _) = o.inputs[slot].source().unwrap();
+                    hold = Some((self.object(source)?.queue.at(0)?.0, slot));
                 }
-                hold = best.map(|(_, slot, item)| (item, slot));
             }
             if hold != old {
                 let o = self.objects.get_mut(&id).unwrap();

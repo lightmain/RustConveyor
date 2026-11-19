@@ -231,7 +231,9 @@ impl Viewer {
                 .text("倍速"),
         );
         let mut conservative = self.model.sim.junction_mode() == JunctionMode::C2;
-        let mode = ui.checkbox(&mut conservative, "C-2 · 预留完整 0.25 格");
+        let mode = ui
+            .checkbox(&mut conservative, "C-2 · 预留完整 0.25 格")
+            .on_hover_text("实验对照：已因降低运力弃选。当前采用 C-1。");
         self.hits.insert("C-2".into(), mode.rect);
         if mode.changed() {
             self.model.set_mode(if conservative {
@@ -368,7 +370,7 @@ impl Viewer {
             &self.message,
         );
     }
-    fn selection(&self, ui: &mut egui::Ui) {
+    fn selection(&mut self, ui: &mut egui::Ui) {
         let Some(p) = self.selected else {
             ui.strong("点击传送带查看队列");
             ui.label(
@@ -387,6 +389,44 @@ impl Viewer {
         let Some(id) = self.model.segment_at(p) else {
             return;
         };
+        if self.model.cells[&p].is_merge() {
+            let o = self.model.sim.object(id).unwrap();
+            let mut levels: Vec<_> = (0..o.input_count())
+                .map(|slot| o.merge_priorities().get(slot).copied().unwrap_or(0))
+                .collect();
+            ui.strong("合并入口优先等级");
+            ui.label(
+                egui::RichText::new("数值越大越优先；同级轮流，空入口跳过")
+                    .size(11.0)
+                    .color(MUTED),
+            );
+            let mut changed = false;
+            for (slot, level) in levels.iter_mut().enumerate() {
+                ui.horizontal(|ui| {
+                    let side = self.model.cells[&p].inputs[slot].unwrap();
+                    let label = match side {
+                        Direction::West => "西侧",
+                        Direction::East => "东侧",
+                        Direction::North => "北侧",
+                        Direction::South => "南侧",
+                    };
+                    ui.label(label);
+                    let response = ui.add(egui::DragValue::new(level).range(0..=u32::MAX).speed(1));
+                    self.hits
+                        .insert(format!("merge-priority-{slot}"), response.rect);
+                    changed |= response.changed();
+                });
+            }
+            if changed {
+                if let Err(error) = self.model.set_merge_priorities(p, &levels) {
+                    self.message = error;
+                    self.error = true;
+                } else {
+                    self.message = "已调整合并入口优先等级".into();
+                }
+            }
+            ui.add_space(6.0);
+        }
         let o = self.model.sim.object(id).unwrap();
         ui.strong(format!("段 S{}  ·  L = {}", id.0, o.metric_length()));
         if self.model.cells[&p].is_merge() {
@@ -954,6 +994,55 @@ fn main() -> eframe::Result {
             }
         }
     }
+    let loaded = args
+        .windows(2)
+        .find(|a| a[0] == "--load-snapshot")
+        .map(|a| diagnostics::Snapshot::read(std::path::Path::new(&a[1])).and_then(|s| s.resume()));
+    let loaded = loaded.map(|result| {
+        result.unwrap_or_else(|error| {
+            eprintln!("LOAD SNAPSHOT FAILED: {error}");
+            std::process::exit(1);
+        })
+    });
+    if let Some(path) = args
+        .windows(2)
+        .find(|a| a[0] == "--replay-updated")
+        .map(|a| &a[1])
+    {
+        let mut model = diagnostics::Snapshot::read(std::path::Path::new(path))
+            .and_then(|s| s.replay_operations())
+            .unwrap_or_else(|error| {
+                eprintln!("UPDATED REPLAY FAILED: {error}");
+                std::process::exit(1);
+            });
+        model.sim.capture_diagnostics(true);
+        let merges: BTreeMap<_, _> = model
+            .cells
+            .iter()
+            .filter(|(_, cell)| cell.is_merge())
+            .map(|(&p, _)| (model.segment_at(p).unwrap(), p))
+            .collect();
+        let mut counts: BTreeMap<Coord, BTreeMap<usize, u64>> = BTreeMap::new();
+        let mut slots: BTreeMap<Coord, Vec<usize>> = BTreeMap::new();
+        let consumed = model.sim.stats().consumed;
+        for _ in 0..1200 {
+            let frame = model.sim.step(None, None).expect("snapshot continuation");
+            for r in frame.reservations {
+                if let rust_conveyor::ports::Output::Downstream { segment, input } = r.target
+                    && let Some(&p) = merges.get(&segment)
+                {
+                    *counts.entry(p).or_default().entry(input).or_insert(0) += 1;
+                    slots.entry(p).or_default().push(input);
+                }
+            }
+            model.validate_layout().expect("continued layout");
+        }
+        println!(
+            "PASS updated replay and 1200 continuation frames: entrance counts {counts:?}, consumed {}; sequence {slots:?}",
+            model.sim.stats().consumed - consumed
+        );
+        return Ok(());
+    }
     if args.iter().any(|a| a == "--smoke") {
         for (scene, name) in SCENES.iter().enumerate() {
             let mut model = Model::new(scene).unwrap();
@@ -971,12 +1060,16 @@ fn main() -> eframe::Result {
         }
         return Ok(());
     }
-    let scene = args
-        .windows(2)
-        .find(|a| a[0] == "--scene")
-        .and_then(|a| a[1].parse().ok())
-        .unwrap_or(0)
-        .min(SCENES.len() - 1);
+    let scene = loaded
+        .as_ref()
+        .and_then(|m| m.recorder.as_ref().map(|r| r.scene))
+        .unwrap_or_else(|| {
+            args.windows(2)
+                .find(|a| a[0] == "--scene")
+                .and_then(|a| a[1].parse().ok())
+                .unwrap_or(0)
+                .min(SCENES.len() - 1)
+        });
     let verify = args
         .windows(2)
         .find(|a| a[0] == "--verify-ui")
@@ -1027,6 +1120,16 @@ fn main() -> eframe::Result {
             style.visuals.selection.stroke = Stroke::new(1.0_f32, TEAL);
             cc.egui_ctx.set_style(style);
             let mut viewer = Viewer::new(scene);
+            if let Some(model) = loaded {
+                viewer.model = model;
+                viewer.selected = viewer
+                    .model
+                    .cells
+                    .iter()
+                    .find(|(_, cell)| cell.is_merge())
+                    .map(|(&p, _)| p);
+                viewer.message = "已用当前规则重放快照操作；点击运行继续观察".into();
+            }
             viewer.snapshot_directory = snapshot_directory;
             if let Some(path) = verify {
                 viewer.verification = Some(ui_verify::Verification::new(path));

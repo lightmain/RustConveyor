@@ -9,6 +9,8 @@ pub(crate) enum Permit {
     Closed,
     Consumer(usize),
     Transparent(Position),
+    /// One crossing, with unreserved followers held at the waiting line.
+    Junction(Position),
     Gate(Option<Curve>),
     Approach(Position),
     StopAt(Distance),
@@ -53,9 +55,11 @@ pub(crate) fn predict(
                 .follow(previous.start.minus(start).minus(minimum), work)
         } else {
             match &permit {
-                Permit::Transparent(ahead) | Permit::Approach(ahead) => ahead
-                    .curve
-                    .follow(ahead.start.minus(start).minus(minimum), work),
+                Permit::Transparent(ahead) | Permit::Junction(ahead) | Permit::Approach(ahead) => {
+                    ahead
+                        .curve
+                        .follow(ahead.start.minus(start).minus(minimum), work)
+                }
                 Permit::Gate(Some(curve)) => curve.clone(),
                 _ => Curve::uniform(duration, true, work),
             }
@@ -64,14 +68,16 @@ pub(crate) fn predict(
             Permit::Closed | Permit::Approach(_) | Permit::StopAt(_) => 0,
             Permit::Consumer(quota) => (*quota).min(output_limit),
             Permit::Transparent(_) => output_limit,
+            Permit::Junction(_) => 1.min(output_limit),
             Permit::Gate(curve) => usize::from(curve.is_some()).min(output_limit),
         };
         if ordinal >= allowance {
-            let maximum = if let Permit::StopAt(margin) = permit {
-                distance.minus(margin).max(Distance::default())
-            } else {
-                distance
+            let margin = match &permit {
+                Permit::StopAt(margin) => *margin,
+                Permit::Junction(_) => minimum,
+                _ => Distance::default(),
             };
+            let maximum = distance.minus(margin).max(Distance::default());
             curve = curve.cap(maximum, work);
         }
         let profile = Position { start, curve };

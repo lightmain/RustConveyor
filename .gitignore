@@ -9,4 +9,5 @@ __pycache__/
 /results/grid-ui/
 /results/snapshot-ui/
 /results/centerline-ui/
+/results/merge-priority-ui/
 /diagnostics/

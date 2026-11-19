@@ -304,9 +304,17 @@ impl Curve {
             .as_ref()
             .and_then(|r| inverse(r, movement, true, 1, work))
     }
-    /// follower movement = min(time, leader movement + initial excess gap).
+    /// follower movement = min(time, max(0, leader movement + excess gap)).
+    /// A negative gap delays a newly reserved merge arm until the old item
+    /// has crossed J, retaining the remaining movement within this frame.
     pub(crate) fn follow(&self, gap: Distance, work: &mut PlanningWork) -> Self {
-        let gap = gap.max(zero());
+        if gap.cmp(zero()).is_lt() {
+            let Some(cut) = self.arrival(zero().minus(gap), work) else {
+                return Self::uniform(self.duration(), false, work);
+            };
+            let (_, suffix) = split(self.0.clone(), cut, work);
+            return Self(join(run(cut, false, work), suffix, work));
+        }
         let cut = self
             .0
             .as_ref()
@@ -542,6 +550,13 @@ impl<'a> Planner<'a> {
                     .unwrap()
                     .0
                     .cmp(candidates[b].as_ref().unwrap().0)
+                    .then_with(|| {
+                        o.merge_priorities()
+                            .get(b)
+                            .copied()
+                            .unwrap_or(0)
+                            .cmp(&o.merge_priorities().get(a).copied().unwrap_or(0))
+                    })
                     .then_with(|| {
                         ((a + count - priority) % count).cmp(&((b + count - priority) % count))
                     })

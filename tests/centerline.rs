@@ -396,3 +396,159 @@ fn deleting_another_split_arm_remaps_the_surviving_reservation_slot() {
         s.validate().unwrap();
     }
 }
+
+fn saturated_merge(inputs: usize, dt: f64) -> (Simulator, rust_conveyor::SegmentId) {
+    let mut cells = merge();
+    if inputs == 3 {
+        cells[2] = Cell::merge3(p(0, 0), [West, North, South], East);
+        cells.push(Cell::ordinary(p(0, 1), South, North));
+    }
+    let mut s = Simulator::new(Config {
+        dt,
+        ..Config::default()
+    })
+    .unwrap();
+    let mut sources = vec![p(-2, 0), p(0, -2), p(2, 0)];
+    if inputs == 3 {
+        sources.push(p(0, 2));
+    }
+    s.rebuild_centerlines(&cells, &sources).unwrap();
+    s.capture_diagnostics(true);
+    let common = s.locate_cell(s.cell_at(p(0, 0)).unwrap().0).unwrap().0;
+    (s, common)
+}
+
+#[test]
+fn saturated_equal_priority_merges_rotate_without_losing_c1_capacity() {
+    for inputs in [2, 3] {
+        for dt in [1.0 / 60.0, 0.017, 0.25] {
+            let (mut s, common) = saturated_merge(inputs, dt);
+            let mut slots = Vec::new();
+            let mut times = Vec::new();
+            for _ in 0..(30.0 / dt) as usize {
+                let frame = s.step(None, None).unwrap();
+                for r in frame.reservations {
+                    if let rust_conveyor::ports::Output::Downstream { segment, input } = r.target
+                        && segment == common
+                        && s.time() > 10.0
+                    {
+                        slots.push(input);
+                        times.push(s.time() - dt + r.time);
+                    }
+                }
+                s.validate().unwrap();
+            }
+            assert!(slots.len() >= 78, "{inputs} inputs, dt={dt}: {slots:?}");
+            for pair in slots.windows(2) {
+                assert_eq!(pair[1], (pair[0] + 1) % inputs, "dt={dt}: {slots:?}");
+            }
+            for pair in times.windows(2) {
+                assert!(
+                    (pair[1] - pair[0] - 0.25).abs() < 1e-11,
+                    "dt={dt}: {times:?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn higher_priority_wins_and_equal_high_priorities_rotate() {
+    let (mut s, common) = saturated_merge(3, 0.017);
+    s.set_merge_priorities(common, &[0, 7, 7]).unwrap();
+    let mut slots = Vec::new();
+    for _ in 0..1800 {
+        let frame = s.step(None, None).unwrap();
+        for r in frame.reservations {
+            if let rust_conveyor::ports::Output::Downstream { segment, input } = r.target
+                && segment == common
+                && s.time() > 10.0
+            {
+                slots.push(input);
+            }
+        }
+        s.validate().unwrap();
+    }
+    assert!(slots.len() >= 80);
+    assert!(slots.iter().all(|&slot| slot == 1 || slot == 2));
+    assert!(slots.windows(2).all(|pair| pair[0] != pair[1]));
+    s.set_merge_priorities(common, &[0, 0, 0]).unwrap();
+    assert!(s.object(common).unwrap().merge_priorities().is_empty());
+}
+
+#[test]
+fn empty_high_priority_entrance_does_not_block_and_edits_remap_by_direction() {
+    let (mut s, common) = saturated_merge(3, 0.017);
+    s.set_merge_priorities(common, &[2, 9, 2]).unwrap();
+    let mut cells = merge();
+    cells[2] = Cell::merge3(p(0, 0), [West, South, North], East);
+    cells.push(Cell::ordinary(p(0, 1), South, North));
+    s.rebuild_centerlines(&cells, &[p(-2, 0), p(2, 0), p(0, 2)])
+        .unwrap();
+    let common = s.locate_cell(s.cell_at(p(0, 0)).unwrap().0).unwrap().0;
+    assert_eq!(s.object(common).unwrap().merge_priorities(), &[2, 2, 9]);
+    let mut slots = Vec::new();
+    for _ in 0..1800 {
+        let frame = s.step(None, None).unwrap();
+        for r in frame.reservations {
+            if let rust_conveyor::ports::Output::Downstream { segment, input } = r.target
+                && segment == common
+                && s.time() > 10.0
+            {
+                slots.push(input);
+            }
+        }
+        s.validate().unwrap();
+    }
+    assert!(slots.len() >= 80);
+    assert!(slots.iter().all(|&slot| slot < 2));
+    assert!(slots.windows(2).all(|pair| pair[0] != pair[1]));
+    let before = s.export().unwrap();
+    assert_eq!(
+        s.set_merge_priorities(common, &[1]),
+        Err(Error::InvalidConfig)
+    );
+    assert_eq!(s.object(common).unwrap().merge_priorities(), &[2, 2, 9]);
+    assert_eq!(s.export().unwrap(), before);
+    cells.retain(|c| c.position != p(0, -1));
+    cells[1] = Cell::merge(p(0, 0), [South, West], East);
+    s.rebuild_centerlines(&cells, &[p(-2, 0), p(2, 0), p(0, 2)])
+        .unwrap();
+    let common = s.locate_cell(s.cell_at(p(0, 0)).unwrap().0).unwrap().0;
+    assert_eq!(s.object(common).unwrap().merge_priorities(), &[2, 2]);
+}
+
+#[test]
+fn c1_handoff_rolls_back_after_motion_and_commit() {
+    let (mut s, common) = saturated_merge(3, 0.017);
+    s.set_merge_priorities(common, &[3, 3, 3]).unwrap();
+    for _ in 0..1200 {
+        let before = s.export().unwrap();
+        let stats = s.stats();
+        let hold = s.object(common).unwrap().node_reservation();
+        let cursor = s.object(common).unwrap().priority;
+        let frame = s.step(None, None).unwrap();
+        if frame.reservations.iter().any(|r| {
+            matches!(r.target, rust_conveyor::ports::Output::Downstream { segment, .. } if segment == common)
+        }) {
+            // A separate identical replay permits fault injection at that
+            // crossing frame without modifying the successful simulator.
+            let (mut replay, replay_common) = saturated_merge(3, 0.017);
+            replay.set_merge_priorities(replay_common, &[3, 3, 3]).unwrap();
+            for _ in 0..stats.frame { replay.step(None, None).unwrap(); }
+            for fault in [Fault::AfterMotion(1), Fault::AfterCommit, Fault::FinalCheck] {
+                assert_eq!(replay.step(None, Some(fault)).unwrap_err(), Error::Injected);
+                assert_eq!(replay.export().unwrap(), before);
+                assert_eq!(replay.stats(), stats);
+                assert_eq!(replay.object(common).unwrap().node_reservation(), hold);
+                assert_eq!(replay.object(common).unwrap().priority, cursor);
+                assert_eq!(replay.object(common).unwrap().merge_priorities(), &[3, 3, 3]);
+                replay.validate().unwrap();
+            }
+            replay.step(None, None).unwrap();
+            assert_eq!(replay.export().unwrap(), s.export().unwrap());
+            return;
+        }
+    }
+    panic!("no merge crossing observed");
+}
