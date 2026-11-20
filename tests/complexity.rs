@@ -69,7 +69,7 @@ fn long_chain_plans_once_and_does_not_chase_trajectory_references() {
 }
 
 #[test]
-fn tiny_gaps_cover_in_logarithmic_work_and_rollback() {
+fn tiny_gaps_cover_in_logarithmic_work_and_failure_stops() {
     for count in [1000, 10000, 100000, 1000000] {
         let mut s = Simulator::new(Config::default()).unwrap();
         let id = s
@@ -80,15 +80,21 @@ fn tiny_gaps_cover_in_logarithmic_work_and_rollback() {
         let height = s.object(id).unwrap().queue.height() as u64;
         let initial = s.object(id).unwrap().queue.excess();
         assert!(initial > 0.0);
-        assert!(s.step(None, Some(Fault::FinalCheck)).is_err());
-        let work = s.last_attempt().unwrap().work;
+        let f = s.step(None, None).unwrap();
+        let work = f.work;
         assert!(work.visited_nodes < 100 * height + 100);
         assert!(work.visited_items < 1024);
-        assert_eq!(s.object(id).unwrap().queue.excess(), initial);
-        let f = s.step(None, None).unwrap();
         assert!(f.work.visited_items < 1024);
         assert_eq!(s.object(id).unwrap().queue.excess(), 0.0);
         s.validate().unwrap();
+        assert_eq!(
+            s.step(None, Some(Fault::FinalCheck)).unwrap_err(),
+            rust_conveyor::Error::Injected
+        );
+        assert_eq!(
+            s.step(None, None).unwrap_err(),
+            rust_conveyor::Error::Stopped
+        );
     }
 }
 

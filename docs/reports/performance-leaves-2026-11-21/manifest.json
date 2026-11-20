@@ -1,0 +1,114 @@
+{
+  "results/trajectory-leaves-2026-11-21/cohort-clean.csv": {
+    "bytes": 77668,
+    "sha256": "74e39f3959e829207a98be6f4045752cafbcf80c3b7e7068591ad67b29604f6b"
+  },
+  "results/trajectory-leaves-2026-11-21/cohort-clean.log": {
+    "bytes": 800,
+    "sha256": "45cfeb1ac2f41a6afdaeedbd9fe967b89b3a76e8c962eb508caf1085d5b93ed9"
+  },
+  "results/trajectory-leaves-2026-11-21/cohort-trace.csv": {
+    "bytes": 95443,
+    "sha256": "da1bdfc4b40f089c8f69d141a2a66a4b654bceddbe79cef369ea03b838a069eb"
+  },
+  "results/trajectory-leaves-2026-11-21/cohort-trace.log": {
+    "bytes": 800,
+    "sha256": "90c864b46a7ec81b582df2dca68c9b697451287d1e8729b1e8f0cee6eb088f80"
+  },
+  "results/trajectory-leaves-2026-11-21/empty_ring-clean.csv": {
+    "bytes": 2369944,
+    "sha256": "7126af8b00ff0a532607dcae1d87d38300726bcce069aaf96bbfc5f9ed0cdecc"
+  },
+  "results/trajectory-leaves-2026-11-21/empty_ring-clean.log": {
+    "bytes": 806,
+    "sha256": "ee4f0913a29da252154c10a0661ca86736353269142e43fd135df76e9850be54"
+  },
+  "results/trajectory-leaves-2026-11-21/empty_ring-trace.csv": {
+    "bytes": 2931117,
+    "sha256": "357c59cdbe4958fb06721755384e048329efa5f386605dc9ddc73d67ee612546"
+  },
+  "results/trajectory-leaves-2026-11-21/empty_ring-trace.log": {
+    "bytes": 806,
+    "sha256": "97826cbdd22d7ce11e1d2076eda7941d31ec280dd5b1ac2a0eb1bcb508122f8a"
+  },
+  "results/trajectory-leaves-2026-11-21/long_chain-clean.csv": {
+    "bytes": 2719899,
+    "sha256": "9bbc855c6b1d268aa25e9ad61e0a96d138f5ef2919161a26d5365a102aef32ee"
+  },
+  "results/trajectory-leaves-2026-11-21/long_chain-clean.log": {
+    "bytes": 806,
+    "sha256": "5e9f4b75d90e7089d11b7865ee1471d1cc5e01bffd4d47a4d7653097a33b587f"
+  },
+  "results/trajectory-leaves-2026-11-21/long_chain-trace.csv": {
+    "bytes": 3342098,
+    "sha256": "18c484387345e05461d4fea2afcf5a1eb3efc01a3849a6397acbbe50627c4ab2"
+  },
+  "results/trajectory-leaves-2026-11-21/long_chain-trace.log": {
+    "bytes": 806,
+    "sha256": "48547186825c99157b163401d0d3ff31d627c3ba546a59474a1efda601d3c24f"
+  },
+  "results/trajectory-leaves-2026-11-21/long_ring-clean.csv": {
+    "bytes": 2894061,
+    "sha256": "a09dc520b5fc02971488c677cbdd4922314e9276fe928236378ca3fe0dfa8b11"
+  },
+  "results/trajectory-leaves-2026-11-21/long_ring-clean.log": {
+    "bytes": 805,
+    "sha256": "50810bec9f277352a9388125f4ff877f6e36936efd123b7cc0061da8cfd90ec9"
+  },
+  "results/trajectory-leaves-2026-11-21/long_ring-trace.csv": {
+    "bytes": 3644574,
+    "sha256": "0564945957840552f4b767cfba8b953f2c1642f13427c074eb0d3013498f48dc"
+  },
+  "results/trajectory-leaves-2026-11-21/long_ring-trace.log": {
+    "bytes": 805,
+    "sha256": "69d85a08086f1e0581bbbe1bd81512a1599eeeb45d10ddb28b8851b9fb37772d"
+  },
+  "results/trajectory-leaves-2026-11-21/segments_empty-clean.csv": {
+    "bytes": 2253983,
+    "sha256": "fa3c7a606354e8887656e5c2310b1c835d451ae79c96bed49b9153bfefc20635"
+  },
+  "results/trajectory-leaves-2026-11-21/segments_empty-clean.log": {
+    "bytes": 810,
+    "sha256": "83afb72d4fe823581f9770efa09562e7a6ad9e0e0152cfd86478b09949adfaf1"
+  },
+  "results/trajectory-leaves-2026-11-21/segments_empty-trace.csv": {
+    "bytes": 2819939,
+    "sha256": "6f4c25bde6f1cb5f941ee70021c3a978c472ccebef269ba34a9397020e1dd2da"
+  },
+  "results/trajectory-leaves-2026-11-21/segments_empty-trace.log": {
+    "bytes": 810,
+    "sha256": "a86578a810048166dabf52449ca5f42b2be4d1501442f71d2bfbcd0f5789916e"
+  },
+  "results/trajectory-leaves-2026-11-21/segments_stable-clean.csv": {
+    "bytes": 2803584,
+    "sha256": "15b1610dad64ab7ece253bbaf28de37d45f2643e94e4913b07f78a11ccf70c29"
+  },
+  "results/trajectory-leaves-2026-11-21/segments_stable-clean.log": {
+    "bytes": 811,
+    "sha256": "683346d47d69aaa0f2a0f6e50eb1dcd637c3e68ec36a477cfec3817ab00c41b0"
+  },
+  "results/trajectory-leaves-2026-11-21/segments_stable-trace.csv": {
+    "bytes": 3476999,
+    "sha256": "a07c97dd236f92571e6b22ebfc4d375a7f84571764e320d301a75d56375d2303"
+  },
+  "results/trajectory-leaves-2026-11-21/segments_stable-trace.log": {
+    "bytes": 811,
+    "sha256": "012a6d926d8fc5f00c6f404ea49b0290055a375cdba952f25335342f41f6d85e"
+  },
+  "results/trajectory-leaves-2026-11-21/topology-clean.csv": {
+    "bytes": 78640914,
+    "sha256": "50bbe46e05bfe9039c58bf8050ce669670ec56f23feb938817fa5e6f7d560800"
+  },
+  "results/trajectory-leaves-2026-11-21/topology-clean.log": {
+    "bytes": 803,
+    "sha256": "01b14a010960a6ab7af0329d7c812b27d69357ec20915564856cdfeaa6f8dc1b"
+  },
+  "results/trajectory-leaves-2026-11-21/topology-trace.csv": {
+    "bytes": 98190286,
+    "sha256": "4c6b619d7553046ed6fcb559ccb21ed03c22ced4981967f8f699c9db55c3f0eb"
+  },
+  "results/trajectory-leaves-2026-11-21/topology-trace.log": {
+    "bytes": 803,
+    "sha256": "381861b578260ecaf499db06cba01a26990dadff03f4cbcb11da8a51bf4cf6ed"
+  }
+}

@@ -1,0 +1,19 @@
+[1m[92m   Compiling[0m rust_conveyor v0.1.1 (/Users/bytedance/home/Develop/PlayGround/RustConveyor)
+[1m[91merror[E0425][0m[1m: cannot find value `before` in this scope[0m
+  [1m[94m--> [0mtests/centerline_scale.rs:78:56
+   [1m[94m|[0m
+[1m[94m78[0m [1m[94m|[0m             assert!(allocation::counts().live_nodes <= before.live_nodes + 16);
+   [1m[94m|[0m                                                        [1m[91m^^^^^^[0m [1m[91mnot found in this scope[0m
+
+[1mFor more information about this error, try `rustc --explain E0425`.[0m
+[1m[91merror[0m: could not compile `rust_conveyor` (test "centerline_scale") due to 1 previous error
+[1m[33mwarning[0m: build failed, waiting for other jobs to finish...
+[1m[33mwarning[0m[1m: unused variable: `input`[0m
+   [1m[94m--> [0mtests/centerline.rs:301:21
+    [1m[94m|[0m
+[1m[94m301[0m [1m[94m|[0m         if let Some(input) = o.node_reservation()
+    [1m[94m|[0m                     [1m[33m^^^^^[0m [1m[33mhelp: if this is intentional, prefix it with an underscore: `_input`[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mnote[0m: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+[1m[33mwarning[0m: `rust_conveyor` (test "centerline") generated 1 warning (run `cargo fix --test "centerline" -p rust_conveyor` to apply 1 suggestion)

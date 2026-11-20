@@ -1,0 +1,36 @@
+05:45:46 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/before', 'segments_stable', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/segments_stable-before.csv', '10000']
+05:47:05 DONE segments_stable before
+05:47:05 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/after', 'segments_stable', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/segments_stable-after.csv', '10000']
+05:48:00 DONE segments_stable after
+05:48:00 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/before', 'segments_empty', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/segments_empty-before.csv', '10000']
+05:48:14 DONE segments_empty before
+05:48:14 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/after', 'segments_empty', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/segments_empty-after.csv', '10000']
+05:48:24 DONE segments_empty after
+05:48:24 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/before', 'empty_ring', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/empty_ring-before.csv', '10000']
+05:49:22 DONE empty_ring before
+05:49:22 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/after', 'empty_ring', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/empty_ring-after.csv', '10000']
+05:49:54 DONE empty_ring after
+05:49:54 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/before', 'long_chain', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/long_chain-before.csv', '10000']
+05:51:03 DONE long_chain before
+05:51:03 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/after', 'long_chain', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/long_chain-after.csv', '10000']
+05:51:44 DONE long_chain after
+05:51:44 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/before', 'topology', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/topology-before.csv', '3100']
+05:51:58 DONE topology before
+05:51:58 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/after', 'topology', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/topology-after.csv', '3100']
+05:52:05 DONE topology after
+05:52:05 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/before', 'cohort', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/cohort-before.csv', '256']
+05:52:09 DONE cohort before
+05:52:09 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/after', 'cohort', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/cohort-after.csv', '256']
+05:52:12 DONE cohort after
+05:52:12 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/before', 'candidate_changes', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/candidate_changes-before.csv', '1500']
+05:52:12 DONE candidate_changes before
+05:52:12 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/after', 'candidate_changes', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/candidate_changes-after.csv', '1500']
+05:52:12 DONE candidate_changes after
+05:52:12 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/before', 'zero_speed', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/zero_speed-before.csv', '1500']
+05:52:12 DONE zero_speed before
+05:52:12 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/after', 'zero_speed', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/zero_speed-after.csv', '1500']
+05:52:12 DONE zero_speed after
+05:52:12 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/before', 'multi_gaps', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/multi_gaps-before.csv', '1500']
+05:52:27 DONE multi_gaps before
+05:52:27 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/after', 'multi_gaps', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/multi_gaps-after.csv', '1500']
+05:52:35 DONE multi_gaps after

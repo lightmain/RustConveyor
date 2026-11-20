@@ -1,9 +1,11 @@
 //! Geometry has its own identity index and AVL paths. It is never traversed
 //! by the motion planner. Cell identities survive local path split/join.
 use crate::item_queue::Index;
+use crate::line_path::{ArmId, ArmIndex};
 use crate::ports::{EntryPolicy, ExitPolicy};
 use crate::{Error, LogicalKey, SegmentId};
 use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct CellId(pub u64);
@@ -233,6 +235,33 @@ pub(crate) struct Grid {
     pub occupied: BTreeMap<Coord, CellId>,
     pub index: Index,
     pub last_id: u64,
-    pub arms: BTreeMap<LineArm, (SegmentId, usize)>,
-    pub selected: BTreeMap<CellId, (SegmentId, usize)>,
+    pub last_arm: u64,
+    pub arms: BTreeMap<LineArm, ArmId>,
+    pub arm_index: ArmIndex,
+    pub selected: BTreeMap<CellId, ArmId>,
+    pub sources: BTreeSet<Coord>,
+    pub junctions: BTreeMap<CellId, JunctionState>,
+    // Transparent seams protecting a two-object cycle. Both indexes have
+    // one entry per endpoint, so edits find guards without scanning cycles.
+    pub guards: BTreeMap<ArmId, ArmId>,
+    pub guard_heads: BTreeMap<ArmId, ArmId>,
+}
+
+/// Junction state uses physical directions, independent of path compression.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct JunctionState {
+    pub input_cursor: Direction,
+    pub output_cursor: Direction,
+    pub levels: [u32; 4],
+    pub hold: Option<(crate::ItemId, Direction)>,
+}
+impl Default for JunctionState {
+    fn default() -> Self {
+        Self {
+            input_cursor: Direction::North,
+            output_cursor: Direction::North,
+            levels: [0; 4],
+            hold: None,
+        }
+    }
 }

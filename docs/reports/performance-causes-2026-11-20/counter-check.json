@@ -1,0 +1,32 @@
+{
+  "ring": {
+    "frames": 3200,
+    "identity": "K=pushes+pops=2*transfers_delta",
+    "identity_passed": true,
+    "per_attempt_work_matches": true
+  },
+  "chain": {
+    "frames": 256,
+    "identity": "K=pushes+pops=2*transfers_delta",
+    "identity_passed": true,
+    "per_attempt_work_matches": true
+  },
+  "empty_ring": {
+    "frames": 256,
+    "identity": "K=pushes+pops=2*transfers_delta",
+    "identity_passed": true,
+    "per_attempt_work_matches": true
+  },
+  "stable": {
+    "frames": 256,
+    "identity": "K=pushes+pops=2*transfers_delta",
+    "identity_passed": true,
+    "per_attempt_work_matches": true
+  },
+  "empty": {
+    "frames": 256,
+    "identity": "K=pushes+pops=2*transfers_delta",
+    "identity_passed": true,
+    "per_attempt_work_matches": true
+  }
+}

@@ -1,0 +1,1 @@
+{"sessionId": "long-ring-planning", "runId": "bootstrap", "hypothesisId": "A,B,C,D", "location": "debug-long-ring-planning.md", "msg": "transport probe; timed frames use buffered Recorder", "data": {"transport": "HTTP", "original_frames": 10000, "overruns": 1192}, "ts": 1795196516362}

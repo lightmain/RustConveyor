@@ -1,0 +1,12 @@
+[1m[92m   Compiling[0m rust_conveyor v0.1.1 (/Users/bytedance/home/Develop/PlayGround/RustConveyor)
+[1m[91merror[E0689][0m[1m: can't call method `to_bits` on ambiguous numeric type `{float}`[0m
+   [1m[94m--> [0msrc/planning_cache.rs:156:70
+    [1m[94m|[0m
+[1m[94m152[0m [1m[94m|[0m         for minimum in [0.25, 1.0 / 3.0, 0.1] {
+    [1m[94m|[0m             [1m[94m-------[0m [1m[94myou must specify a type for this binding, like `f32`[0m
+[1m[94m...[0m
+[1m[94m156[0m [1m[94m|[0m                     let head = [0.0, minimum, f64::from_bits(minimum.to_bits() - 1),
+    [1m[94m|[0m                                                                      [1m[91m^^^^^^^[0m
+
+[1mFor more information about this error, try `rustc --explain E0689`.[0m
+[1m[91merror[0m: could not compile `rust_conveyor` (lib test) due to 1 previous error

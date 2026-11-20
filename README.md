@@ -20,12 +20,35 @@ GUI 已改为二维方格世界；当前中心线修改仍属于 **alpha-1.1**�
 crate 版本保持 `0.1.1`，不移动已有里程碑标签。下列 alpha-1.1 性能证据对应历史单出口版本。
 当前界面操作与预设见 [方格世界使用说明](docs/reports/grid-viewer.md)。
 
-中心线是后续唯一的产品技术路线。当前几何仍为半格臂数组，交互增删仍全量发布世界；
-已有旧方格 AVL 局部编辑尚未接入该路线。
+中心线是唯一的产品技术路线。几何与物品队列共用 AVL split/join 内核，
+交互增删提交局部 TilePatch，稳定 ArmId 通过叶定位及父链查询当前所属段。
 [中心线调用 AVL split/join 的具体重构方案](docs/plans/plan-centerline-avl-refactor.md)
 规定共享树内核、稳定臂索引、双树切合、局部端口编辑与事务；
 [任务与验收清单](docs/plans/centerline-avl-refactor-tasks.md)记录实施顺序。
-该方案于 2026-11-19 完成文档记录，代码实施尚未开始。
+本次实现、复杂度前提、性能数据和人工验收见
+[中心线 AVL 实施报告](docs/reports/2026-11-19-centerline-avl-implementation.md)。
+旧 10ms 超限案例按原样本量复跑的 655 万条新数据见
+[中心线改造后长尾复测](docs/reports/2026-11-20-tail-performance-retest.md)，
+其中生产局部编辑、压缩中心线与历史大量分段夹具分别统计。
+
+帧内停／动轨迹已改为直接区间表示：1／2 区间内联，更多区间使用连续数组，
+不再维护轨迹树。4096／8192 个独立段的配对性能及新筛出的 >10ms 帧见
+[取消轨迹树后的复测](docs/reports/2026-11-21-direct-trajectory-performance.md)。
+
+中心线初始化调用 `rebuild_centerlines`；实时编辑调用
+`apply_centerline_delta`，不推进时间；`step_centerline(Some(delta), fault)`
+将编辑和运动一起执行，空闲帧使用 `step_centerline(None, None)`。修改过程中失败会返回原始错误并停止该实例，`failure()` 可读取错误；后续运行返回 `Stopped`，继续游戏需重新创建世界或读取存档。帧和编辑不再保存回滚快照；在修改前拒绝的无效输入仍可纠正后重试。
+`CellChange`/`SourceChange` 携带预期旧值；成功返回的变更集提供创建/退休身份。
+`line_path` 提供长度、首尾、按秩查询和迭代；数组导出、全量校验与初始化单独计费。
+历史 `Edit`/`GridEdit` 的拓扑编辑入口拒绝中心线世界。
+
+固定最小间距、端口度数及来源规模 `U=O(B)` 时，单格编辑为 `O(log B)`，
+编辑加一次仿真为 `O(1+m log(B+2))`，其中 m 为段数、B 为带格数。
+完整 UI 绘制仍遍历可绘制格/物品，不具有同一上界。复现实测：
+
+```sh
+cargo run --release --example centerline_avl_bench > results/centerline-avl.csv
+```
 
 核心只依赖标准库、安全 Rust；图形依赖仅属于独立的 `conveyor_viewer` crate。
 默认 Cargo 目标仍是核心 CLI。启动观察器并按
@@ -79,11 +102,11 @@ cargo run --release -- bench --suite alpha11-edits --operations 10000 --followup
 cargo run --release -p conveyor_viewer -- --smoke
 ```
 
-完整脚本额外输出 `results/alpha11-diagnostics.csv.alloc.csv`：AVL 堆节点的真实创建/析构次数、请求字节数及存活/峰值数，包含成功日志释放、错误撤销和整实例析构。该统计采用安全 Rust、按线程启用，不是全进程分配器跟踪；标准库集合、叶子/日志数组的内部分配及独立拓扑链接节点不在 AVL 节点字节数范围，进程内存另看 `time -l` 的 RSS。正常测速不开启分配诊断。`rollback` 中 `Injected` 是预期失败，不增加成功帧号。[本版汇总脚本](docs/reports/alpha11_summarize.py)给出前120帧/后续窗口的 p50/p95/p99/最大值及完整性检查，跳过文件末尾 `#` 行。
+完整脚本额外输出 `results/alpha11-diagnostics.csv.alloc.csv`：AVL 堆节点的真实创建/析构次数、请求字节数及存活/峰值数，包含提交清理和整实例析构。该统计采用安全 Rust、按线程启用，不是全进程分配器跟踪；标准库集合、叶子数组的内部分配及独立拓扑链接节点不在 AVL 节点字节数范围，进程内存另看 `time -l` 的 RSS。正常测速不开启分配诊断。兼容命令名 `rollback` 现输出 `failure_stop`：每次以独立世界注入预期错误，检查停止状态；不再恢复后重试。[本版汇总脚本](docs/reports/alpha11_summarize.py)给出前120帧/后续窗口的 p50/p95/p99/最大值及完整性检查，跳过文件末尾 `#` 行。
 
 `scaling` 默认每组 10,000 帧、5 次重复，覆盖 N=10³…10⁶、M=1/16/256/4096、装载率、空带长度、短队列及空拓扑。`edits` 默认每次重复执行 10,000 次交替切断/连接，每两组编辑交替立即恢复和延后恢复，延后时跟踪 120 帧，最后另跟踪 120 帧。`mixed` 默认每次重复 100,000 帧，包含持续生产、消费器启停和编辑。两者默认各 5 次重复，`--repeats` 可调整。常规测速各重复使用独立 32 帧预热实例后重建目标状态；分配诊断单独运行，不做双实例预热。
 
-`Simulator::step` 把编辑、规划、预约、运动、提交与统计放在一个局部撤销事务中。返回错误时，`last_attempt()` 保留失败尝试的耗时和工作量；成功返回后方可读取新句柄、生产结果和位置。`Fault` 支持在编辑、起点、预约、规划、指定段运动、提交和最终检查后注入错误。普通段和汇入格共享递增 `SegmentId(u32)`，物品使用独立 `ItemId(u64)`；固定大小的 `LogicalKey(u128)` 用于与创建顺序无关的调度，比较世界须显式使用相同键。
+`Simulator::step` 依次完成编辑、规划、预约、运动、提交与统计。拓扑不变时复用依赖结构，队列边界变化时更新首个运动候选。事务不保存恢复快照：修改后发生错误会保留原错误并停止实例，后续运行和编辑返回 `Stopped`，需重新创建世界或读取存档。修改前拒绝的非法输入仍可修正后重试。`last_attempt()` 保留失败尝试的耗时和工作量；成功返回后方可读取新句柄、生产结果和位置。`Fault` 支持在编辑、起点、预约、规划、指定段运动、提交和最终检查后注入错误。普通段和汇入格共享递增 `SegmentId(u32)`，物品使用独立 `ItemId(u64)`；固定大小的 `LogicalKey(u128)` 用于与创建顺序无关的调度，比较世界须显式使用相同键。兼容统计字段 `undo_entries`、`undo_restored` 和 `rollback_ns` 恒为零。
 
 `add_segment` 接收从队头开始的距离数组：首项是到出口距离，其余项是前件间距。`locate(ItemId)` 返回所属对象及从入口测量的位置，出口位置可等于段长。`Edit::Cut` 只接受内部整数边界；`Edit::Connect` 合并两个自由端点；`Edit::Junction` 将合并格与后续下游路径归到同一个段。`link` / `Edit::Link` 保留端口边界并允许闭合；连续交接按实际安全到达时刻执行，只运动剩余帧时间。`Edit::Unlink` 断开出口，`Edit::Output` 在整帧事务中控制消费器；`set_input`/`set_output` 仍可用于初始化或帧外设备控制。
 

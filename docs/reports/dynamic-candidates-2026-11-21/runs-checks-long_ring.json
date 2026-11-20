@@ -1,0 +1,132 @@
+[
+  {
+    "scene": "long_ring",
+    "variant": "before",
+    "seconds": 94.87355250003748,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-before",
+      "long_ring",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-long_ring-before.states"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "long_ring",
+    "variant": "after",
+    "seconds": 48.80962729093153,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-after",
+      "long_ring",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-long_ring-after.states"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "segments_stable",
+    "variant": "before",
+    "seconds": 82.46710579097271,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-before",
+      "segments_stable",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-segments_stable-before.states"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "segments_stable",
+    "variant": "after",
+    "seconds": 54.170537875033915,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-after",
+      "segments_stable",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-segments_stable-after.states"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "segments_empty",
+    "variant": "before",
+    "seconds": 14.449932417017408,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-before",
+      "segments_empty",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-segments_empty-before.states"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "segments_empty",
+    "variant": "after",
+    "seconds": 8.372829083004035,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-after",
+      "segments_empty",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-segments_empty-after.states"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "empty_ring",
+    "variant": "before",
+    "seconds": 58.388224874972366,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-before",
+      "empty_ring",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-empty_ring-before.states"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "empty_ring",
+    "variant": "after",
+    "seconds": 31.64260850008577,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-after",
+      "empty_ring",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-empty_ring-after.states"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "long_chain",
+    "variant": "before",
+    "seconds": 69.91029104206245,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-before",
+      "long_chain",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-long_chain-before.states"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "long_chain",
+    "variant": "after",
+    "seconds": 40.3786748329876,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-after",
+      "long_chain",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-long_chain-after.states"
+    ],
+    "returncode": 0
+  }
+]

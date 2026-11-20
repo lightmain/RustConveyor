@@ -1,0 +1,9 @@
+['/tmp/rust-conveyor-query-opt-20261121/check-before', 'long_ring', '/tmp/rust-conveyor-query-opt-20261121/check-long_ring-before.states']
+['/tmp/rust-conveyor-query-opt-20261121/check-after', 'long_ring', '/tmp/rust-conveyor-query-opt-20261121/check-long_ring-after.states']
+PASS long_ring 9a44794542d3ecc33d9bb52a1cfc42c3c690bfbad2d6d8e50710f0ac9a3654cb
+['/tmp/rust-conveyor-query-opt-20261121/check-before', 'gate', '/tmp/rust-conveyor-query-opt-20261121/check-gate-before.states']
+['/tmp/rust-conveyor-query-opt-20261121/check-after', 'gate', '/tmp/rust-conveyor-query-opt-20261121/check-gate-after.states']
+PASS gate 96640ce18044b77a366091286faed43532f26c4ea5eca4aee3c96db7e0a92e31
+['/tmp/rust-conveyor-query-opt-20261121/check-before', 'cohort', '/tmp/rust-conveyor-query-opt-20261121/check-cohort-before.states']
+['/tmp/rust-conveyor-query-opt-20261121/check-after', 'cohort', '/tmp/rust-conveyor-query-opt-20261121/check-cohort-after.states']
+PASS cohort fdeca6c4e123aaa5a6d7f9c183881323acd7bd5486eb9bcfc829e1284a5687ed

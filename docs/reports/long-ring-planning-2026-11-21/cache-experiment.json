@@ -1,0 +1,250 @@
+{
+  "all": {
+    "planning": {
+      "mean": {
+        "control_ns": 5122759.3124,
+        "cached_ns": 3671686.8724,
+        "reduction_fraction": 0.2832599291728536
+      },
+      "p50": {
+        "control_ns": 5069020.5,
+        "cached_ns": 3609021.0,
+        "reduction_fraction": 0.28802398806633356
+      },
+      "p90": {
+        "control_ns": 5538654.199999999,
+        "cached_ns": 4085050.3,
+        "reduction_fraction": 0.26244713020719
+      },
+      "p99": {
+        "control_ns": 6336648.000000002,
+        "cached_ns": 4965612.000000002,
+        "reduction_fraction": 0.21636612922163256
+      },
+      "max": {
+        "control_ns": 13642125,
+        "cached_ns": 15450125,
+        "reduction_fraction": -0.13253067245755346
+      }
+    },
+    "phase_mean_ns": {
+      "plan_setup_ns": {
+        "control": 314046.1041,
+        "cached": 627203.3016,
+        "saved": -313157.1975
+      },
+      "plan_ready_ns": {
+        "control": 236976.5518,
+        "cached": 6076.1575,
+        "saved": 230900.39429999999
+      },
+      "plan_seed_predict_ns": {
+        "control": 2147397.0693,
+        "cached": 1298873.2338,
+        "saved": 848523.8355
+      },
+      "plan_sort_ns": {
+        "control": 21.4031,
+        "cached": 18.5046,
+        "saved": 2.8984999999999985
+      },
+      "plan_propagate_ns": {
+        "control": 2091319.3218,
+        "cached": 1397477.3624,
+        "saved": 693841.9594
+      },
+      "plan_fallback_ns": {
+        "control": 6786.0846,
+        "cached": 6398.9069,
+        "saved": 387.1777000000002
+      },
+      "plan_objects_ns": {
+        "control": 64440.9483,
+        "cached": 64782.8122,
+        "saved": -341.8639000000039
+      },
+      "plan_cleanup_ns": {
+        "control": 25019.31,
+        "cached": 25204.5874,
+        "saved": -185.27739999999903
+      }
+    },
+    "cpu_mean_ns": {
+      "control2": 4876998.0554,
+      "cached": 3415870.0374
+    },
+    "frame_mean_ns": {
+      "control2": 8885357.63,
+      "cached": 7425895.7002
+    }
+  },
+  "original_selected": {
+    "planning": {
+      "mean": {
+        "control_ns": 5275930.572147651,
+        "cached_ns": 3828483.0805369127,
+        "reduction_fraction": 0.27434923030488856
+      },
+      "p50": {
+        "control_ns": 5212604.0,
+        "cached_ns": 3760000.5,
+        "reduction_fraction": 0.278671370393761
+      },
+      "p90": {
+        "control_ns": 5775520.500000001,
+        "cached_ns": 4358170.5,
+        "reduction_fraction": 0.24540645297683572
+      },
+      "p99": {
+        "control_ns": 6481255.1899999995,
+        "cached_ns": 5188505.559999996,
+        "reduction_fraction": 0.19945976390415876
+      },
+      "max": {
+        "control_ns": 11832667,
+        "cached_ns": 10385542,
+        "reduction_fraction": 0.12229914016848442
+      }
+    },
+    "phase_mean_ns": {
+      "plan_setup_ns": {
+        "control": 315075.18624161073,
+        "cached": 630064.3137583892,
+        "saved": -314989.1275167785
+      },
+      "plan_ready_ns": {
+        "control": 237604.85989932885,
+        "cached": 6147.8003355704695,
+        "saved": 231457.05956375838
+      },
+      "plan_seed_predict_ns": {
+        "control": 2177571.9345637583,
+        "cached": 1324725.6115771811,
+        "saved": 852846.3229865772
+      },
+      "plan_sort_ns": {
+        "control": 21.09312080536913,
+        "cached": 17.876677852348994,
+        "saved": 3.2164429530201346
+      },
+      "plan_propagate_ns": {
+        "control": 2210289.849832215,
+        "cached": 1524349.197147651,
+        "saved": 685940.6526845638
+      },
+      "plan_fallback_ns": {
+        "control": 7028.765100671141,
+        "cached": 6513.739093959732,
+        "saved": 515.0260067114095
+      },
+      "plan_objects_ns": {
+        "control": 64531.11409395973,
+        "cached": 65158.14932885906,
+        "saved": -627.0352348993256
+      },
+      "plan_cleanup_ns": {
+        "control": 24917.31879194631,
+        "cached": 25142.289429530203,
+        "saved": -224.97063758389413
+      }
+    },
+    "cpu_mean_ns": {
+      "control2": 5024995.290268457,
+      "cached": 3575815.254194631
+    },
+    "frame_mean_ns": {
+      "control2": 10777858.925335571,
+      "cached": 9318472.014261745
+    }
+  },
+  "all_K0": {
+    "planning": {
+      "mean": {
+        "control_ns": 5097348.37248,
+        "cached_ns": 3644757.9442133335,
+        "reduction_fraction": 0.2849698160928211
+      },
+      "p50": {
+        "control_ns": 5053209.0,
+        "cached_ns": 3590042.0,
+        "reduction_fraction": 0.2895520450470186
+      },
+      "p90": {
+        "control_ns": 5470349.6,
+        "cached_ns": 4022100.0,
+        "reduction_fraction": 0.26474534644001546
+      },
+      "p99": {
+        "control_ns": 6289547.660000001,
+        "cached_ns": 4848223.920000005,
+        "reduction_fraction": 0.2291617486526839
+      },
+      "max": {
+        "control_ns": 13642125,
+        "cached_ns": 11872833,
+        "reduction_fraction": 0.12969328458726193
+      }
+    },
+    "phase_mean_ns": {
+      "plan_setup_ns": {
+        "control": 313464.49770666665,
+        "cached": 626635.6808533333,
+        "saved": -313171.1831466667
+      },
+      "plan_ready_ns": {
+        "control": 236938.09056,
+        "cached": 6052.99584,
+        "saved": 230885.09472000002
+      },
+      "plan_seed_predict_ns": {
+        "control": 2139036.41824,
+        "cached": 1291678.1725866667,
+        "saved": 847358.2456533334
+      },
+      "plan_sort_ns": {
+        "control": 21.376,
+        "cached": 18.35712,
+        "saved": 3.018880000000003
+      },
+      "plan_propagate_ns": {
+        "control": 2076009.84544,
+        "cached": 1379602.9053866668,
+        "saved": 696406.9400533333
+      },
+      "plan_fallback_ns": {
+        "control": 6769.01856,
+        "cached": 6382.2336,
+        "saved": 386.78496000000086
+      },
+      "plan_objects_ns": {
+        "control": 64470.25834666667,
+        "cached": 64786.99861333334,
+        "saved": -316.7402666666676
+      },
+      "plan_cleanup_ns": {
+        "control": 25007.078933333334,
+        "cached": 25175.982293333334,
+        "saved": -168.90336000000025
+      }
+    },
+    "cpu_mean_ns": {
+      "control2": 4852477.907626667,
+      "cached": 3390897.3192533334
+    },
+    "frame_mean_ns": {
+      "control2": 8621470.259733334,
+      "cached": 7158863.784853334
+    }
+  },
+  "cache_bytes": [
+    1572864
+  ],
+  "own_overrun_counts": {
+    "control2": 507,
+    "cached": 349
+  },
+  "own_planning_overrun_counts": {
+    "control2": 4,
+    "cached": 6
+  }
+}

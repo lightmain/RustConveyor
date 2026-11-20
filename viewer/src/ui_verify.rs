@@ -53,7 +53,16 @@ impl Verification {
             Action::Drag(coord(0, 0), coord(0, 0), PointerButton::Primary),
             Action::Check(|v| {
                 let id = v.selected.and_then(|p| v.model.segment_at(p)).unwrap();
-                assert_eq!(v.model.sim.line_path(id).unwrap()[0].point(0.0), [0.5, 0.5]);
+                assert_eq!(
+                    v.model
+                        .sim
+                        .line_path(id)
+                        .unwrap()
+                        .first()
+                        .unwrap()
+                        .point(0.0),
+                    [0.5, 0.5]
+                );
                 assert_eq!(v.model.sim.object(id).unwrap().input_count(), 2);
                 assert_eq!(v.model.segment_at(coord(1, 0)), Some(id));
             }),
@@ -105,12 +114,12 @@ impl Verification {
             Action::Drag(coord(-3, 0), coord(3, 0), PointerButton::Primary),
             Action::Check(|v| {
                 assert_eq!(v.model.cells.len(), 7);
-                assert_eq!(v.model.paths.len(), 1);
+                assert_eq!(v.model.sim.stats().segments, 1);
             }),
             Action::Drag(coord(0, 0), coord(0, 3), PointerButton::Primary),
             Action::Check(|v| {
                 assert!(v.model.cells[&coord(0, 0)].is_split());
-                assert_eq!(v.model.paths.len(), 3);
+                assert_eq!(v.model.sim.stats().segments, 3);
             }),
             Action::Capture("drag-branch.png".into()),
             Action::Drag(coord(0, 0), coord(0, 0), PointerButton::Primary),
@@ -139,7 +148,7 @@ impl Verification {
             Action::Check(|v| {
                 assert!(v.running);
                 assert!(v.model.cells.contains_key(&coord(0, -2)));
-                assert_eq!(v.model.paths.len(), 4);
+                assert_eq!(v.model.sim.stats().segments, 4);
                 crate::diagnostics::Snapshot::capture(&v.model, None)
                     .replay()
                     .unwrap();
@@ -151,13 +160,13 @@ impl Verification {
             Action::Check(|v| {
                 assert!(v.running);
                 assert!(!v.model.cells.contains_key(&coord(0, -2)));
-                assert_eq!(v.model.paths.len(), 3);
+                assert_eq!(v.model.sim.stats().segments, 3);
             }),
             Action::Drag(coord(0, 1), coord(0, 3), PointerButton::Secondary),
             Action::Check(|v| {
                 assert!(v.running);
                 assert!(!v.model.cells[&coord(0, 0)].is_split());
-                assert_eq!(v.model.paths.len(), 1);
+                assert_eq!(v.model.sim.stats().segments, 1);
             }),
             Action::Capture("branch-erased.png".into()),
             Action::Click("暂停".into()),

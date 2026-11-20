@@ -1,0 +1,66 @@
+{
+  "baseline": {
+    "src/simulation.rs": "c44dfa9274966a47e00a4c3f7db4606ea9b739e303719b09a5a502f5e7a64541",
+    "src/item_queue.rs": "e1561d358b04b33fbd0ff72024a2e6a55c5ba510803feb0490455d8854ddcd94",
+    "src/motion_plan.rs": "e179de4419e215218f128604a4af4dade3ba69be85e57db0ab665578e739cd14",
+    "src/alpha_bench.rs": "e51f33dec3d0575dcc420480afab89cfee49cde8262577a3c4945bf39baedc21",
+    "src/scenarios.rs": "e36ded9874582075c2dbd613320e6c527b65443d9c355968f2b32fc35e598679",
+    "Cargo.toml": "b7793acac827559b310eb1dce494f58953409294b139091671ec2affafd40fe7",
+    "Cargo.lock": "d0e76a0c5a0fd1294d8b8da204bb1e2e9ce89f638a507840be524d08c571f8aa"
+  },
+  "current": {
+    "src/simulation.rs": "61adfd61255b69a514fe39ffaabc7306ce06dc3ee0bfb50f4345883244c20d33",
+    "src/item_queue.rs": "e5450b0ce28f5159f7cab3cdd5539c651e03fdf3df77478a0c91bf4aa94b7f67",
+    "src/avl_rope.rs": "23d7e8cab4ac2d47b17ffa55532f8a6c43ebd0976e21a18acd1bcf1d0c4ac28d",
+    "src/centerline_edit.rs": "e05b3c99456e70bed1c568f6ba8b51ec5919cffa26044085765c97797bc5f49a",
+    "src/motion_plan.rs": "cd3ae69f8751920abfbae89aec309c6e8ff6ee7afd469eff26b23af3ed7a239b",
+    "src/alpha_bench.rs": "e51f33dec3d0575dcc420480afab89cfee49cde8262577a3c4945bf39baedc21",
+    "src/scenarios.rs": "eb0958995fd1d1812e793b714544d2b509dc85addfda1be4c85ab68ca11f3816",
+    "Cargo.toml": "b7793acac827559b310eb1dce494f58953409294b139091671ec2affafd40fe7",
+    "Cargo.lock": "d0e76a0c5a0fd1294d8b8da204bb1e2e9ce89f638a507840be524d08c571f8aa"
+  },
+  "nosummary": {
+    "src/simulation.rs": "7fcdc7cfc27cd01d34535f178961f458d48387b1a5bb708eb760455e94108b9a",
+    "src/item_queue.rs": "e5450b0ce28f5159f7cab3cdd5539c651e03fdf3df77478a0c91bf4aa94b7f67",
+    "src/avl_rope.rs": "23d7e8cab4ac2d47b17ffa55532f8a6c43ebd0976e21a18acd1bcf1d0c4ac28d",
+    "src/centerline_edit.rs": "e05b3c99456e70bed1c568f6ba8b51ec5919cffa26044085765c97797bc5f49a",
+    "src/motion_plan.rs": "cd3ae69f8751920abfbae89aec309c6e8ff6ee7afd469eff26b23af3ed7a239b",
+    "src/alpha_bench.rs": "e51f33dec3d0575dcc420480afab89cfee49cde8262577a3c4945bf39baedc21",
+    "src/scenarios.rs": "eb0958995fd1d1812e793b714544d2b509dc85addfda1be4c85ab68ca11f3816",
+    "Cargo.toml": "4b7b236adf2d1c4adf4187dbe03749d900e02d9eb7fbc718c012e132c1dc5c97",
+    "Cargo.lock": "a88a5b30acdff81c98012afa12260ba148102b5305503783997e7d6c16f72b28"
+  },
+  "noheight": {
+    "src/simulation.rs": "802d96cfaed610145b41087056cf91bafdbc7676256c42a5045abe640545b0d0",
+    "src/item_queue.rs": "e5450b0ce28f5159f7cab3cdd5539c651e03fdf3df77478a0c91bf4aa94b7f67",
+    "src/avl_rope.rs": "23d7e8cab4ac2d47b17ffa55532f8a6c43ebd0976e21a18acd1bcf1d0c4ac28d",
+    "src/centerline_edit.rs": "e05b3c99456e70bed1c568f6ba8b51ec5919cffa26044085765c97797bc5f49a",
+    "src/motion_plan.rs": "cd3ae69f8751920abfbae89aec309c6e8ff6ee7afd469eff26b23af3ed7a239b",
+    "src/alpha_bench.rs": "e51f33dec3d0575dcc420480afab89cfee49cde8262577a3c4945bf39baedc21",
+    "src/scenarios.rs": "eb0958995fd1d1812e793b714544d2b509dc85addfda1be4c85ab68ca11f3816",
+    "Cargo.toml": "4b7b236adf2d1c4adf4187dbe03749d900e02d9eb7fbc718c012e132c1dc5c97",
+    "Cargo.lock": "a88a5b30acdff81c98012afa12260ba148102b5305503783997e7d6c16f72b28"
+  },
+  "nosync": {
+    "src/simulation.rs": "9422b6744f609d1ee747823ac08d004d53fb429b94f8f94e674e1a473d61215c",
+    "src/item_queue.rs": "e5450b0ce28f5159f7cab3cdd5539c651e03fdf3df77478a0c91bf4aa94b7f67",
+    "src/avl_rope.rs": "23d7e8cab4ac2d47b17ffa55532f8a6c43ebd0976e21a18acd1bcf1d0c4ac28d",
+    "src/centerline_edit.rs": "e05b3c99456e70bed1c568f6ba8b51ec5919cffa26044085765c97797bc5f49a",
+    "src/motion_plan.rs": "cd3ae69f8751920abfbae89aec309c6e8ff6ee7afd469eff26b23af3ed7a239b",
+    "src/alpha_bench.rs": "e51f33dec3d0575dcc420480afab89cfee49cde8262577a3c4945bf39baedc21",
+    "src/scenarios.rs": "eb0958995fd1d1812e793b714544d2b509dc85addfda1be4c85ab68ca11f3816",
+    "Cargo.toml": "4b7b236adf2d1c4adf4187dbe03749d900e02d9eb7fbc718c012e132c1dc5c97",
+    "Cargo.lock": "a88a5b30acdff81c98012afa12260ba148102b5305503783997e7d6c16f72b28"
+  },
+  "all": {
+    "src/simulation.rs": "afca2bf6e0295aa6b72cf001087b550ca97ec62ebeafd0fc3ab894340aef6cd8",
+    "src/item_queue.rs": "e5450b0ce28f5159f7cab3cdd5539c651e03fdf3df77478a0c91bf4aa94b7f67",
+    "src/avl_rope.rs": "23d7e8cab4ac2d47b17ffa55532f8a6c43ebd0976e21a18acd1bcf1d0c4ac28d",
+    "src/centerline_edit.rs": "e05b3c99456e70bed1c568f6ba8b51ec5919cffa26044085765c97797bc5f49a",
+    "src/motion_plan.rs": "cd3ae69f8751920abfbae89aec309c6e8ff6ee7afd469eff26b23af3ed7a239b",
+    "src/alpha_bench.rs": "e51f33dec3d0575dcc420480afab89cfee49cde8262577a3c4945bf39baedc21",
+    "src/scenarios.rs": "eb0958995fd1d1812e793b714544d2b509dc85addfda1be4c85ab68ca11f3816",
+    "Cargo.toml": "4b7b236adf2d1c4adf4187dbe03749d900e02d9eb7fbc718c012e132c1dc5c97",
+    "Cargo.lock": "a88a5b30acdff81c98012afa12260ba148102b5305503783997e7d6c16f72b28"
+  }
+}

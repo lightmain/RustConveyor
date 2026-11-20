@@ -277,7 +277,7 @@ fn target_released_space_is_used_at_the_safe_arrival_time() {
 }
 
 #[test]
-fn all_failure_phases_restore_complete_state_and_retry() {
+fn all_failure_phases_report_original_error_and_stop_without_recovery() {
     for fault in [
         Fault::AfterEdit,
         Fault::AfterMotion(1),
@@ -304,22 +304,16 @@ fn all_failure_phases_restore_complete_state_and_retry() {
             },
         )
         .unwrap();
-        let before = s.export().unwrap();
-        let stats = s.stats();
         assert_eq!(s.step(None, Some(fault)).unwrap_err(), Error::Injected);
-        assert_eq!(s.export().unwrap(), before);
-        assert_eq!(s.stats(), stats);
-        s.validate().unwrap();
+        assert_eq!(s.failure(), Some(&Error::Injected));
         let attempt = s.last_attempt().unwrap();
-        // AfterEdit without an edit has no undo work. Its duration may round
-        // to zero at the host clock resolution even though it was measured.
-        assert!(attempt.rollback_ns <= attempt.frame_total_ns);
-        if fault != Fault::AfterEdit {
-            assert!(attempt.work.undo_entries > 0);
-        }
-        s.step(None, None).unwrap();
-        assert_eq!(s.stats().produced, 1);
-        assert_eq!(s.stats().consumed, 1);
+        assert_eq!(attempt.rollback_ns, 0);
+        assert_eq!(attempt.work.undo_entries, 0);
+        assert_eq!(attempt.work.undo_restored, 0);
+        assert_eq!(attempt.geometry.undo_entries, 0);
+        assert_eq!(s.step(None, None).unwrap_err(), Error::Stopped);
+        assert_eq!(s.add_segment(1, &[]).unwrap_err(), Error::Stopped);
+        assert_eq!(s.set_output(a, Output::Free).unwrap_err(), Error::Stopped);
     }
 }
 
@@ -461,7 +455,7 @@ fn exhausted_ids_and_invalid_configuration_are_explicit_and_atomic() {
 }
 
 #[test]
-fn item_exhaustion_after_partial_production_restores_existing_index() {
+fn item_exhaustion_after_partial_production_keeps_error_and_stops() {
     let mut sim = Simulator::new(Config::default()).unwrap();
     sim.reserve_ids(0, u64::MAX - 2).unwrap();
     let id = sim.add_segment(4, &[0.0]).unwrap();
@@ -474,15 +468,12 @@ fn item_exhaustion_after_partial_production_restores_existing_index() {
         },
     )
     .unwrap();
-    let before = sim.export().unwrap();
     assert_eq!(sim.step(None, None).unwrap_err(), Error::IdExhausted);
-    assert_eq!(sim.export().unwrap(), before);
-    assert_eq!(sim.stats().produced, 0);
-    assert_eq!(
-        sim.locate(ItemId(u64::MAX)).unwrap_err(),
-        Error::InvalidItem
-    );
-    sim.validate().unwrap();
+    assert_eq!(sim.stats().produced, 1);
+    assert_eq!(sim.locate(ItemId(u64::MAX)).unwrap().0, id);
+    assert_eq!(sim.failure(), Some(&Error::IdExhausted));
+    assert_eq!(sim.last_attempt().unwrap().work.undo_entries, 0);
+    assert_eq!(sim.step(None, None).unwrap_err(), Error::Stopped);
 }
 
 #[test]

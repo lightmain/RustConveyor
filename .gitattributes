@@ -1,3 +1,5 @@
 # Preserve measurement bytes and captured terminal output for SHA-256 checks.
 *.csv -text whitespace=cr-at-eol
 *.log -text whitespace=-blank-at-eof
+# Unified patch context can contain a space-only line; preserve its bytes.
+*.patch -text -whitespace

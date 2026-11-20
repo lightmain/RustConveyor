@@ -1,0 +1,18 @@
+[1m[92m   Compiling[0m rust_conveyor v0.1.1 (/Users/bytedance/home/Develop/PlayGround/RustConveyor)
+[1m[92m    Finished[0m ]8;;https://doc.rust-lang.org/cargo/reference/profiles.html#default-profiles\`release` profile [optimized + debuginfo]]8;;\ target(s) in 4.53s
+[1m[92m     Running[0m unittests src/lib.rs (target/release/deps/rust_conveyor-52bb11928bec1c56)
+
+running 10 tests
+test ports::tests::priority_round_robin_supports_five_entrances_and_skips_absent_inputs ... ok
+test trajectory::tests::delayed_gate_keeps_three_intervals_and_cleans_up_owned_buffers ... ok
+test trajectory::tests::construction_returns_first_movement_at_exact_and_compensated_cuts ... ok
+test trajectory::tests::inline_queries_preserve_sub_ulp_progress_and_earliest_arrival ... ok
+test item_queue::seam_tests::exact_four_leaf_window_preserves_outside_nodes_and_compensation ... ok
+test line_path::tests::multiple_splits_retire_only_deleted_identities_without_snapshots ... ok
+test planning_cache::tests::tight_boundaries_and_empty_neighbor_match_complete_seed_prediction ... ok
+test trajectory::tests::arbitrary_intervals_match_pointwise_follow_cap_and_inverse ... ok
+test planning_cache::tests::candidate_condition_matches_complete_static_prediction ... ok
+test planning_cache::tests::incremental_candidates_match_rebuilt_candidates_through_motion_and_edits ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+

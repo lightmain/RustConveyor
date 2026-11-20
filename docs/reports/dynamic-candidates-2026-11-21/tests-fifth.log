@@ -1,0 +1,11 @@
+[1m[92m   Compiling[0m rust_conveyor v0.1.1 (/Users/bytedance/home/Develop/PlayGround/RustConveyor)
+[1m[91merror[E0282][0m[1m: type annotations needed[0m
+  [1m[94m--> [0msrc/planning_cache.rs:36:33
+   [1m[94m|[0m
+[1m[94m36[0m [1m[94m|[0m             if t.residual[i] && !self.marked[i] {
+   [1m[94m|[0m                                 [1m[91m^^^^^^^^^^^^^^^[0m [1m[91mcannot infer type[0m
+
+[1mFor more information about this error, try `rustc --explain E0282`.[0m
+[1m[91merror[0m: could not compile `rust_conveyor` (lib) due to 1 previous error
+[1m[33mwarning[0m: build failed, waiting for other jobs to finish...
+[1m[91merror[0m: could not compile `rust_conveyor` (lib test) due to 1 previous error

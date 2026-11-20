@@ -1,0 +1,26 @@
+[
+  {
+    "label": "cpu",
+    "command": [
+      "/tmp/rust-conveyor-long-ring-planning/cpu",
+      "long_ring",
+      "/tmp/rust-conveyor-long-ring-planning/cpu.csv",
+      "10000"
+    ],
+    "started": "2026-11-21T01:49:04.859544+08:00",
+    "seconds": 97.7968597500585,
+    "exit_code": 0
+  },
+  {
+    "label": "detail",
+    "command": [
+      "/tmp/rust-conveyor-long-ring-planning/detail",
+      "long_ring",
+      "/tmp/rust-conveyor-long-ring-planning/detail.csv",
+      "10000"
+    ],
+    "started": "2026-11-21T01:50:42.658052+08:00",
+    "seconds": 107.6405754579464,
+    "exit_code": 0
+  }
+]

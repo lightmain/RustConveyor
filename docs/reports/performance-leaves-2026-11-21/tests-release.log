@@ -1,0 +1,77 @@
+[1m[92m   Compiling[0m rust_conveyor v0.1.1 (/Users/bytedance/home/Develop/PlayGround/RustConveyor)
+[1m[92m    Finished[0m ]8;;https://doc.rust-lang.org/cargo/reference/profiles.html#default-profiles\`release` profile [optimized + debuginfo]]8;;\ target(s) in 3.80s
+[1m[92m     Running[0m unittests src/lib.rs (target/release/deps/rust_conveyor-647232387335e586)
+
+running 5 tests
+test motion_plan::leaf_probe::tests::census_deduplicates_shared_roots_but_includes_transient_large_curves ... ok
+test ports::tests::priority_round_robin_supports_five_entrances_and_skips_absent_inputs ... ok
+test item_queue::seam_tests::exact_four_leaf_window_preserves_outside_nodes_and_compensation ... ok
+test line_path::tests::rollback_restores_original_root_and_index_after_multiple_splits ... ok
+test motion_plan::tests::stop_move_sharing_matches_pointwise_follow_and_stays_balanced ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m     Running[0m tests/branch_reference.rs (target/release/deps/branch_reference-544617b9083302bb)
+
+running 1 test
+test randomized_split_remerge_matches_every_item_trace_and_confirmation ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+[1m[92m     Running[0m tests/branches.rs (target/release/deps/branches-e9f1554260d56ee0)
+
+running 11 tests
+test direct_production_shares_merge_quota_with_branch_requests ... ok
+test earlier_fallback_replaces_later_tentative_winner_before_confirmation ... ok
+test shared_confirmation_keeps_attempt_identity_and_exact_trajectory ... ok
+test blocked_preference_does_not_stop_other_branch_and_full_stops_head ... ok
+test request_replacement_and_producer_confirmation_faults_leave_no_partial_state ... ok
+test late_admission_is_distinct_from_reaching_outlet_and_open_route_wins ... ok
+test two_sources_compete_then_loser_retries_second_merge_once ... ok
+test symmetric_branches_alternate_with_continuous_remaining_time_and_fifo ... ok
+test unresolved_ring_branch_can_use_external_consumer_and_rollback_cursor ... ok
+test branch_ring_with_external_production_and_switches_is_conserved_over_many_frames ... ok
+test disjoint_splitter_preserves_unrelated_transparent_chain_positions ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+[1m[92m     Running[0m tests/complexity.rs (target/release/deps/complexity-61e772e027f7b771)
+
+running 5 tests
+test history_does_not_expand_active_registry_or_storage ... ok
+test large_competition_cohort_has_bounded_requests_and_graph_visits ... ok
+test long_ring_uses_bounded_predictions_and_fragments_with_internal_micro_gap ... ok
+test long_chain_plans_once_and_does_not_chase_trajectory_references ... ok
+test tiny_gaps_cover_in_logarithmic_work_and_rollback ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.53s
+
+[1m[92m     Running[0m tests/junction.rs (target/release/deps/junction-dd807b8315a2746c)
+
+running 10 tests
+test folded_merge_has_no_hidden_one_item_gate_at_first_cell_tail ... ok
+test creation_and_arbitration_rollback_restore_priority_ids_and_handles ... ok
+test frame_end_upstream_and_producer_tie_uses_round_robin_priority ... ok
+test safe_arrival_tie_is_round_robin_and_unselected_near_head_stays_isolated ... ok
+test earlier_safe_arrival_wins_before_round_robin_priority ... ok
+test middle_and_end_cells_keep_exact_ownership ... ok
+test specialized_input_rewire_is_atomic_and_keeps_reciprocal_links ... ok
+test frozen_ring_source_keeps_follower_motion_when_head_is_admitted_later ... ok
+test upstream_competition_and_output_block_release_are_deterministic ... ok
+test direct_producers_alternate_and_full_node_blocks_both ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m     Running[0m tests/three_ports.rs (target/release/deps/three_ports-f4cd022d167b3151)
+
+running 7 tests
+test blocked_outputs_leave_the_third_route_available_and_all_blocked_preserves_cursor ... ok
+test occupied_third_slots_prevent_policy_shrink_and_link_failure_restores_both_ends ... ok
+test three_sources_and_targets_use_third_attempt_without_duplicate_reservations ... ok
+test grid_three_ports_obey_four_sides_and_delete_restore_all_three_neighbors ... ok
+test three_input_producers_rotate_and_compete_with_an_upstream_without_allocating_losers ... ok
+test editing_internal_three_port_devices_preserves_path_ids_and_item_positions ... ok
+test three_outputs_rotate_per_item_with_one_shared_quota_and_rollback ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

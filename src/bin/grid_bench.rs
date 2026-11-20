@@ -1,7 +1,7 @@
 //! Reproducible new-core measurements. CSV I/O is outside frame timing.
 use rust_conveyor::LogicalKey;
 use rust_conveyor::grid::{Cell, Coord, Direction};
-use rust_conveyor::ports::{EntryPolicy, ExitPolicy, Output};
+use rust_conveyor::ports::{EntryPolicy, ExitPolicy, Input, Output};
 use rust_conveyor::simulation::{Config, Fault, Frame, Simulator};
 use rust_conveyor::topology::{Edit, EditResult};
 use std::io::{BufWriter, Write};
@@ -148,18 +148,20 @@ fn run(out: &mut impl Write, frames: usize) -> Result<(), Box<dyn std::error::Er
                 row(out, "split_items", n as usize, sample - 32, &f)?;
             }
         }
-        for sample in 0..32 {
-            assert!(s.step(None, Some(Fault::AfterCommit)).is_err());
-            row(
-                out,
-                "split_rollback",
-                n as usize,
-                sample,
-                s.last_attempt().unwrap(),
-            )?;
-        }
         s.validate()?;
-        eprintln!("split {n} items: {frames} samples, 32 rollbacks");
+        assert!(s.step(None, Some(Fault::AfterCommit)).is_err());
+        row(
+            out,
+            "split_failure_stop",
+            n as usize,
+            0,
+            s.last_attempt().unwrap(),
+        )?;
+        assert!(matches!(
+            s.step(None, None),
+            Err(rust_conveyor::Error::Stopped)
+        ));
+        eprintln!("split {n} items: {frames} samples, one failure stop");
     }
     // A ring of competition links creates one large source cohort, while
     // all target motions are acyclic sinks. Fixed degree; two candidates/head.
@@ -175,29 +177,43 @@ fn run(out: &mut impl Write, frames: usize) -> Result<(), Box<dyn std::error::Er
                     if occupied { &[0.0] } else { &[] },
                 )?;
                 s.set_policies(id, EntryPolicy::Single, ExitPolicy::Split)?;
+                if occupied {
+                    s.set_input(
+                        id,
+                        0,
+                        Input::Producer {
+                            enabled: true,
+                            quota: 1,
+                        },
+                    )?;
+                }
                 sources.push(id);
                 let id = s.add_segment_with_key(LogicalKey(n as u128 + i as u128 + 1), 1, &[])?;
                 s.set_policies(id, EntryPolicy::Merge, ExitPolicy::Single)?;
+                if occupied {
+                    s.set_output(
+                        id,
+                        Output::Consumer {
+                            enabled: true,
+                            quota: 1,
+                        },
+                    )?;
+                }
                 targets.push(id);
             }
             for i in 0..n {
                 s.link_ports(sources[i], 0, targets[i], 0)?;
                 s.link_ports(sources[i], 1, targets[(i + 1) % n], 1)?;
             }
-            // Occupied case replays the same first frame by rolling it back.
+            // Occupied sources continuously produce into consuming targets.
             for sample in 0..32 + frames {
-                let f = if occupied {
-                    assert!(s.step(None, Some(Fault::AfterCommit)).is_err());
-                    s.last_attempt().unwrap()
-                } else {
-                    s.step(None, None)?;
-                    s.last_attempt().unwrap()
-                };
+                s.step(None, None)?;
+                let f = s.last_attempt().unwrap();
                 if sample >= 32 {
                     row(
                         out,
                         if occupied {
-                            "cohort_rollback"
+                            "cohort_success"
                         } else {
                             "empty_branches"
                         },

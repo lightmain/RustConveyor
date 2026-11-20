@@ -1,0 +1,4855 @@
+{
+  "groups": [
+    {
+      "version": "old",
+      "case": "segments_stable",
+      "samples": 50000,
+      "distributions": {
+        "frame_total_ns": {
+          "p50": 7198417,
+          "p95": 8200541,
+          "p99": 8858209,
+          "max": 28664167
+        },
+        "boundary_plan_ns": {
+          "p50": 1436500,
+          "p95": 1746292,
+          "p99": 1903416,
+          "max": 10312375
+        },
+        "motion_ns": {
+          "p50": 4861625,
+          "p95": 5318542,
+          "p99": 5649417,
+          "max": 25012792
+        },
+        "boundary_commit_ns": {
+          "p50": 113459,
+          "p95": 161250,
+          "p99": 189625,
+          "max": 2017958
+        },
+        "stats_ns": {
+          "p50": 817166,
+          "p95": 1242208,
+          "p99": 1578831,
+          "max": 6219250
+        },
+        "K": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "predictions": {
+          "p50": 4096,
+          "p95": 4096,
+          "p99": 4096,
+          "max": 4096
+        },
+        "seed_predictions": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "trajectory_queries": {
+          "p50": 24576,
+          "p95": 24576,
+          "p99": 24576,
+          "max": 24576
+        },
+        "read_nodes": {
+          "p50": 81920,
+          "p95": 81920,
+          "p99": 81920,
+          "max": 81920
+        },
+        "visited_nodes": {
+          "p50": 40960,
+          "p95": 40960,
+          "p99": 40960,
+          "max": 40960
+        },
+        "visited_items": {
+          "p50": 262144,
+          "p95": 262144,
+          "p99": 262144,
+          "max": 262144
+        },
+        "undo_entries": {
+          "p50": 28672,
+          "p95": 28672,
+          "p99": 28672,
+          "max": 28672
+        },
+        "numerical_repairs": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        }
+      },
+      "means": {
+        "frame_total_ns": 7343894.8132,
+        "boundary_plan_ns": 1475873.3932,
+        "motion_ns": 4887431.8336,
+        "boundary_commit_ns": 118141.44878,
+        "stats_ns": 861822.15246,
+        "K": 0.0,
+        "predictions": 4096.0,
+        "seed_predictions": 0.0,
+        "trajectory_queries": 24576.0,
+        "read_nodes": 81920.0,
+        "visited_nodes": 40960.0,
+        "visited_items": 262144.0,
+        "undo_entries": 28672.0,
+        "numerical_repairs": 0.0
+      },
+      "classes": {
+        "no_transfer": {
+          "samples": 50000,
+          "over10": 145,
+          "distributions": {
+            "frame_total_ns": {
+              "p50": 7198417,
+              "p95": 8200541,
+              "p99": 8858209,
+              "max": 28664167
+            },
+            "boundary_plan_ns": {
+              "p50": 1436500,
+              "p95": 1746292,
+              "p99": 1903416,
+              "max": 10312375
+            },
+            "motion_ns": {
+              "p50": 4861625,
+              "p95": 5318542,
+              "p99": 5649417,
+              "max": 25012792
+            },
+            "boundary_commit_ns": {
+              "p50": 113459,
+              "p95": 161250,
+              "p99": 189625,
+              "max": 2017958
+            },
+            "stats_ns": {
+              "p50": 817166,
+              "p95": 1242208,
+              "p99": 1578831,
+              "max": 6219250
+            },
+            "K": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "predictions": {
+              "p50": 4096,
+              "p95": 4096,
+              "p99": 4096,
+              "max": 4096
+            },
+            "seed_predictions": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "trajectory_queries": {
+              "p50": 24576,
+              "p95": 24576,
+              "p99": 24576,
+              "max": 24576
+            },
+            "read_nodes": {
+              "p50": 81920,
+              "p95": 81920,
+              "p99": 81920,
+              "max": 81920
+            },
+            "visited_nodes": {
+              "p50": 40960,
+              "p95": 40960,
+              "p99": 40960,
+              "max": 40960
+            },
+            "visited_items": {
+              "p50": 262144,
+              "p95": 262144,
+              "p99": 262144,
+              "max": 262144
+            },
+            "undo_entries": {
+              "p50": 28672,
+              "p95": 28672,
+              "p99": 28672,
+              "max": 28672
+            },
+            "numerical_repairs": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "means": {
+            "frame_total_ns": 7343894.8132,
+            "boundary_plan_ns": 1475873.3932,
+            "motion_ns": 4887431.8336,
+            "boundary_commit_ns": 118141.44878,
+            "stats_ns": 861822.15246,
+            "K": 0.0,
+            "predictions": 4096.0,
+            "seed_predictions": 0.0,
+            "trajectory_queries": 24576.0,
+            "read_nodes": 81920.0,
+            "visited_nodes": 40960.0,
+            "visited_items": 262144.0,
+            "undo_entries": 28672.0,
+            "numerical_repairs": 0.0
+          }
+        }
+      },
+      "burst_residues_mod60": {},
+      "peak": {
+        "case": "segments_stable",
+        "repeat": "0",
+        "attempt": "9465",
+        "success": "true",
+        "error": "None",
+        "frame": "9466",
+        "B": "1000000",
+        "I": "1000000",
+        "M": "4096",
+        "J": "0",
+        "Q": "16384",
+        "K": "0",
+        "produced": "0",
+        "consumed": "0",
+        "transferred": "0",
+        "height": "3",
+        "visited_nodes": "40960",
+        "visited_blocks": "4096",
+        "visited_items": "262144",
+        "lazy_covers": "0",
+        "moved_items": "0",
+        "undo_entries": "28672",
+        "allocated_nodes": "0",
+        "released_nodes": "0",
+        "numerical_repairs": "0",
+        "edit_ns": "125",
+        "boundary_plan_ns": "2210208",
+        "motion_ns": "25012792",
+        "boundary_commit_ns": "192709",
+        "stats_ns": "1247791",
+        "rollback_ns": "0",
+        "record_ns": "417",
+        "frame_total_ns": "28664167",
+        "loop_total_ns": "28665209",
+        "finalize_ns": "41",
+        "before_B": "1000000",
+        "before_I": "1000000",
+        "before_M": "4096",
+        "before_J": "0",
+        "before_Q": "16384",
+        "predictions": "4096",
+        "seed_predictions": "0",
+        "seeds": "0",
+        "finalizations": "4096",
+        "notifications": "0",
+        "enqueues": "4096",
+        "dequeues": "4096",
+        "reservations": "0",
+        "trajectory_nodes": "8192",
+        "trajectory_queries": "24576",
+        "query_depth": "1",
+        "boundary_queries": "4096",
+        "trajectory_released": "8192",
+        "trajectory_bytes": "589824",
+        "scratch_bytes": "737280",
+        "read_nodes": "81920",
+        "read_blocks": "8192",
+        "read_items": "8192",
+        "topology_neighbors": "0"
+      },
+      "neighbors": []
+    },
+    {
+      "version": "old",
+      "case": "segments_empty",
+      "samples": 50000,
+      "distributions": {
+        "frame_total_ns": {
+          "p50": 1109376,
+          "p95": 1276583,
+          "p99": 1395833,
+          "max": 12255000
+        },
+        "boundary_plan_ns": {
+          "p50": 757250,
+          "p95": 886584,
+          "p99": 970667,
+          "max": 11329208
+        },
+        "motion_ns": {
+          "p50": 162291,
+          "p95": 194833,
+          "p99": 248833,
+          "max": 3230291
+        },
+        "boundary_commit_ns": {
+          "p50": 90792,
+          "p95": 112625,
+          "p99": 148333,
+          "max": 4380625
+        },
+        "stats_ns": {
+          "p50": 96666,
+          "p95": 114250,
+          "p99": 157501,
+          "max": 5851376
+        },
+        "K": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "predictions": {
+          "p50": 4096,
+          "p95": 4096,
+          "p99": 4096,
+          "max": 4096
+        },
+        "seed_predictions": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "trajectory_queries": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "read_nodes": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "visited_nodes": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "visited_items": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "undo_entries": {
+          "p50": 4096,
+          "p95": 4096,
+          "p99": 4096,
+          "max": 4096
+        },
+        "numerical_repairs": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        }
+      },
+      "means": {
+        "frame_total_ns": 1131392.9724,
+        "boundary_plan_ns": 772529.058,
+        "motion_ns": 166057.22844,
+        "boundary_commit_ns": 93198.71714,
+        "stats_ns": 99396.0055,
+        "K": 0.0,
+        "predictions": 4096.0,
+        "seed_predictions": 0.0,
+        "trajectory_queries": 0.0,
+        "read_nodes": 0.0,
+        "visited_nodes": 0.0,
+        "visited_items": 0.0,
+        "undo_entries": 4096.0,
+        "numerical_repairs": 0.0
+      },
+      "classes": {
+        "no_transfer": {
+          "samples": 50000,
+          "over10": 2,
+          "distributions": {
+            "frame_total_ns": {
+              "p50": 1109376,
+              "p95": 1276583,
+              "p99": 1395833,
+              "max": 12255000
+            },
+            "boundary_plan_ns": {
+              "p50": 757250,
+              "p95": 886584,
+              "p99": 970667,
+              "max": 11329208
+            },
+            "motion_ns": {
+              "p50": 162291,
+              "p95": 194833,
+              "p99": 248833,
+              "max": 3230291
+            },
+            "boundary_commit_ns": {
+              "p50": 90792,
+              "p95": 112625,
+              "p99": 148333,
+              "max": 4380625
+            },
+            "stats_ns": {
+              "p50": 96666,
+              "p95": 114250,
+              "p99": 157501,
+              "max": 5851376
+            },
+            "K": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "predictions": {
+              "p50": 4096,
+              "p95": 4096,
+              "p99": 4096,
+              "max": 4096
+            },
+            "seed_predictions": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "trajectory_queries": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "read_nodes": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "visited_nodes": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "visited_items": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "undo_entries": {
+              "p50": 4096,
+              "p95": 4096,
+              "p99": 4096,
+              "max": 4096
+            },
+            "numerical_repairs": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "means": {
+            "frame_total_ns": 1131392.9724,
+            "boundary_plan_ns": 772529.058,
+            "motion_ns": 166057.22844,
+            "boundary_commit_ns": 93198.71714,
+            "stats_ns": 99396.0055,
+            "K": 0.0,
+            "predictions": 4096.0,
+            "seed_predictions": 0.0,
+            "trajectory_queries": 0.0,
+            "read_nodes": 0.0,
+            "visited_nodes": 0.0,
+            "visited_items": 0.0,
+            "undo_entries": 4096.0,
+            "numerical_repairs": 0.0
+          }
+        }
+      },
+      "burst_residues_mod60": {},
+      "peak": {
+        "case": "segments_empty",
+        "repeat": "2",
+        "attempt": "6659",
+        "success": "true",
+        "error": "None",
+        "frame": "6660",
+        "B": "1000000",
+        "I": "0",
+        "M": "4096",
+        "J": "0",
+        "Q": "0",
+        "K": "0",
+        "produced": "0",
+        "consumed": "0",
+        "transferred": "0",
+        "height": "0",
+        "visited_nodes": "0",
+        "visited_blocks": "0",
+        "visited_items": "0",
+        "lazy_covers": "0",
+        "moved_items": "0",
+        "undo_entries": "4096",
+        "allocated_nodes": "0",
+        "released_nodes": "0",
+        "numerical_repairs": "0",
+        "edit_ns": "125",
+        "boundary_plan_ns": "11329208",
+        "motion_ns": "346458",
+        "boundary_commit_ns": "118208",
+        "stats_ns": "460210",
+        "rollback_ns": "0",
+        "record_ns": "500",
+        "frame_total_ns": "12255000",
+        "loop_total_ns": "12256625",
+        "finalize_ns": "42",
+        "before_B": "1000000",
+        "before_I": "0",
+        "before_M": "4096",
+        "before_J": "0",
+        "before_Q": "0",
+        "predictions": "4096",
+        "seed_predictions": "0",
+        "seeds": "0",
+        "finalizations": "4096",
+        "notifications": "0",
+        "enqueues": "4096",
+        "dequeues": "4096",
+        "reservations": "0",
+        "trajectory_nodes": "4096",
+        "trajectory_queries": "0",
+        "query_depth": "0",
+        "boundary_queries": "0",
+        "trajectory_released": "4096",
+        "trajectory_bytes": "294912",
+        "scratch_bytes": "737280",
+        "read_nodes": "0",
+        "read_blocks": "0",
+        "read_items": "0",
+        "topology_neighbors": "0"
+      },
+      "neighbors": []
+    },
+    {
+      "version": "old",
+      "case": "alpha11_empty_ring",
+      "samples": 50000,
+      "distributions": {
+        "frame_total_ns": {
+          "p50": 5439001,
+          "p95": 5815624,
+          "p99": 6367209,
+          "max": 23942334
+        },
+        "boundary_plan_ns": {
+          "p50": 4647292,
+          "p95": 4985333,
+          "p99": 5400000,
+          "max": 23024042
+        },
+        "motion_ns": {
+          "p50": 343542,
+          "p95": 443709,
+          "p99": 529917,
+          "max": 5735917
+        },
+        "boundary_commit_ns": {
+          "p50": 224792,
+          "p95": 278291,
+          "p99": 361458,
+          "max": 4860042
+        },
+        "stats_ns": {
+          "p50": 196917,
+          "p95": 237250,
+          "p99": 317918,
+          "max": 5921791
+        },
+        "K": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "predictions": {
+          "p50": 16383,
+          "p95": 16383,
+          "p99": 16383,
+          "max": 16383
+        },
+        "seed_predictions": {
+          "p50": 8192,
+          "p95": 8192,
+          "p99": 8192,
+          "max": 8192
+        },
+        "trajectory_queries": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "read_nodes": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "visited_nodes": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "visited_items": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "undo_entries": {
+          "p50": 8192,
+          "p95": 8192,
+          "p99": 8192,
+          "max": 8192
+        },
+        "numerical_repairs": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        }
+      },
+      "means": {
+        "frame_total_ns": 5475487.60098,
+        "boundary_plan_ns": 4681785.93616,
+        "motion_ns": 358863.6301,
+        "boundary_commit_ns": 231513.26774,
+        "stats_ns": 202845.95162,
+        "K": 0.0,
+        "predictions": 16383.0,
+        "seed_predictions": 8192.0,
+        "trajectory_queries": 0.0,
+        "read_nodes": 0.0,
+        "visited_nodes": 0.0,
+        "visited_items": 0.0,
+        "undo_entries": 8192.0,
+        "numerical_repairs": 0.0
+      },
+      "classes": {
+        "no_transfer": {
+          "samples": 50000,
+          "over10": 77,
+          "distributions": {
+            "frame_total_ns": {
+              "p50": 5439001,
+              "p95": 5815624,
+              "p99": 6367209,
+              "max": 23942334
+            },
+            "boundary_plan_ns": {
+              "p50": 4647292,
+              "p95": 4985333,
+              "p99": 5400000,
+              "max": 23024042
+            },
+            "motion_ns": {
+              "p50": 343542,
+              "p95": 443709,
+              "p99": 529917,
+              "max": 5735917
+            },
+            "boundary_commit_ns": {
+              "p50": 224792,
+              "p95": 278291,
+              "p99": 361458,
+              "max": 4860042
+            },
+            "stats_ns": {
+              "p50": 196917,
+              "p95": 237250,
+              "p99": 317918,
+              "max": 5921791
+            },
+            "K": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "predictions": {
+              "p50": 16383,
+              "p95": 16383,
+              "p99": 16383,
+              "max": 16383
+            },
+            "seed_predictions": {
+              "p50": 8192,
+              "p95": 8192,
+              "p99": 8192,
+              "max": 8192
+            },
+            "trajectory_queries": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "read_nodes": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "visited_nodes": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "visited_items": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "undo_entries": {
+              "p50": 8192,
+              "p95": 8192,
+              "p99": 8192,
+              "max": 8192
+            },
+            "numerical_repairs": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "means": {
+            "frame_total_ns": 5475487.60098,
+            "boundary_plan_ns": 4681785.93616,
+            "motion_ns": 358863.6301,
+            "boundary_commit_ns": 231513.26774,
+            "stats_ns": 202845.95162,
+            "K": 0.0,
+            "predictions": 16383.0,
+            "seed_predictions": 8192.0,
+            "trajectory_queries": 0.0,
+            "read_nodes": 0.0,
+            "visited_nodes": 0.0,
+            "visited_items": 0.0,
+            "undo_entries": 8192.0,
+            "numerical_repairs": 0.0
+          }
+        }
+      },
+      "burst_residues_mod60": {},
+      "peak": {
+        "case": "alpha11_empty_ring",
+        "repeat": "4",
+        "attempt": "9591",
+        "success": "true",
+        "error": "None",
+        "frame": "9592",
+        "B": "8192",
+        "I": "0",
+        "M": "8192",
+        "J": "0",
+        "Q": "0",
+        "K": "0",
+        "produced": "0",
+        "consumed": "0",
+        "transferred": "0",
+        "height": "0",
+        "visited_nodes": "0",
+        "visited_blocks": "0",
+        "visited_items": "0",
+        "lazy_covers": "0",
+        "moved_items": "0",
+        "undo_entries": "8192",
+        "allocated_nodes": "0",
+        "released_nodes": "0",
+        "numerical_repairs": "0",
+        "edit_ns": "84",
+        "boundary_plan_ns": "23024042",
+        "motion_ns": "470166",
+        "boundary_commit_ns": "236500",
+        "stats_ns": "210750",
+        "rollback_ns": "0",
+        "record_ns": "250",
+        "frame_total_ns": "23942334",
+        "loop_total_ns": "23942792",
+        "finalize_ns": "42",
+        "before_B": "8192",
+        "before_I": "0",
+        "before_M": "8192",
+        "before_J": "0",
+        "before_Q": "0",
+        "predictions": "16383",
+        "seed_predictions": "8192",
+        "seeds": "1",
+        "finalizations": "8192",
+        "notifications": "8192",
+        "enqueues": "8191",
+        "dequeues": "8191",
+        "reservations": "0",
+        "trajectory_nodes": "8193",
+        "trajectory_queries": "0",
+        "query_depth": "0",
+        "boundary_queries": "8193",
+        "trajectory_released": "8193",
+        "trajectory_bytes": "589896",
+        "scratch_bytes": "2457632",
+        "read_nodes": "0",
+        "read_blocks": "0",
+        "read_items": "0",
+        "topology_neighbors": "0"
+      },
+      "neighbors": []
+    },
+    {
+      "version": "old",
+      "case": "alpha11_long_ring",
+      "samples": 50000,
+      "distributions": {
+        "frame_total_ns": {
+          "p50": 8701459,
+          "p95": 10317000,
+          "p99": 17371917,
+          "max": 37078291
+        },
+        "boundary_plan_ns": {
+          "p50": 5616500,
+          "p95": 6448417,
+          "p99": 7066834,
+          "max": 24184791
+        },
+        "motion_ns": {
+          "p50": 1954000,
+          "p95": 2537875,
+          "p99": 4570750,
+          "max": 10095916
+        },
+        "boundary_commit_ns": {
+          "p50": 238167,
+          "p95": 350000,
+          "p99": 3338750,
+          "max": 6660500
+        },
+        "stats_ns": {
+          "p50": 880750,
+          "p95": 1128501,
+          "p99": 3145417,
+          "max": 9472293
+        },
+        "K": {
+          "p50": 0,
+          "p95": 188,
+          "p99": 16232,
+          "max": 16382
+        },
+        "predictions": {
+          "p50": 16383,
+          "p95": 16383,
+          "p99": 16383,
+          "max": 16383
+        },
+        "seed_predictions": {
+          "p50": 8192,
+          "p95": 8192,
+          "p99": 8192,
+          "max": 8192
+        },
+        "trajectory_queries": {
+          "p50": 131066,
+          "p95": 131912,
+          "p99": 204110,
+          "max": 204785
+        },
+        "read_nodes": {
+          "p50": 155642,
+          "p95": 156112,
+          "p99": 196222,
+          "max": 196597
+        },
+        "visited_nodes": {
+          "p50": 49152,
+          "p95": 50562,
+          "p99": 170892,
+          "max": 172017
+        },
+        "visited_items": {
+          "p50": 32768,
+          "p95": 34087,
+          "p99": 146393,
+          "max": 147443
+        },
+        "undo_entries": {
+          "p50": 40960,
+          "p95": 42088,
+          "p99": 138352,
+          "max": 139252
+        },
+        "numerical_repairs": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        }
+      },
+      "means": {
+        "frame_total_ns": 9067642.4968,
+        "boundary_plan_ns": 5707501.94358,
+        "motion_ns": 2045080.61464,
+        "boundary_commit_ns": 341920.55398,
+        "stats_ns": 972513.47474,
+        "K": 512.7722,
+        "predictions": 16383.0,
+        "seed_predictions": 8192.0,
+        "trajectory_queries": 133373.4749,
+        "read_nodes": 156923.9305,
+        "visited_nodes": 52997.8541,
+        "visited_items": 36357.7807,
+        "undo_entries": 44036.6958,
+        "numerical_repairs": 0.0
+      },
+      "classes": {
+        "no_transfer": {
+          "samples": 46875,
+          "over10": 1746,
+          "distributions": {
+            "frame_total_ns": {
+              "p50": 8657166,
+              "p95": 9870043,
+              "p99": 10635834,
+              "max": 37078291
+            },
+            "boundary_plan_ns": {
+              "p50": 5590834,
+              "p95": 6380375,
+              "p99": 6997542,
+              "max": 24184791
+            },
+            "motion_ns": {
+              "p50": 1936250,
+              "p95": 2422000,
+              "p99": 2607709,
+              "max": 10095916
+            },
+            "boundary_commit_ns": {
+              "p50": 236458,
+              "p95": 309250,
+              "p99": 369792,
+              "max": 4182625
+            },
+            "stats_ns": {
+              "p50": 876960,
+              "p95": 1064583,
+              "p99": 1173251,
+              "max": 9472293
+            },
+            "K": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "predictions": {
+              "p50": 16383,
+              "p95": 16383,
+              "p99": 16383,
+              "max": 16383
+            },
+            "seed_predictions": {
+              "p50": 8192,
+              "p95": 8192,
+              "p99": 8192,
+              "max": 8192
+            },
+            "trajectory_queries": {
+              "p50": 131066,
+              "p95": 131066,
+              "p99": 131066,
+              "max": 131066
+            },
+            "read_nodes": {
+              "p50": 155642,
+              "p95": 155642,
+              "p99": 155642,
+              "max": 155642
+            },
+            "visited_nodes": {
+              "p50": 49152,
+              "p95": 49152,
+              "p99": 49154,
+              "max": 49154
+            },
+            "visited_items": {
+              "p50": 32768,
+              "p95": 32768,
+              "p99": 32776,
+              "max": 32776
+            },
+            "undo_entries": {
+              "p50": 40960,
+              "p95": 40960,
+              "p99": 40962,
+              "max": 40962
+            },
+            "numerical_repairs": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "means": {
+            "frame_total_ns": 8789959.973717334,
+            "boundary_plan_ns": 5678013.181098667,
+            "motion_ns": 1962398.5173333334,
+            "boundary_commit_ns": 246249.016768,
+            "stats_ns": 902683.3205333333,
+            "K": 0.0,
+            "predictions": 16383.0,
+            "seed_predictions": 8192.0,
+            "trajectory_queries": 131066.0,
+            "read_nodes": 155642.0,
+            "visited_nodes": 49152.06677333333,
+            "visited_items": 32768.267093333336,
+            "undo_entries": 40960.06677333333,
+            "numerical_repairs": 0.0
+          }
+        },
+        "transfer_burst": {
+          "samples": 3125,
+          "over10": 1730,
+          "distributions": {
+            "frame_total_ns": {
+              "p50": 15816167,
+              "p95": 18217917,
+              "p99": 19289250,
+              "max": 27375375
+            },
+            "boundary_plan_ns": {
+              "p50": 6073667,
+              "p95": 6939084,
+              "p99": 7476667,
+              "max": 11183917
+            },
+            "motion_ns": {
+              "p50": 3976625,
+              "p95": 4793667,
+              "p99": 5094625,
+              "max": 9941708
+            },
+            "boundary_commit_ns": {
+              "p50": 2809041,
+              "p95": 3638000,
+              "p99": 4004834,
+              "max": 6660500
+            },
+            "stats_ns": {
+              "p50": 2765207,
+              "p95": 3274125,
+              "p99": 3431791,
+              "max": 7042000
+            },
+            "K": {
+              "p50": 15914,
+              "p95": 16334,
+              "p99": 16372,
+              "max": 16382
+            },
+            "predictions": {
+              "p50": 16383,
+              "p95": 16383,
+              "p99": 16383,
+              "max": 16383
+            },
+            "seed_predictions": {
+              "p50": 8192,
+              "p95": 8192,
+              "p99": 8192,
+              "max": 8192
+            },
+            "trajectory_queries": {
+              "p50": 202679,
+              "p95": 204569,
+              "p99": 204740,
+              "max": 204785
+            },
+            "read_nodes": {
+              "p50": 195427,
+              "p95": 196477,
+              "p99": 196572,
+              "max": 196597
+            },
+            "visited_nodes": {
+              "p50": 168507,
+              "p95": 171657,
+              "p99": 171942,
+              "max": 172017
+            },
+            "visited_items": {
+              "p50": 144167,
+              "p95": 147107,
+              "p99": 147373,
+              "max": 147443
+            },
+            "undo_entries": {
+              "p50": 136444,
+              "p95": 138964,
+              "p99": 139192,
+              "max": 139252
+            },
+            "numerical_repairs": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "means": {
+            "frame_total_ns": 13232880.34304,
+            "boundary_plan_ns": 6149833.3808,
+            "motion_ns": 3285312.07424,
+            "boundary_commit_ns": 1776993.61216,
+            "stats_ns": 2019965.78784,
+            "K": 8204.3552,
+            "predictions": 16383.0,
+            "seed_predictions": 8192.0,
+            "trajectory_queries": 167985.5984,
+            "read_nodes": 176152.888,
+            "visited_nodes": 110684.664,
+            "visited_items": 90200.4848,
+            "undo_entries": 90186.1312,
+            "numerical_repairs": 0.0
+          }
+        }
+      },
+      "burst_residues_mod60": {
+        "15": 105,
+        "16": 105,
+        "47": 105,
+        "48": 105,
+        "19": 105,
+        "20": 105,
+        "51": 105,
+        "52": 105,
+        "23": 105,
+        "24": 105,
+        "55": 105,
+        "56": 105,
+        "27": 105,
+        "28": 105,
+        "59": 105,
+        "0": 105,
+        "31": 105,
+        "32": 105,
+        "3": 105,
+        "4": 105,
+        "35": 105,
+        "36": 105,
+        "7": 105,
+        "8": 105,
+        "39": 105,
+        "40": 100,
+        "11": 100,
+        "12": 100,
+        "43": 100,
+        "44": 100
+      },
+      "peak": {
+        "case": "alpha11_long_ring",
+        "repeat": "2",
+        "attempt": "3519",
+        "success": "true",
+        "error": "None",
+        "frame": "3520",
+        "B": "8192",
+        "I": "32768",
+        "M": "8192",
+        "J": "0",
+        "Q": "8192",
+        "K": "0",
+        "produced": "0",
+        "consumed": "0",
+        "transferred": "901120",
+        "height": "1",
+        "visited_nodes": "49152",
+        "visited_blocks": "8192",
+        "visited_items": "32768",
+        "lazy_covers": "0",
+        "moved_items": "0",
+        "undo_entries": "40960",
+        "allocated_nodes": "0",
+        "released_nodes": "0",
+        "numerical_repairs": "0",
+        "edit_ns": "42",
+        "boundary_plan_ns": "24184791",
+        "motion_ns": "9573250",
+        "boundary_commit_ns": "983500",
+        "stats_ns": "2335792",
+        "rollback_ns": "0",
+        "record_ns": "333",
+        "frame_total_ns": "37078291",
+        "loop_total_ns": "37079583",
+        "finalize_ns": "41",
+        "before_B": "8192",
+        "before_I": "32768",
+        "before_M": "8192",
+        "before_J": "0",
+        "before_Q": "8192",
+        "predictions": "16383",
+        "seed_predictions": "8192",
+        "seeds": "1",
+        "finalizations": "8192",
+        "notifications": "8192",
+        "enqueues": "8191",
+        "dequeues": "8191",
+        "reservations": "0",
+        "trajectory_nodes": "8196",
+        "trajectory_queries": "131066",
+        "query_depth": "2",
+        "boundary_queries": "24575",
+        "trajectory_released": "8196",
+        "trajectory_bytes": "590112",
+        "scratch_bytes": "1409568",
+        "read_nodes": "155642",
+        "read_blocks": "32766",
+        "read_items": "32766",
+        "topology_neighbors": "0"
+      },
+      "neighbors": [
+        {
+          "case": "alpha11_long_ring",
+          "repeat": "3",
+          "attempt": "3114",
+          "success": "true",
+          "error": "None",
+          "frame": "3115",
+          "B": "8192",
+          "I": "32768",
+          "M": "8192",
+          "J": "0",
+          "Q": "8192",
+          "K": "0",
+          "produced": "0",
+          "consumed": "0",
+          "transferred": "794624",
+          "height": "1",
+          "visited_nodes": "49152",
+          "visited_blocks": "8192",
+          "visited_items": "32768",
+          "lazy_covers": "0",
+          "moved_items": "0",
+          "undo_entries": "40960",
+          "allocated_nodes": "0",
+          "released_nodes": "0",
+          "numerical_repairs": "0",
+          "edit_ns": "0",
+          "boundary_plan_ns": "6119458",
+          "motion_ns": "1905667",
+          "boundary_commit_ns": "210375",
+          "stats_ns": "861250",
+          "rollback_ns": "0",
+          "record_ns": "250",
+          "frame_total_ns": "9097500",
+          "loop_total_ns": "9098833",
+          "finalize_ns": "42",
+          "before_B": "8192",
+          "before_I": "32768",
+          "before_M": "8192",
+          "before_J": "0",
+          "before_Q": "8192",
+          "predictions": "16383",
+          "seed_predictions": "8192",
+          "seeds": "1",
+          "finalizations": "8192",
+          "notifications": "8192",
+          "enqueues": "8191",
+          "dequeues": "8191",
+          "reservations": "0",
+          "trajectory_nodes": "8196",
+          "trajectory_queries": "131066",
+          "query_depth": "2",
+          "boundary_queries": "24575",
+          "trajectory_released": "8196",
+          "trajectory_bytes": "590112",
+          "scratch_bytes": "1409568",
+          "read_nodes": "155642",
+          "read_blocks": "32766",
+          "read_items": "32766",
+          "topology_neighbors": "0"
+        },
+        {
+          "case": "alpha11_long_ring",
+          "repeat": "3",
+          "attempt": "3115",
+          "success": "true",
+          "error": "None",
+          "frame": "3116",
+          "B": "8192",
+          "I": "32768",
+          "M": "8192",
+          "J": "0",
+          "Q": "8192",
+          "K": "0",
+          "produced": "0",
+          "consumed": "0",
+          "transferred": "794624",
+          "height": "1",
+          "visited_nodes": "49152",
+          "visited_blocks": "8192",
+          "visited_items": "32768",
+          "lazy_covers": "0",
+          "moved_items": "0",
+          "undo_entries": "40960",
+          "allocated_nodes": "0",
+          "released_nodes": "0",
+          "numerical_repairs": "0",
+          "edit_ns": "208",
+          "boundary_plan_ns": "6097250",
+          "motion_ns": "1866833",
+          "boundary_commit_ns": "257583",
+          "stats_ns": "895584",
+          "rollback_ns": "0",
+          "record_ns": "250",
+          "frame_total_ns": "9117958",
+          "loop_total_ns": "9118583",
+          "finalize_ns": "42",
+          "before_B": "8192",
+          "before_I": "32768",
+          "before_M": "8192",
+          "before_J": "0",
+          "before_Q": "8192",
+          "predictions": "16383",
+          "seed_predictions": "8192",
+          "seeds": "1",
+          "finalizations": "8192",
+          "notifications": "8192",
+          "enqueues": "8191",
+          "dequeues": "8191",
+          "reservations": "0",
+          "trajectory_nodes": "8196",
+          "trajectory_queries": "131066",
+          "query_depth": "2",
+          "boundary_queries": "24575",
+          "trajectory_released": "8196",
+          "trajectory_bytes": "590112",
+          "scratch_bytes": "1409568",
+          "read_nodes": "155642",
+          "read_blocks": "32766",
+          "read_items": "32766",
+          "topology_neighbors": "0"
+        },
+        {
+          "case": "alpha11_long_ring",
+          "repeat": "3",
+          "attempt": "3116",
+          "success": "true",
+          "error": "None",
+          "frame": "3117",
+          "B": "8192",
+          "I": "32768",
+          "M": "8192",
+          "J": "0",
+          "Q": "8192",
+          "K": "0",
+          "produced": "0",
+          "consumed": "0",
+          "transferred": "794624",
+          "height": "1",
+          "visited_nodes": "49152",
+          "visited_blocks": "8192",
+          "visited_items": "32768",
+          "lazy_covers": "0",
+          "moved_items": "0",
+          "undo_entries": "40960",
+          "allocated_nodes": "0",
+          "released_nodes": "0",
+          "numerical_repairs": "0",
+          "edit_ns": "83",
+          "boundary_plan_ns": "6478500",
+          "motion_ns": "2272583",
+          "boundary_commit_ns": "237292",
+          "stats_ns": "886334",
+          "rollback_ns": "0",
+          "record_ns": "292",
+          "frame_total_ns": "9875459",
+          "loop_total_ns": "9876084",
+          "finalize_ns": "42",
+          "before_B": "8192",
+          "before_I": "32768",
+          "before_M": "8192",
+          "before_J": "0",
+          "before_Q": "8192",
+          "predictions": "16383",
+          "seed_predictions": "8192",
+          "seeds": "1",
+          "finalizations": "8192",
+          "notifications": "8192",
+          "enqueues": "8191",
+          "dequeues": "8191",
+          "reservations": "0",
+          "trajectory_nodes": "8196",
+          "trajectory_queries": "131066",
+          "query_depth": "2",
+          "boundary_queries": "24575",
+          "trajectory_released": "8196",
+          "trajectory_bytes": "590112",
+          "scratch_bytes": "1409568",
+          "read_nodes": "155642",
+          "read_blocks": "32766",
+          "read_items": "32766",
+          "topology_neighbors": "0"
+        },
+        {
+          "case": "alpha11_long_ring",
+          "repeat": "3",
+          "attempt": "3117",
+          "success": "true",
+          "error": "None",
+          "frame": "3118",
+          "B": "8192",
+          "I": "32768",
+          "M": "8192",
+          "J": "0",
+          "Q": "8192",
+          "K": "0",
+          "produced": "0",
+          "consumed": "0",
+          "transferred": "794624",
+          "height": "1",
+          "visited_nodes": "49152",
+          "visited_blocks": "8192",
+          "visited_items": "32768",
+          "lazy_covers": "0",
+          "moved_items": "0",
+          "undo_entries": "40960",
+          "allocated_nodes": "0",
+          "released_nodes": "0",
+          "numerical_repairs": "0",
+          "edit_ns": "42",
+          "boundary_plan_ns": "5925583",
+          "motion_ns": "2195583",
+          "boundary_commit_ns": "276667",
+          "stats_ns": "975209",
+          "rollback_ns": "0",
+          "record_ns": "250",
+          "frame_total_ns": "9373625",
+          "loop_total_ns": "9374750",
+          "finalize_ns": "41",
+          "before_B": "8192",
+          "before_I": "32768",
+          "before_M": "8192",
+          "before_J": "0",
+          "before_Q": "8192",
+          "predictions": "16383",
+          "seed_predictions": "8192",
+          "seeds": "1",
+          "finalizations": "8192",
+          "notifications": "8192",
+          "enqueues": "8191",
+          "dequeues": "8191",
+          "reservations": "0",
+          "trajectory_nodes": "8196",
+          "trajectory_queries": "131066",
+          "query_depth": "2",
+          "boundary_queries": "24575",
+          "trajectory_released": "8196",
+          "trajectory_bytes": "590112",
+          "scratch_bytes": "1409568",
+          "read_nodes": "155642",
+          "read_blocks": "32766",
+          "read_items": "32766",
+          "topology_neighbors": "0"
+        },
+        {
+          "case": "alpha11_long_ring",
+          "repeat": "3",
+          "attempt": "3118",
+          "success": "true",
+          "error": "None",
+          "frame": "3119",
+          "B": "8192",
+          "I": "32768",
+          "M": "8192",
+          "J": "0",
+          "Q": "8192",
+          "K": "0",
+          "produced": "0",
+          "consumed": "0",
+          "transferred": "794624",
+          "height": "1",
+          "visited_nodes": "49152",
+          "visited_blocks": "8192",
+          "visited_items": "32768",
+          "lazy_covers": "0",
+          "moved_items": "0",
+          "undo_entries": "40960",
+          "allocated_nodes": "0",
+          "released_nodes": "0",
+          "numerical_repairs": "0",
+          "edit_ns": "83",
+          "boundary_plan_ns": "5761209",
+          "motion_ns": "1653667",
+          "boundary_commit_ns": "302000",
+          "stats_ns": "1141916",
+          "rollback_ns": "0",
+          "record_ns": "208",
+          "frame_total_ns": "8859458",
+          "loop_total_ns": "8860833",
+          "finalize_ns": "42",
+          "before_B": "8192",
+          "before_I": "32768",
+          "before_M": "8192",
+          "before_J": "0",
+          "before_Q": "8192",
+          "predictions": "16383",
+          "seed_predictions": "8192",
+          "seeds": "1",
+          "finalizations": "8192",
+          "notifications": "8192",
+          "enqueues": "8191",
+          "dequeues": "8191",
+          "reservations": "0",
+          "trajectory_nodes": "8196",
+          "trajectory_queries": "131066",
+          "query_depth": "2",
+          "boundary_queries": "24575",
+          "trajectory_released": "8196",
+          "trajectory_bytes": "590112",
+          "scratch_bytes": "1409568",
+          "read_nodes": "155642",
+          "read_blocks": "32766",
+          "read_items": "32766",
+          "topology_neighbors": "0"
+        },
+        {
+          "case": "alpha11_long_ring",
+          "repeat": "3",
+          "attempt": "3119",
+          "success": "true",
+          "error": "None",
+          "frame": "3120",
+          "B": "8192",
+          "I": "32768",
+          "M": "8192",
+          "J": "0",
+          "Q": "8192",
+          "K": "16236",
+          "produced": "0",
+          "consumed": "0",
+          "transferred": "802742",
+          "height": "1",
+          "visited_nodes": "170922",
+          "visited_blocks": "40664",
+          "visited_items": "146421",
+          "lazy_covers": "0",
+          "moved_items": "0",
+          "undo_entries": "138376",
+          "allocated_nodes": "0",
+          "released_nodes": "0",
+          "numerical_repairs": "0",
+          "edit_ns": "42",
+          "boundary_plan_ns": "6025458",
+          "motion_ns": "4403375",
+          "boundary_commit_ns": "3090500",
+          "stats_ns": "3070251",
+          "rollback_ns": "0",
+          "record_ns": "250",
+          "frame_total_ns": "16590542",
+          "loop_total_ns": "16591834",
+          "finalize_ns": "42",
+          "before_B": "8192",
+          "before_I": "32768",
+          "before_M": "8192",
+          "before_J": "0",
+          "before_Q": "8192",
+          "predictions": "16383",
+          "seed_predictions": "8192",
+          "seeds": "1",
+          "finalizations": "8192",
+          "notifications": "8192",
+          "enqueues": "8191",
+          "dequeues": "8191",
+          "reservations": "8118",
+          "trajectory_nodes": "8196",
+          "trajectory_queries": "204128",
+          "query_depth": "2",
+          "boundary_queries": "32693",
+          "trajectory_released": "8196",
+          "trajectory_bytes": "590112",
+          "scratch_bytes": "1409568",
+          "read_nodes": "196232",
+          "read_blocks": "57120",
+          "read_items": "65238",
+          "topology_neighbors": "0"
+        },
+        {
+          "case": "alpha11_long_ring",
+          "repeat": "3",
+          "attempt": "3120",
+          "success": "true",
+          "error": "None",
+          "frame": "3121",
+          "B": "8192",
+          "I": "32768",
+          "M": "8192",
+          "J": "0",
+          "Q": "8192",
+          "K": "148",
+          "produced": "0",
+          "consumed": "0",
+          "transferred": "802816",
+          "height": "1",
+          "visited_nodes": "50262",
+          "visited_blocks": "8488",
+          "visited_items": "33807",
+          "lazy_covers": "0",
+          "moved_items": "0",
+          "undo_entries": "41848",
+          "allocated_nodes": "0",
+          "released_nodes": "0",
+          "numerical_repairs": "0",
+          "edit_ns": "41",
+          "boundary_plan_ns": "5591292",
+          "motion_ns": "2194375",
+          "boundary_commit_ns": "279375",
+          "stats_ns": "892583",
+          "rollback_ns": "0",
+          "record_ns": "125",
+          "frame_total_ns": "8958250",
+          "loop_total_ns": "8958792",
+          "finalize_ns": "83",
+          "before_B": "8192",
+          "before_I": "32768",
+          "before_M": "8192",
+          "before_J": "0",
+          "before_Q": "8192",
+          "predictions": "16383",
+          "seed_predictions": "8192",
+          "seeds": "1",
+          "finalizations": "8192",
+          "notifications": "8192",
+          "enqueues": "8191",
+          "dequeues": "8191",
+          "reservations": "74",
+          "trajectory_nodes": "8196",
+          "trajectory_queries": "131732",
+          "query_depth": "2",
+          "boundary_queries": "24649",
+          "trajectory_released": "8196",
+          "trajectory_bytes": "590112",
+          "scratch_bytes": "1409568",
+          "read_nodes": "156012",
+          "read_blocks": "32988",
+          "read_items": "33062",
+          "topology_neighbors": "0"
+        },
+        {
+          "case": "alpha11_long_ring",
+          "repeat": "3",
+          "attempt": "3121",
+          "success": "true",
+          "error": "None",
+          "frame": "3122",
+          "B": "8192",
+          "I": "32768",
+          "M": "8192",
+          "J": "0",
+          "Q": "8192",
+          "K": "0",
+          "produced": "0",
+          "consumed": "0",
+          "transferred": "802816",
+          "height": "1",
+          "visited_nodes": "49154",
+          "visited_blocks": "8194",
+          "visited_items": "32776",
+          "lazy_covers": "0",
+          "moved_items": "0",
+          "undo_entries": "40962",
+          "allocated_nodes": "0",
+          "released_nodes": "0",
+          "numerical_repairs": "0",
+          "edit_ns": "42",
+          "boundary_plan_ns": "5947291",
+          "motion_ns": "2268042",
+          "boundary_commit_ns": "274791",
+          "stats_ns": "918543",
+          "rollback_ns": "0",
+          "record_ns": "84",
+          "frame_total_ns": "9409167",
+          "loop_total_ns": "9409583",
+          "finalize_ns": "84",
+          "before_B": "8192",
+          "before_I": "32768",
+          "before_M": "8192",
+          "before_J": "0",
+          "before_Q": "8192",
+          "predictions": "16383",
+          "seed_predictions": "8192",
+          "seeds": "1",
+          "finalizations": "8192",
+          "notifications": "8192",
+          "enqueues": "8191",
+          "dequeues": "8191",
+          "reservations": "0",
+          "trajectory_nodes": "8196",
+          "trajectory_queries": "131066",
+          "query_depth": "2",
+          "boundary_queries": "24575",
+          "trajectory_released": "8196",
+          "trajectory_bytes": "590112",
+          "scratch_bytes": "1409568",
+          "read_nodes": "155642",
+          "read_blocks": "32766",
+          "read_items": "32766",
+          "topology_neighbors": "0"
+        },
+        {
+          "case": "alpha11_long_ring",
+          "repeat": "3",
+          "attempt": "3122",
+          "success": "true",
+          "error": "None",
+          "frame": "3123",
+          "B": "8192",
+          "I": "32768",
+          "M": "8192",
+          "J": "0",
+          "Q": "8192",
+          "K": "0",
+          "produced": "0",
+          "consumed": "0",
+          "transferred": "802816",
+          "height": "1",
+          "visited_nodes": "49152",
+          "visited_blocks": "8192",
+          "visited_items": "32768",
+          "lazy_covers": "0",
+          "moved_items": "0",
+          "undo_entries": "40960",
+          "allocated_nodes": "0",
+          "released_nodes": "0",
+          "numerical_repairs": "0",
+          "edit_ns": "0",
+          "boundary_plan_ns": "5842791",
+          "motion_ns": "2054917",
+          "boundary_commit_ns": "283833",
+          "stats_ns": "876918",
+          "rollback_ns": "0",
+          "record_ns": "42",
+          "frame_total_ns": "9058751",
+          "loop_total_ns": "9059084",
+          "finalize_ns": "166",
+          "before_B": "8192",
+          "before_I": "32768",
+          "before_M": "8192",
+          "before_J": "0",
+          "before_Q": "8192",
+          "predictions": "16383",
+          "seed_predictions": "8192",
+          "seeds": "1",
+          "finalizations": "8192",
+          "notifications": "8192",
+          "enqueues": "8191",
+          "dequeues": "8191",
+          "reservations": "0",
+          "trajectory_nodes": "8196",
+          "trajectory_queries": "131066",
+          "query_depth": "2",
+          "boundary_queries": "24575",
+          "trajectory_released": "8196",
+          "trajectory_bytes": "590112",
+          "scratch_bytes": "1409568",
+          "read_nodes": "155642",
+          "read_blocks": "32766",
+          "read_items": "32766",
+          "topology_neighbors": "0"
+        },
+        {
+          "case": "alpha11_long_ring",
+          "repeat": "3",
+          "attempt": "3123",
+          "success": "true",
+          "error": "None",
+          "frame": "3124",
+          "B": "8192",
+          "I": "32768",
+          "M": "8192",
+          "J": "0",
+          "Q": "8192",
+          "K": "0",
+          "produced": "0",
+          "consumed": "0",
+          "transferred": "802816",
+          "height": "1",
+          "visited_nodes": "49152",
+          "visited_blocks": "8192",
+          "visited_items": "32768",
+          "lazy_covers": "0",
+          "moved_items": "0",
+          "undo_entries": "40960",
+          "allocated_nodes": "0",
+          "released_nodes": "0",
+          "numerical_repairs": "0",
+          "edit_ns": "0",
+          "boundary_plan_ns": "5676500",
+          "motion_ns": "1914959",
+          "boundary_commit_ns": "219125",
+          "stats_ns": "915957",
+          "rollback_ns": "0",
+          "record_ns": "41",
+          "frame_total_ns": "8726708",
+          "loop_total_ns": "8727084",
+          "finalize_ns": "83",
+          "before_B": "8192",
+          "before_I": "32768",
+          "before_M": "8192",
+          "before_J": "0",
+          "before_Q": "8192",
+          "predictions": "16383",
+          "seed_predictions": "8192",
+          "seeds": "1",
+          "finalizations": "8192",
+          "notifications": "8192",
+          "enqueues": "8191",
+          "dequeues": "8191",
+          "reservations": "0",
+          "trajectory_nodes": "8196",
+          "trajectory_queries": "131066",
+          "query_depth": "2",
+          "boundary_queries": "24575",
+          "trajectory_released": "8196",
+          "trajectory_bytes": "590112",
+          "scratch_bytes": "1409568",
+          "read_nodes": "155642",
+          "read_blocks": "32766",
+          "read_items": "32766",
+          "topology_neighbors": "0"
+        },
+        {
+          "case": "alpha11_long_ring",
+          "repeat": "3",
+          "attempt": "3124",
+          "success": "true",
+          "error": "None",
+          "frame": "3125",
+          "B": "8192",
+          "I": "32768",
+          "M": "8192",
+          "J": "0",
+          "Q": "8192",
+          "K": "0",
+          "produced": "0",
+          "consumed": "0",
+          "transferred": "802816",
+          "height": "1",
+          "visited_nodes": "49152",
+          "visited_blocks": "8192",
+          "visited_items": "32768",
+          "lazy_covers": "0",
+          "moved_items": "0",
+          "undo_entries": "40960",
+          "allocated_nodes": "0",
+          "released_nodes": "0",
+          "numerical_repairs": "0",
+          "edit_ns": "0",
+          "boundary_plan_ns": "5454667",
+          "motion_ns": "1901833",
+          "boundary_commit_ns": "242708",
+          "stats_ns": "897292",
+          "rollback_ns": "0",
+          "record_ns": "83",
+          "frame_total_ns": "8496708",
+          "loop_total_ns": "8496875",
+          "finalize_ns": "125",
+          "before_B": "8192",
+          "before_I": "32768",
+          "before_M": "8192",
+          "before_J": "0",
+          "before_Q": "8192",
+          "predictions": "16383",
+          "seed_predictions": "8192",
+          "seeds": "1",
+          "finalizations": "8192",
+          "notifications": "8192",
+          "enqueues": "8191",
+          "dequeues": "8191",
+          "reservations": "0",
+          "trajectory_nodes": "8196",
+          "trajectory_queries": "131066",
+          "query_depth": "2",
+          "boundary_queries": "24575",
+          "trajectory_released": "8196",
+          "trajectory_bytes": "590112",
+          "scratch_bytes": "1409568",
+          "read_nodes": "155642",
+          "read_blocks": "32766",
+          "read_items": "32766",
+          "topology_neighbors": "0"
+        }
+      ]
+    },
+    {
+      "version": "old",
+      "case": "alpha11_long_chain",
+      "samples": 50000,
+      "distributions": {
+        "frame_total_ns": {
+          "p50": 5988791,
+          "p95": 6713083,
+          "p99": 7195124,
+          "max": 47703666
+        },
+        "boundary_plan_ns": {
+          "p50": 3270084,
+          "p95": 3688375,
+          "p99": 3953000,
+          "max": 38391834
+        },
+        "motion_ns": {
+          "p50": 1613291,
+          "p95": 1905625,
+          "p99": 2140750,
+          "max": 19327917
+        },
+        "boundary_commit_ns": {
+          "p50": 226666,
+          "p95": 281417,
+          "p99": 341959,
+          "max": 7042875
+        },
+        "stats_ns": {
+          "p50": 850166,
+          "p95": 1009709,
+          "p99": 1119625,
+          "max": 11139791
+        },
+        "K": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 16382
+        },
+        "predictions": {
+          "p50": 8192,
+          "p95": 8192,
+          "p99": 8192,
+          "max": 8192
+        },
+        "seed_predictions": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "trajectory_queries": {
+          "p50": 65534,
+          "p95": 65534,
+          "p99": 65534,
+          "max": 139254
+        },
+        "read_nodes": {
+          "p50": 98304,
+          "p95": 98304,
+          "p99": 98304,
+          "max": 139259
+        },
+        "visited_nodes": {
+          "p50": 49152,
+          "p95": 49152,
+          "p99": 49152,
+          "max": 172017
+        },
+        "visited_items": {
+          "p50": 32768,
+          "p95": 32768,
+          "p99": 32768,
+          "max": 147443
+        },
+        "undo_entries": {
+          "p50": 40960,
+          "p95": 40960,
+          "p99": 40960,
+          "max": 139252
+        },
+        "numerical_repairs": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        }
+      },
+      "means": {
+        "frame_total_ns": 6071820.56756,
+        "boundary_plan_ns": 3309305.11052,
+        "motion_ns": 1656486.00116,
+        "boundary_commit_ns": 234355.36858,
+        "stats_ns": 871251.6601,
+        "K": 1.6382,
+        "predictions": 8192.0,
+        "seed_predictions": 0.0,
+        "trajectory_queries": 65541.3713,
+        "read_nodes": 98308.0955,
+        "visited_nodes": 49164.2865,
+        "visited_items": 32779.4675,
+        "undo_entries": 40969.8292,
+        "numerical_repairs": 0.0
+      },
+      "classes": {
+        "no_transfer": {
+          "samples": 49995,
+          "over10": 25,
+          "distributions": {
+            "frame_total_ns": {
+              "p50": 5988751,
+              "p95": 6712084,
+              "p99": 7193708,
+              "max": 47703666
+            },
+            "boundary_plan_ns": {
+              "p50": 3270083,
+              "p95": 3688042,
+              "p99": 3952083,
+              "max": 38391834
+            },
+            "motion_ns": {
+              "p50": 1613250,
+              "p95": 1905375,
+              "p99": 2139375,
+              "max": 19327917
+            },
+            "boundary_commit_ns": {
+              "p50": 226666,
+              "p95": 281375,
+              "p99": 341584,
+              "max": 7042875
+            },
+            "stats_ns": {
+              "p50": 850166,
+              "p95": 1009626,
+              "p99": 1119251,
+              "max": 11139791
+            },
+            "K": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "predictions": {
+              "p50": 8192,
+              "p95": 8192,
+              "p99": 8192,
+              "max": 8192
+            },
+            "seed_predictions": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "trajectory_queries": {
+              "p50": 65534,
+              "p95": 65534,
+              "p99": 65534,
+              "max": 65534
+            },
+            "read_nodes": {
+              "p50": 98304,
+              "p95": 98304,
+              "p99": 98304,
+              "max": 98304
+            },
+            "visited_nodes": {
+              "p50": 49152,
+              "p95": 49152,
+              "p99": 49152,
+              "max": 49152
+            },
+            "visited_items": {
+              "p50": 32768,
+              "p95": 32768,
+              "p99": 32768,
+              "max": 32768
+            },
+            "undo_entries": {
+              "p50": 40960,
+              "p95": 40960,
+              "p99": 40960,
+              "max": 40960
+            },
+            "numerical_repairs": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "means": {
+            "frame_total_ns": 6070966.330053005,
+            "boundary_plan_ns": 3309236.982578258,
+            "motion_ns": 1656218.6063406342,
+            "boundary_commit_ns": 234062.07228722872,
+            "stats_ns": 871026.2752075207,
+            "K": 0.0,
+            "predictions": 8192.0,
+            "seed_predictions": 0.0,
+            "trajectory_queries": 65533.999299929994,
+            "read_nodes": 98304.0,
+            "visited_nodes": 49152.0,
+            "visited_items": 32768.0,
+            "undo_entries": 40960.0,
+            "numerical_repairs": 0.0
+          }
+        },
+        "transfer_burst": {
+          "samples": 5,
+          "over10": 5,
+          "distributions": {
+            "frame_total_ns": {
+              "p50": 14353833,
+              "p95": 14586875,
+              "p99": 14586875,
+              "max": 15729167
+            },
+            "boundary_plan_ns": {
+              "p50": 3902667,
+              "p95": 4042666,
+              "p99": 4042666,
+              "max": 4308666
+            },
+            "motion_ns": {
+              "p50": 4342750,
+              "p95": 4497375,
+              "p99": 4497375,
+              "max": 4531709
+            },
+            "boundary_commit_ns": {
+              "p50": 3063250,
+              "p95": 3107375,
+              "p99": 3107375,
+              "max": 3705125
+            },
+            "stats_ns": {
+              "p50": 3132916,
+              "p95": 3133751,
+              "p99": 3133751,
+              "max": 3182542
+            },
+            "K": {
+              "p50": 16382,
+              "p95": 16382,
+              "p99": 16382,
+              "max": 16382
+            },
+            "predictions": {
+              "p50": 8192,
+              "p95": 8192,
+              "p99": 8192,
+              "max": 8192
+            },
+            "seed_predictions": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "trajectory_queries": {
+              "p50": 139254,
+              "p95": 139254,
+              "p99": 139254,
+              "max": 139254
+            },
+            "read_nodes": {
+              "p50": 139259,
+              "p95": 139259,
+              "p99": 139259,
+              "max": 139259
+            },
+            "visited_nodes": {
+              "p50": 172017,
+              "p95": 172017,
+              "p99": 172017,
+              "max": 172017
+            },
+            "visited_items": {
+              "p50": 147443,
+              "p95": 147443,
+              "p99": 147443,
+              "max": 147443
+            },
+            "undo_entries": {
+              "p50": 139252,
+              "p95": 139252,
+              "p99": 139252,
+              "max": 139252
+            },
+            "numerical_repairs": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "means": {
+            "frame_total_ns": 14613341.4,
+            "boundary_plan_ns": 3990516.4,
+            "motion_ns": 4330166.8,
+            "boundary_commit_ns": 3167025.0,
+            "stats_ns": 3124875.2,
+            "K": 16382.0,
+            "predictions": 8192.0,
+            "seed_predictions": 0.0,
+            "trajectory_queries": 139254.0,
+            "read_nodes": 139259.0,
+            "visited_nodes": 172017.0,
+            "visited_items": 147443.0,
+            "undo_entries": 139252.0,
+            "numerical_repairs": 0.0
+          }
+        }
+      },
+      "burst_residues_mod60": {
+        "7": 5
+      },
+      "peak": {
+        "case": "alpha11_long_chain",
+        "repeat": "0",
+        "attempt": "6483",
+        "success": "true",
+        "error": "None",
+        "frame": "6484",
+        "B": "8192",
+        "I": "32768",
+        "M": "8192",
+        "J": "0",
+        "Q": "8192",
+        "K": "0",
+        "produced": "0",
+        "consumed": "0",
+        "transferred": "8191",
+        "height": "1",
+        "visited_nodes": "49152",
+        "visited_blocks": "8192",
+        "visited_items": "32768",
+        "lazy_covers": "0",
+        "moved_items": "0",
+        "undo_entries": "40960",
+        "allocated_nodes": "0",
+        "released_nodes": "0",
+        "numerical_repairs": "0",
+        "edit_ns": "125",
+        "boundary_plan_ns": "38391834",
+        "motion_ns": "6626375",
+        "boundary_commit_ns": "475375",
+        "stats_ns": "2209457",
+        "rollback_ns": "0",
+        "record_ns": "291",
+        "frame_total_ns": "47703666",
+        "loop_total_ns": "47704917",
+        "finalize_ns": "83",
+        "before_B": "8192",
+        "before_I": "32768",
+        "before_M": "8192",
+        "before_J": "0",
+        "before_Q": "8192",
+        "predictions": "8192",
+        "seed_predictions": "0",
+        "seeds": "0",
+        "finalizations": "8192",
+        "notifications": "8191",
+        "enqueues": "8192",
+        "dequeues": "8192",
+        "reservations": "0",
+        "trajectory_nodes": "2",
+        "trajectory_queries": "65534",
+        "query_depth": "1",
+        "boundary_queries": "8192",
+        "trajectory_released": "2",
+        "trajectory_bytes": "144",
+        "scratch_bytes": "1409056",
+        "read_nodes": "98304",
+        "read_blocks": "16384",
+        "read_items": "16384",
+        "topology_neighbors": "0"
+      },
+      "neighbors": []
+    },
+    {
+      "version": "new",
+      "case": "segments_stable",
+      "samples": 50000,
+      "distributions": {
+        "frame_total_ns": {
+          "p50": 8197791,
+          "p95": 9145666,
+          "p99": 9931083,
+          "max": 40889626
+        },
+        "boundary_plan_ns": {
+          "p50": 1548250,
+          "p95": 1910083,
+          "p99": 2149625,
+          "max": 21428875
+        },
+        "motion_ns": {
+          "p50": 5493167,
+          "p95": 6006917,
+          "p99": 6446917,
+          "max": 36938792
+        },
+        "boundary_commit_ns": {
+          "p50": 116084,
+          "p95": 155167,
+          "p99": 189209,
+          "max": 7028709
+        },
+        "stats_ns": {
+          "p50": 998624,
+          "p95": 1472751,
+          "p99": 1771459,
+          "max": 7112875
+        },
+        "K": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "predictions": {
+          "p50": 4096,
+          "p95": 4096,
+          "p99": 4096,
+          "max": 4096
+        },
+        "seed_predictions": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "trajectory_queries": {
+          "p50": 24576,
+          "p95": 24576,
+          "p99": 24576,
+          "max": 24576
+        },
+        "read_nodes": {
+          "p50": 98304,
+          "p95": 98304,
+          "p99": 98304,
+          "max": 98304
+        },
+        "visited_nodes": {
+          "p50": 40960,
+          "p95": 40960,
+          "p99": 40960,
+          "max": 40960
+        },
+        "visited_items": {
+          "p50": 262144,
+          "p95": 262144,
+          "p99": 262144,
+          "max": 262144
+        },
+        "undo_entries": {
+          "p50": 28672,
+          "p95": 28672,
+          "p99": 28672,
+          "max": 28672
+        },
+        "numerical_repairs": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        }
+      },
+      "means": {
+        "frame_total_ns": 8294883.8835,
+        "boundary_plan_ns": 1590453.5734,
+        "motion_ns": 5534420.74108,
+        "boundary_commit_ns": 119073.28182,
+        "stats_ns": 1049721.0813,
+        "K": 0.0,
+        "predictions": 4096.0,
+        "seed_predictions": 0.0,
+        "trajectory_queries": 24576.0,
+        "read_nodes": 98304.0,
+        "visited_nodes": 40960.0,
+        "visited_items": 262144.0,
+        "undo_entries": 28672.0,
+        "numerical_repairs": 0.0
+      },
+      "classes": {
+        "no_transfer": {
+          "samples": 50000,
+          "over10": 449,
+          "distributions": {
+            "frame_total_ns": {
+              "p50": 8197791,
+              "p95": 9145666,
+              "p99": 9931083,
+              "max": 40889626
+            },
+            "boundary_plan_ns": {
+              "p50": 1548250,
+              "p95": 1910083,
+              "p99": 2149625,
+              "max": 21428875
+            },
+            "motion_ns": {
+              "p50": 5493167,
+              "p95": 6006917,
+              "p99": 6446917,
+              "max": 36938792
+            },
+            "boundary_commit_ns": {
+              "p50": 116084,
+              "p95": 155167,
+              "p99": 189209,
+              "max": 7028709
+            },
+            "stats_ns": {
+              "p50": 998624,
+              "p95": 1472751,
+              "p99": 1771459,
+              "max": 7112875
+            },
+            "K": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "predictions": {
+              "p50": 4096,
+              "p95": 4096,
+              "p99": 4096,
+              "max": 4096
+            },
+            "seed_predictions": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "trajectory_queries": {
+              "p50": 24576,
+              "p95": 24576,
+              "p99": 24576,
+              "max": 24576
+            },
+            "read_nodes": {
+              "p50": 98304,
+              "p95": 98304,
+              "p99": 98304,
+              "max": 98304
+            },
+            "visited_nodes": {
+              "p50": 40960,
+              "p95": 40960,
+              "p99": 40960,
+              "max": 40960
+            },
+            "visited_items": {
+              "p50": 262144,
+              "p95": 262144,
+              "p99": 262144,
+              "max": 262144
+            },
+            "undo_entries": {
+              "p50": 28672,
+              "p95": 28672,
+              "p99": 28672,
+              "max": 28672
+            },
+            "numerical_repairs": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "means": {
+            "frame_total_ns": 8294883.8835,
+            "boundary_plan_ns": 1590453.5734,
+            "motion_ns": 5534420.74108,
+            "boundary_commit_ns": 119073.28182,
+            "stats_ns": 1049721.0813,
+            "K": 0.0,
+            "predictions": 4096.0,
+            "seed_predictions": 0.0,
+            "trajectory_queries": 24576.0,
+            "read_nodes": 98304.0,
+            "visited_nodes": 40960.0,
+            "visited_items": 262144.0,
+            "undo_entries": 28672.0,
+            "numerical_repairs": 0.0
+          }
+        }
+      },
+      "burst_residues_mod60": {},
+      "peak": {
+        "case": "segments_stable",
+        "repeat": "2",
+        "attempt": "4749",
+        "success": "true",
+        "error": "None",
+        "frame": "4750",
+        "B": "1000000",
+        "I": "1000000",
+        "M": "4096",
+        "J": "0",
+        "Q": "16384",
+        "K": "0",
+        "produced": "0",
+        "consumed": "0",
+        "transferred": "0",
+        "height": "3",
+        "visited_nodes": "40960",
+        "visited_blocks": "4096",
+        "visited_items": "262144",
+        "lazy_covers": "0",
+        "moved_items": "0",
+        "undo_entries": "28672",
+        "allocated_nodes": "0",
+        "released_nodes": "0",
+        "numerical_repairs": "0",
+        "edit_ns": "42",
+        "boundary_plan_ns": "1597083",
+        "motion_ns": "36938792",
+        "boundary_commit_ns": "557959",
+        "stats_ns": "1794623",
+        "rollback_ns": "0",
+        "record_ns": "542",
+        "frame_total_ns": "40889626",
+        "loop_total_ns": "40928500",
+        "finalize_ns": "41",
+        "before_B": "1000000",
+        "before_I": "1000000",
+        "before_M": "4096",
+        "before_J": "0",
+        "before_Q": "16384",
+        "predictions": "4096",
+        "seed_predictions": "0",
+        "seeds": "0",
+        "finalizations": "4096",
+        "notifications": "0",
+        "enqueues": "4096",
+        "dequeues": "4096",
+        "reservations": "0",
+        "trajectory_nodes": "8192",
+        "trajectory_queries": "24576",
+        "query_depth": "1",
+        "boundary_queries": "4096",
+        "trajectory_released": "8192",
+        "trajectory_bytes": "589824",
+        "scratch_bytes": "737280",
+        "read_nodes": "98304",
+        "read_blocks": "8192",
+        "read_items": "8192",
+        "topology_neighbors": "0"
+      },
+      "neighbors": []
+    },
+    {
+      "version": "new",
+      "case": "segments_empty",
+      "samples": 50000,
+      "distributions": {
+        "frame_total_ns": {
+          "p50": 1392750,
+          "p95": 1587375,
+          "p99": 1689709,
+          "max": 7443417
+        },
+        "boundary_plan_ns": {
+          "p50": 793125,
+          "p95": 937583,
+          "p99": 1010958,
+          "max": 6268208
+        },
+        "motion_ns": {
+          "p50": 325166,
+          "p95": 387958,
+          "p99": 471959,
+          "max": 2875708
+        },
+        "boundary_commit_ns": {
+          "p50": 71959,
+          "p95": 101541,
+          "p99": 134667,
+          "max": 1247375
+        },
+        "stats_ns": {
+          "p50": 197584,
+          "p95": 234750,
+          "p99": 308791,
+          "max": 2001584
+        },
+        "K": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "predictions": {
+          "p50": 4096,
+          "p95": 4096,
+          "p99": 4096,
+          "max": 4096
+        },
+        "seed_predictions": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "trajectory_queries": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "read_nodes": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "visited_nodes": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "visited_items": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "undo_entries": {
+          "p50": 4096,
+          "p95": 4096,
+          "p99": 4096,
+          "max": 4096
+        },
+        "numerical_repairs": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        }
+      },
+      "means": {
+        "frame_total_ns": 1416871.07264,
+        "boundary_plan_ns": 808111.9928,
+        "motion_ns": 331135.72838,
+        "boundary_commit_ns": 75673.87104,
+        "stats_ns": 201708.67912,
+        "K": 0.0,
+        "predictions": 4096.0,
+        "seed_predictions": 0.0,
+        "trajectory_queries": 0.0,
+        "read_nodes": 0.0,
+        "visited_nodes": 0.0,
+        "visited_items": 0.0,
+        "undo_entries": 4096.0,
+        "numerical_repairs": 0.0
+      },
+      "classes": {
+        "no_transfer": {
+          "samples": 50000,
+          "over10": 0,
+          "distributions": {
+            "frame_total_ns": {
+              "p50": 1392750,
+              "p95": 1587375,
+              "p99": 1689709,
+              "max": 7443417
+            },
+            "boundary_plan_ns": {
+              "p50": 793125,
+              "p95": 937583,
+              "p99": 1010958,
+              "max": 6268208
+            },
+            "motion_ns": {
+              "p50": 325166,
+              "p95": 387958,
+              "p99": 471959,
+              "max": 2875708
+            },
+            "boundary_commit_ns": {
+              "p50": 71959,
+              "p95": 101541,
+              "p99": 134667,
+              "max": 1247375
+            },
+            "stats_ns": {
+              "p50": 197584,
+              "p95": 234750,
+              "p99": 308791,
+              "max": 2001584
+            },
+            "K": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "predictions": {
+              "p50": 4096,
+              "p95": 4096,
+              "p99": 4096,
+              "max": 4096
+            },
+            "seed_predictions": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "trajectory_queries": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "read_nodes": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "visited_nodes": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "visited_items": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "undo_entries": {
+              "p50": 4096,
+              "p95": 4096,
+              "p99": 4096,
+              "max": 4096
+            },
+            "numerical_repairs": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "means": {
+            "frame_total_ns": 1416871.07264,
+            "boundary_plan_ns": 808111.9928,
+            "motion_ns": 331135.72838,
+            "boundary_commit_ns": 75673.87104,
+            "stats_ns": 201708.67912,
+            "K": 0.0,
+            "predictions": 4096.0,
+            "seed_predictions": 0.0,
+            "trajectory_queries": 0.0,
+            "read_nodes": 0.0,
+            "visited_nodes": 0.0,
+            "visited_items": 0.0,
+            "undo_entries": 4096.0,
+            "numerical_repairs": 0.0
+          }
+        }
+      },
+      "burst_residues_mod60": {},
+      "peak": {
+        "case": "segments_empty",
+        "repeat": "3",
+        "attempt": "5854",
+        "success": "true",
+        "error": "None",
+        "frame": "5855",
+        "B": "1000000",
+        "I": "0",
+        "M": "4096",
+        "J": "0",
+        "Q": "0",
+        "K": "0",
+        "produced": "0",
+        "consumed": "0",
+        "transferred": "0",
+        "height": "0",
+        "visited_nodes": "0",
+        "visited_blocks": "0",
+        "visited_items": "0",
+        "lazy_covers": "0",
+        "moved_items": "0",
+        "undo_entries": "4096",
+        "allocated_nodes": "0",
+        "released_nodes": "0",
+        "numerical_repairs": "0",
+        "edit_ns": "0",
+        "boundary_plan_ns": "4206375",
+        "motion_ns": "2875708",
+        "boundary_commit_ns": "126834",
+        "stats_ns": "233791",
+        "rollback_ns": "0",
+        "record_ns": "417",
+        "frame_total_ns": "7443417",
+        "loop_total_ns": "7460042",
+        "finalize_ns": "42",
+        "before_B": "1000000",
+        "before_I": "0",
+        "before_M": "4096",
+        "before_J": "0",
+        "before_Q": "0",
+        "predictions": "4096",
+        "seed_predictions": "0",
+        "seeds": "0",
+        "finalizations": "4096",
+        "notifications": "0",
+        "enqueues": "4096",
+        "dequeues": "4096",
+        "reservations": "0",
+        "trajectory_nodes": "4096",
+        "trajectory_queries": "0",
+        "query_depth": "0",
+        "boundary_queries": "0",
+        "trajectory_released": "4096",
+        "trajectory_bytes": "294912",
+        "scratch_bytes": "737280",
+        "read_nodes": "0",
+        "read_blocks": "0",
+        "read_items": "0",
+        "topology_neighbors": "0"
+      },
+      "neighbors": []
+    },
+    {
+      "version": "new",
+      "case": "alpha11_empty_ring",
+      "samples": 50000,
+      "distributions": {
+        "frame_total_ns": {
+          "p50": 5601542,
+          "p95": 6003333,
+          "p99": 6470458,
+          "max": 29670417
+        },
+        "boundary_plan_ns": {
+          "p50": 4263375,
+          "p95": 4592958,
+          "p99": 4931042,
+          "max": 14169667
+        },
+        "motion_ns": {
+          "p50": 677042,
+          "p95": 805250,
+          "p99": 907500,
+          "max": 7278333
+        },
+        "boundary_commit_ns": {
+          "p50": 218500,
+          "p95": 264833,
+          "p99": 334708,
+          "max": 6326750
+        },
+        "stats_ns": {
+          "p50": 419459,
+          "p95": 516916,
+          "p99": 611834,
+          "max": 22485914
+        },
+        "K": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "predictions": {
+          "p50": 16383,
+          "p95": 16383,
+          "p99": 16383,
+          "max": 16383
+        },
+        "seed_predictions": {
+          "p50": 8192,
+          "p95": 8192,
+          "p99": 8192,
+          "max": 8192
+        },
+        "trajectory_queries": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "read_nodes": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "visited_nodes": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "visited_items": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "undo_entries": {
+          "p50": 8192,
+          "p95": 8192,
+          "p99": 8192,
+          "max": 8192
+        },
+        "numerical_repairs": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        }
+      },
+      "means": {
+        "frame_total_ns": 5639745.21668,
+        "boundary_plan_ns": 4293329.30572,
+        "motion_ns": 690859.00468,
+        "boundary_commit_ns": 223033.8696,
+        "stats_ns": 431832.53906,
+        "K": 0.0,
+        "predictions": 16383.0,
+        "seed_predictions": 8192.0,
+        "trajectory_queries": 0.0,
+        "read_nodes": 0.0,
+        "visited_nodes": 0.0,
+        "visited_items": 0.0,
+        "undo_entries": 8192.0,
+        "numerical_repairs": 0.0
+      },
+      "classes": {
+        "no_transfer": {
+          "samples": 50000,
+          "over10": 62,
+          "distributions": {
+            "frame_total_ns": {
+              "p50": 5601542,
+              "p95": 6003333,
+              "p99": 6470458,
+              "max": 29670417
+            },
+            "boundary_plan_ns": {
+              "p50": 4263375,
+              "p95": 4592958,
+              "p99": 4931042,
+              "max": 14169667
+            },
+            "motion_ns": {
+              "p50": 677042,
+              "p95": 805250,
+              "p99": 907500,
+              "max": 7278333
+            },
+            "boundary_commit_ns": {
+              "p50": 218500,
+              "p95": 264833,
+              "p99": 334708,
+              "max": 6326750
+            },
+            "stats_ns": {
+              "p50": 419459,
+              "p95": 516916,
+              "p99": 611834,
+              "max": 22485914
+            },
+            "K": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "predictions": {
+              "p50": 16383,
+              "p95": 16383,
+              "p99": 16383,
+              "max": 16383
+            },
+            "seed_predictions": {
+              "p50": 8192,
+              "p95": 8192,
+              "p99": 8192,
+              "max": 8192
+            },
+            "trajectory_queries": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "read_nodes": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "visited_nodes": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "visited_items": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "undo_entries": {
+              "p50": 8192,
+              "p95": 8192,
+              "p99": 8192,
+              "max": 8192
+            },
+            "numerical_repairs": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "means": {
+            "frame_total_ns": 5639745.21668,
+            "boundary_plan_ns": 4293329.30572,
+            "motion_ns": 690859.00468,
+            "boundary_commit_ns": 223033.8696,
+            "stats_ns": 431832.53906,
+            "K": 0.0,
+            "predictions": 16383.0,
+            "seed_predictions": 8192.0,
+            "trajectory_queries": 0.0,
+            "read_nodes": 0.0,
+            "visited_nodes": 0.0,
+            "visited_items": 0.0,
+            "undo_entries": 8192.0,
+            "numerical_repairs": 0.0
+          }
+        }
+      },
+      "burst_residues_mod60": {},
+      "peak": {
+        "case": "alpha11_empty_ring",
+        "repeat": "0",
+        "attempt": "3118",
+        "success": "true",
+        "error": "None",
+        "frame": "3119",
+        "B": "8192",
+        "I": "0",
+        "M": "8192",
+        "J": "0",
+        "Q": "0",
+        "K": "0",
+        "produced": "0",
+        "consumed": "0",
+        "transferred": "0",
+        "height": "0",
+        "visited_nodes": "0",
+        "visited_blocks": "0",
+        "visited_items": "0",
+        "lazy_covers": "0",
+        "moved_items": "0",
+        "undo_entries": "8192",
+        "allocated_nodes": "0",
+        "released_nodes": "0",
+        "numerical_repairs": "0",
+        "edit_ns": "0",
+        "boundary_plan_ns": "6227084",
+        "motion_ns": "717834",
+        "boundary_commit_ns": "238542",
+        "stats_ns": "22485914",
+        "rollback_ns": "0",
+        "record_ns": "417",
+        "frame_total_ns": "29670417",
+        "loop_total_ns": "29702291",
+        "finalize_ns": "41",
+        "before_B": "8192",
+        "before_I": "0",
+        "before_M": "8192",
+        "before_J": "0",
+        "before_Q": "0",
+        "predictions": "16383",
+        "seed_predictions": "8192",
+        "seeds": "1",
+        "finalizations": "8192",
+        "notifications": "8192",
+        "enqueues": "8191",
+        "dequeues": "8191",
+        "reservations": "0",
+        "trajectory_nodes": "8193",
+        "trajectory_queries": "0",
+        "query_depth": "0",
+        "boundary_queries": "8193",
+        "trajectory_released": "8193",
+        "trajectory_bytes": "589896",
+        "scratch_bytes": "2457632",
+        "read_nodes": "0",
+        "read_blocks": "0",
+        "read_items": "0",
+        "topology_neighbors": "0"
+      },
+      "neighbors": []
+    },
+    {
+      "version": "new",
+      "case": "alpha11_long_ring",
+      "samples": 50000,
+      "distributions": {
+        "frame_total_ns": {
+          "p50": 10173500,
+          "p95": 11504458,
+          "p99": 19219709,
+          "max": 88503126
+        },
+        "boundary_plan_ns": {
+          "p50": 6168000,
+          "p95": 6959958,
+          "p99": 7571000,
+          "max": 43050750
+        },
+        "motion_ns": {
+          "p50": 2566333,
+          "p95": 3018833,
+          "p99": 5082209,
+          "max": 18065583
+        },
+        "boundary_commit_ns": {
+          "p50": 255375,
+          "p95": 367375,
+          "p99": 3840875,
+          "max": 44231042
+        },
+        "stats_ns": {
+          "p50": 1181291,
+          "p95": 1487040,
+          "p99": 3384542,
+          "max": 8158541
+        },
+        "K": {
+          "p50": 0,
+          "p95": 188,
+          "p99": 16232,
+          "max": 16382
+        },
+        "predictions": {
+          "p50": 16383,
+          "p95": 16383,
+          "p99": 16383,
+          "max": 16383
+        },
+        "seed_predictions": {
+          "p50": 8192,
+          "p95": 8192,
+          "p99": 8192,
+          "max": 8192
+        },
+        "trajectory_queries": {
+          "p50": 131066,
+          "p95": 131912,
+          "p99": 204110,
+          "max": 204785
+        },
+        "read_nodes": {
+          "p50": 188410,
+          "p95": 188880,
+          "p99": 228990,
+          "max": 229365
+        },
+        "visited_nodes": {
+          "p50": 49152,
+          "p95": 50562,
+          "p99": 170892,
+          "max": 172017
+        },
+        "visited_items": {
+          "p50": 32768,
+          "p95": 34087,
+          "p99": 146393,
+          "max": 147443
+        },
+        "undo_entries": {
+          "p50": 40960,
+          "p95": 42088,
+          "p99": 138352,
+          "max": 139252
+        },
+        "numerical_repairs": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        }
+      },
+      "means": {
+        "frame_total_ns": 10421440.97584,
+        "boundary_plan_ns": 6183173.96804,
+        "motion_ns": 2600849.49942,
+        "boundary_commit_ns": 371879.30336,
+        "stats_ns": 1264259.2219,
+        "K": 512.7722,
+        "predictions": 16383.0,
+        "seed_predictions": 8192.0,
+        "trajectory_queries": 133373.4749,
+        "read_nodes": 189691.9305,
+        "visited_nodes": 52997.8541,
+        "visited_items": 36357.7807,
+        "undo_entries": 44036.6958,
+        "numerical_repairs": 0.0
+      },
+      "classes": {
+        "no_transfer": {
+          "samples": 46875,
+          "over10": 27696,
+          "distributions": {
+            "frame_total_ns": {
+              "p50": 10138917,
+              "p95": 11100792,
+              "p99": 11875208,
+              "max": 52758332
+            },
+            "boundary_plan_ns": {
+              "p50": 6147708,
+              "p95": 6862625,
+              "p99": 7502125,
+              "max": 43050750
+            },
+            "motion_ns": {
+              "p50": 2553334,
+              "p95": 2921916,
+              "p99": 3082000,
+              "max": 17839750
+            },
+            "boundary_commit_ns": {
+              "p50": 252916,
+              "p95": 321000,
+              "p99": 392916,
+              "max": 6622333
+            },
+            "stats_ns": {
+              "p50": 1176084,
+              "p95": 1397041,
+              "p99": 1545208,
+              "max": 8158541
+            },
+            "K": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "predictions": {
+              "p50": 16383,
+              "p95": 16383,
+              "p99": 16383,
+              "max": 16383
+            },
+            "seed_predictions": {
+              "p50": 8192,
+              "p95": 8192,
+              "p99": 8192,
+              "max": 8192
+            },
+            "trajectory_queries": {
+              "p50": 131066,
+              "p95": 131066,
+              "p99": 131066,
+              "max": 131066
+            },
+            "read_nodes": {
+              "p50": 188410,
+              "p95": 188410,
+              "p99": 188410,
+              "max": 188410
+            },
+            "visited_nodes": {
+              "p50": 49152,
+              "p95": 49152,
+              "p99": 49154,
+              "max": 49154
+            },
+            "visited_items": {
+              "p50": 32768,
+              "p95": 32768,
+              "p99": 32776,
+              "max": 32776
+            },
+            "undo_entries": {
+              "p50": 40960,
+              "p95": 40960,
+              "p99": 40962,
+              "max": 40962
+            },
+            "numerical_repairs": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "means": {
+            "frame_total_ns": 10137658.67744,
+            "boundary_plan_ns": 6155606.45312,
+            "motion_ns": 2522011.3818026665,
+            "boundary_commit_ns": 261582.54692266666,
+            "stats_ns": 1197191.4365013333,
+            "K": 0.0,
+            "predictions": 16383.0,
+            "seed_predictions": 8192.0,
+            "trajectory_queries": 131066.0,
+            "read_nodes": 188410.0,
+            "visited_nodes": 49152.06677333333,
+            "visited_items": 32768.267093333336,
+            "undo_entries": 40960.06677333333,
+            "numerical_repairs": 0.0
+          }
+        },
+        "transfer_burst": {
+          "samples": 3125,
+          "over10": 2787,
+          "distributions": {
+            "frame_total_ns": {
+              "p50": 16453084,
+              "p95": 19820291,
+              "p99": 20518917,
+              "max": 88503126
+            },
+            "boundary_plan_ns": {
+              "p50": 6568875,
+              "p95": 7398791,
+              "p99": 7954833,
+              "max": 20629875
+            },
+            "motion_ns": {
+              "p50": 4328084,
+              "p95": 5270084,
+              "p99": 5443583,
+              "max": 18065583
+            },
+            "boundary_commit_ns": {
+              "p50": 2998125,
+              "p95": 4125542,
+              "p99": 4346458,
+              "max": 44231042
+            },
+            "stats_ns": {
+              "p50": 2874000,
+              "p95": 3536292,
+              "p99": 3713999,
+              "max": 5574667
+            },
+            "K": {
+              "p50": 15914,
+              "p95": 16334,
+              "p99": 16372,
+              "max": 16382
+            },
+            "predictions": {
+              "p50": 16383,
+              "p95": 16383,
+              "p99": 16383,
+              "max": 16383
+            },
+            "seed_predictions": {
+              "p50": 8192,
+              "p95": 8192,
+              "p99": 8192,
+              "max": 8192
+            },
+            "trajectory_queries": {
+              "p50": 202679,
+              "p95": 204569,
+              "p99": 204740,
+              "max": 204785
+            },
+            "read_nodes": {
+              "p50": 228195,
+              "p95": 229245,
+              "p99": 229340,
+              "max": 229365
+            },
+            "visited_nodes": {
+              "p50": 168507,
+              "p95": 171657,
+              "p99": 171942,
+              "max": 172017
+            },
+            "visited_items": {
+              "p50": 144167,
+              "p95": 147107,
+              "p99": 147373,
+              "max": 147443
+            },
+            "undo_entries": {
+              "p50": 136444,
+              "p95": 138964,
+              "p99": 139192,
+              "max": 139252
+            },
+            "numerical_repairs": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "means": {
+            "frame_total_ns": 14678175.45184,
+            "boundary_plan_ns": 6596686.69184,
+            "motion_ns": 3783421.26368,
+            "boundary_commit_ns": 2026330.64992,
+            "stats_ns": 2270276.00288,
+            "K": 8204.3552,
+            "predictions": 16383.0,
+            "seed_predictions": 8192.0,
+            "trajectory_queries": 167985.5984,
+            "read_nodes": 208920.888,
+            "visited_nodes": 110684.664,
+            "visited_items": 90200.4848,
+            "undo_entries": 90186.1312,
+            "numerical_repairs": 0.0
+          }
+        }
+      },
+      "burst_residues_mod60": {
+        "15": 105,
+        "16": 105,
+        "47": 105,
+        "48": 105,
+        "19": 105,
+        "20": 105,
+        "51": 105,
+        "52": 105,
+        "23": 105,
+        "24": 105,
+        "55": 105,
+        "56": 105,
+        "27": 105,
+        "28": 105,
+        "59": 105,
+        "0": 105,
+        "31": 105,
+        "32": 105,
+        "3": 105,
+        "4": 105,
+        "35": 105,
+        "36": 105,
+        "7": 105,
+        "8": 105,
+        "39": 105,
+        "40": 100,
+        "11": 100,
+        "12": 100,
+        "43": 100,
+        "44": 100
+      },
+      "peak": {
+        "case": "alpha11_long_ring",
+        "repeat": "3",
+        "attempt": "3119",
+        "success": "true",
+        "error": "None",
+        "frame": "3120",
+        "B": "8192",
+        "I": "32768",
+        "M": "8192",
+        "J": "0",
+        "Q": "8192",
+        "K": "16236",
+        "produced": "0",
+        "consumed": "0",
+        "transferred": "802742",
+        "height": "1",
+        "visited_nodes": "170922",
+        "visited_blocks": "40664",
+        "visited_items": "146421",
+        "lazy_covers": "0",
+        "moved_items": "0",
+        "undo_entries": "138376",
+        "allocated_nodes": "0",
+        "released_nodes": "0",
+        "numerical_repairs": "0",
+        "edit_ns": "41",
+        "boundary_plan_ns": "20629875",
+        "motion_ns": "18065583",
+        "boundary_commit_ns": "44231042",
+        "stats_ns": "5574667",
+        "rollback_ns": "0",
+        "record_ns": "334",
+        "frame_total_ns": "88503126",
+        "loop_total_ns": "88543542",
+        "finalize_ns": "42",
+        "before_B": "8192",
+        "before_I": "32768",
+        "before_M": "8192",
+        "before_J": "0",
+        "before_Q": "8192",
+        "predictions": "16383",
+        "seed_predictions": "8192",
+        "seeds": "1",
+        "finalizations": "8192",
+        "notifications": "8192",
+        "enqueues": "8191",
+        "dequeues": "8191",
+        "reservations": "8118",
+        "trajectory_nodes": "8196",
+        "trajectory_queries": "204128",
+        "query_depth": "2",
+        "boundary_queries": "32693",
+        "trajectory_released": "8196",
+        "trajectory_bytes": "590112",
+        "scratch_bytes": "1409568",
+        "read_nodes": "229000",
+        "read_blocks": "57120",
+        "read_items": "65238",
+        "topology_neighbors": "0"
+      },
+      "neighbors": [
+        {
+          "case": "alpha11_long_ring",
+          "repeat": "3",
+          "attempt": "3114",
+          "success": "true",
+          "error": "None",
+          "frame": "3115",
+          "B": "8192",
+          "I": "32768",
+          "M": "8192",
+          "J": "0",
+          "Q": "8192",
+          "K": "0",
+          "produced": "0",
+          "consumed": "0",
+          "transferred": "794624",
+          "height": "1",
+          "visited_nodes": "49152",
+          "visited_blocks": "8192",
+          "visited_items": "32768",
+          "lazy_covers": "0",
+          "moved_items": "0",
+          "undo_entries": "40960",
+          "allocated_nodes": "0",
+          "released_nodes": "0",
+          "numerical_repairs": "0",
+          "edit_ns": "250",
+          "boundary_plan_ns": "7327750",
+          "motion_ns": "2913083",
+          "boundary_commit_ns": "448750",
+          "stats_ns": "1740501",
+          "rollback_ns": "0",
+          "record_ns": "416",
+          "frame_total_ns": "12432916",
+          "loop_total_ns": "12485625",
+          "finalize_ns": "1",
+          "before_B": "8192",
+          "before_I": "32768",
+          "before_M": "8192",
+          "before_J": "0",
+          "before_Q": "8192",
+          "predictions": "16383",
+          "seed_predictions": "8192",
+          "seeds": "1",
+          "finalizations": "8192",
+          "notifications": "8192",
+          "enqueues": "8191",
+          "dequeues": "8191",
+          "reservations": "0",
+          "trajectory_nodes": "8196",
+          "trajectory_queries": "131066",
+          "query_depth": "2",
+          "boundary_queries": "24575",
+          "trajectory_released": "8196",
+          "trajectory_bytes": "590112",
+          "scratch_bytes": "1409568",
+          "read_nodes": "188410",
+          "read_blocks": "32766",
+          "read_items": "32766",
+          "topology_neighbors": "0"
+        },
+        {
+          "case": "alpha11_long_ring",
+          "repeat": "3",
+          "attempt": "3115",
+          "success": "true",
+          "error": "None",
+          "frame": "3116",
+          "B": "8192",
+          "I": "32768",
+          "M": "8192",
+          "J": "0",
+          "Q": "8192",
+          "K": "0",
+          "produced": "0",
+          "consumed": "0",
+          "transferred": "794624",
+          "height": "1",
+          "visited_nodes": "49152",
+          "visited_blocks": "8192",
+          "visited_items": "32768",
+          "lazy_covers": "0",
+          "moved_items": "0",
+          "undo_entries": "40960",
+          "allocated_nodes": "0",
+          "released_nodes": "0",
+          "numerical_repairs": "0",
+          "edit_ns": "0",
+          "boundary_plan_ns": "7834666",
+          "motion_ns": "2637667",
+          "boundary_commit_ns": "256334",
+          "stats_ns": "1233583",
+          "rollback_ns": "0",
+          "record_ns": "375",
+          "frame_total_ns": "11964958",
+          "loop_total_ns": "11996375",
+          "finalize_ns": "42",
+          "before_B": "8192",
+          "before_I": "32768",
+          "before_M": "8192",
+          "before_J": "0",
+          "before_Q": "8192",
+          "predictions": "16383",
+          "seed_predictions": "8192",
+          "seeds": "1",
+          "finalizations": "8192",
+          "notifications": "8192",
+          "enqueues": "8191",
+          "dequeues": "8191",
+          "reservations": "0",
+          "trajectory_nodes": "8196",
+          "trajectory_queries": "131066",
+          "query_depth": "2",
+          "boundary_queries": "24575",
+          "trajectory_released": "8196",
+          "trajectory_bytes": "590112",
+          "scratch_bytes": "1409568",
+          "read_nodes": "188410",
+          "read_blocks": "32766",
+          "read_items": "32766",
+          "topology_neighbors": "0"
+        },
+        {
+          "case": "alpha11_long_ring",
+          "repeat": "3",
+          "attempt": "3116",
+          "success": "true",
+          "error": "None",
+          "frame": "3117",
+          "B": "8192",
+          "I": "32768",
+          "M": "8192",
+          "J": "0",
+          "Q": "8192",
+          "K": "0",
+          "produced": "0",
+          "consumed": "0",
+          "transferred": "794624",
+          "height": "1",
+          "visited_nodes": "49152",
+          "visited_blocks": "8192",
+          "visited_items": "32768",
+          "lazy_covers": "0",
+          "moved_items": "0",
+          "undo_entries": "40960",
+          "allocated_nodes": "0",
+          "released_nodes": "0",
+          "numerical_repairs": "0",
+          "edit_ns": "0",
+          "boundary_plan_ns": "6531875",
+          "motion_ns": "2308625",
+          "boundary_commit_ns": "255417",
+          "stats_ns": "1159209",
+          "rollback_ns": "0",
+          "record_ns": "250",
+          "frame_total_ns": "10256166",
+          "loop_total_ns": "10287875",
+          "finalize_ns": "42",
+          "before_B": "8192",
+          "before_I": "32768",
+          "before_M": "8192",
+          "before_J": "0",
+          "before_Q": "8192",
+          "predictions": "16383",
+          "seed_predictions": "8192",
+          "seeds": "1",
+          "finalizations": "8192",
+          "notifications": "8192",
+          "enqueues": "8191",
+          "dequeues": "8191",
+          "reservations": "0",
+          "trajectory_nodes": "8196",
+          "trajectory_queries": "131066",
+          "query_depth": "2",
+          "boundary_queries": "24575",
+          "trajectory_released": "8196",
+          "trajectory_bytes": "590112",
+          "scratch_bytes": "1409568",
+          "read_nodes": "188410",
+          "read_blocks": "32766",
+          "read_items": "32766",
+          "topology_neighbors": "0"
+        },
+        {
+          "case": "alpha11_long_ring",
+          "repeat": "3",
+          "attempt": "3117",
+          "success": "true",
+          "error": "None",
+          "frame": "3118",
+          "B": "8192",
+          "I": "32768",
+          "M": "8192",
+          "J": "0",
+          "Q": "8192",
+          "K": "0",
+          "produced": "0",
+          "consumed": "0",
+          "transferred": "794624",
+          "height": "1",
+          "visited_nodes": "49152",
+          "visited_blocks": "8192",
+          "visited_items": "32768",
+          "lazy_covers": "0",
+          "moved_items": "0",
+          "undo_entries": "40960",
+          "allocated_nodes": "0",
+          "released_nodes": "0",
+          "numerical_repairs": "0",
+          "edit_ns": "83",
+          "boundary_plan_ns": "6261958",
+          "motion_ns": "2262583",
+          "boundary_commit_ns": "239750",
+          "stats_ns": "1139335",
+          "rollback_ns": "0",
+          "record_ns": "166",
+          "frame_total_ns": "9904666",
+          "loop_total_ns": "9935292",
+          "finalize_ns": "42",
+          "before_B": "8192",
+          "before_I": "32768",
+          "before_M": "8192",
+          "before_J": "0",
+          "before_Q": "8192",
+          "predictions": "16383",
+          "seed_predictions": "8192",
+          "seeds": "1",
+          "finalizations": "8192",
+          "notifications": "8192",
+          "enqueues": "8191",
+          "dequeues": "8191",
+          "reservations": "0",
+          "trajectory_nodes": "8196",
+          "trajectory_queries": "131066",
+          "query_depth": "2",
+          "boundary_queries": "24575",
+          "trajectory_released": "8196",
+          "trajectory_bytes": "590112",
+          "scratch_bytes": "1409568",
+          "read_nodes": "188410",
+          "read_blocks": "32766",
+          "read_items": "32766",
+          "topology_neighbors": "0"
+        },
+        {
+          "case": "alpha11_long_ring",
+          "repeat": "3",
+          "attempt": "3118",
+          "success": "true",
+          "error": "None",
+          "frame": "3119",
+          "B": "8192",
+          "I": "32768",
+          "M": "8192",
+          "J": "0",
+          "Q": "8192",
+          "K": "0",
+          "produced": "0",
+          "consumed": "0",
+          "transferred": "794624",
+          "height": "1",
+          "visited_nodes": "49152",
+          "visited_blocks": "8192",
+          "visited_items": "32768",
+          "lazy_covers": "0",
+          "moved_items": "0",
+          "undo_entries": "40960",
+          "allocated_nodes": "0",
+          "released_nodes": "0",
+          "numerical_repairs": "0",
+          "edit_ns": "42",
+          "boundary_plan_ns": "7584000",
+          "motion_ns": "8380125",
+          "boundary_commit_ns": "319709",
+          "stats_ns": "6158041",
+          "rollback_ns": "0",
+          "record_ns": "250",
+          "frame_total_ns": "22442667",
+          "loop_total_ns": "22483125",
+          "finalize_ns": "41",
+          "before_B": "8192",
+          "before_I": "32768",
+          "before_M": "8192",
+          "before_J": "0",
+          "before_Q": "8192",
+          "predictions": "16383",
+          "seed_predictions": "8192",
+          "seeds": "1",
+          "finalizations": "8192",
+          "notifications": "8192",
+          "enqueues": "8191",
+          "dequeues": "8191",
+          "reservations": "0",
+          "trajectory_nodes": "8196",
+          "trajectory_queries": "131066",
+          "query_depth": "2",
+          "boundary_queries": "24575",
+          "trajectory_released": "8196",
+          "trajectory_bytes": "590112",
+          "scratch_bytes": "1409568",
+          "read_nodes": "188410",
+          "read_blocks": "32766",
+          "read_items": "32766",
+          "topology_neighbors": "0"
+        },
+        {
+          "case": "alpha11_long_ring",
+          "repeat": "3",
+          "attempt": "3119",
+          "success": "true",
+          "error": "None",
+          "frame": "3120",
+          "B": "8192",
+          "I": "32768",
+          "M": "8192",
+          "J": "0",
+          "Q": "8192",
+          "K": "16236",
+          "produced": "0",
+          "consumed": "0",
+          "transferred": "802742",
+          "height": "1",
+          "visited_nodes": "170922",
+          "visited_blocks": "40664",
+          "visited_items": "146421",
+          "lazy_covers": "0",
+          "moved_items": "0",
+          "undo_entries": "138376",
+          "allocated_nodes": "0",
+          "released_nodes": "0",
+          "numerical_repairs": "0",
+          "edit_ns": "41",
+          "boundary_plan_ns": "20629875",
+          "motion_ns": "18065583",
+          "boundary_commit_ns": "44231042",
+          "stats_ns": "5574667",
+          "rollback_ns": "0",
+          "record_ns": "334",
+          "frame_total_ns": "88503126",
+          "loop_total_ns": "88543542",
+          "finalize_ns": "42",
+          "before_B": "8192",
+          "before_I": "32768",
+          "before_M": "8192",
+          "before_J": "0",
+          "before_Q": "8192",
+          "predictions": "16383",
+          "seed_predictions": "8192",
+          "seeds": "1",
+          "finalizations": "8192",
+          "notifications": "8192",
+          "enqueues": "8191",
+          "dequeues": "8191",
+          "reservations": "8118",
+          "trajectory_nodes": "8196",
+          "trajectory_queries": "204128",
+          "query_depth": "2",
+          "boundary_queries": "32693",
+          "trajectory_released": "8196",
+          "trajectory_bytes": "590112",
+          "scratch_bytes": "1409568",
+          "read_nodes": "229000",
+          "read_blocks": "57120",
+          "read_items": "65238",
+          "topology_neighbors": "0"
+        },
+        {
+          "case": "alpha11_long_ring",
+          "repeat": "3",
+          "attempt": "3120",
+          "success": "true",
+          "error": "None",
+          "frame": "3121",
+          "B": "8192",
+          "I": "32768",
+          "M": "8192",
+          "J": "0",
+          "Q": "8192",
+          "K": "148",
+          "produced": "0",
+          "consumed": "0",
+          "transferred": "802816",
+          "height": "1",
+          "visited_nodes": "50262",
+          "visited_blocks": "8488",
+          "visited_items": "33807",
+          "lazy_covers": "0",
+          "moved_items": "0",
+          "undo_entries": "41848",
+          "allocated_nodes": "0",
+          "released_nodes": "0",
+          "numerical_repairs": "0",
+          "edit_ns": "42",
+          "boundary_plan_ns": "8829125",
+          "motion_ns": "3101542",
+          "boundary_commit_ns": "451042",
+          "stats_ns": "1531708",
+          "rollback_ns": "0",
+          "record_ns": "292",
+          "frame_total_ns": "13914751",
+          "loop_total_ns": "13969667",
+          "finalize_ns": "42",
+          "before_B": "8192",
+          "before_I": "32768",
+          "before_M": "8192",
+          "before_J": "0",
+          "before_Q": "8192",
+          "predictions": "16383",
+          "seed_predictions": "8192",
+          "seeds": "1",
+          "finalizations": "8192",
+          "notifications": "8192",
+          "enqueues": "8191",
+          "dequeues": "8191",
+          "reservations": "74",
+          "trajectory_nodes": "8196",
+          "trajectory_queries": "131732",
+          "query_depth": "2",
+          "boundary_queries": "24649",
+          "trajectory_released": "8196",
+          "trajectory_bytes": "590112",
+          "scratch_bytes": "1409568",
+          "read_nodes": "188780",
+          "read_blocks": "32988",
+          "read_items": "33062",
+          "topology_neighbors": "0"
+        },
+        {
+          "case": "alpha11_long_ring",
+          "repeat": "3",
+          "attempt": "3121",
+          "success": "true",
+          "error": "None",
+          "frame": "3122",
+          "B": "8192",
+          "I": "32768",
+          "M": "8192",
+          "J": "0",
+          "Q": "8192",
+          "K": "0",
+          "produced": "0",
+          "consumed": "0",
+          "transferred": "802816",
+          "height": "1",
+          "visited_nodes": "49154",
+          "visited_blocks": "8194",
+          "visited_items": "32776",
+          "lazy_covers": "0",
+          "moved_items": "0",
+          "undo_entries": "40962",
+          "allocated_nodes": "0",
+          "released_nodes": "0",
+          "numerical_repairs": "0",
+          "edit_ns": "42",
+          "boundary_plan_ns": "9198166",
+          "motion_ns": "3466667",
+          "boundary_commit_ns": "336708",
+          "stats_ns": "1929917",
+          "rollback_ns": "0",
+          "record_ns": "375",
+          "frame_total_ns": "14933417",
+          "loop_total_ns": "14974000",
+          "finalize_ns": "42",
+          "before_B": "8192",
+          "before_I": "32768",
+          "before_M": "8192",
+          "before_J": "0",
+          "before_Q": "8192",
+          "predictions": "16383",
+          "seed_predictions": "8192",
+          "seeds": "1",
+          "finalizations": "8192",
+          "notifications": "8192",
+          "enqueues": "8191",
+          "dequeues": "8191",
+          "reservations": "0",
+          "trajectory_nodes": "8196",
+          "trajectory_queries": "131066",
+          "query_depth": "2",
+          "boundary_queries": "24575",
+          "trajectory_released": "8196",
+          "trajectory_bytes": "590112",
+          "scratch_bytes": "1409568",
+          "read_nodes": "188410",
+          "read_blocks": "32766",
+          "read_items": "32766",
+          "topology_neighbors": "0"
+        },
+        {
+          "case": "alpha11_long_ring",
+          "repeat": "3",
+          "attempt": "3122",
+          "success": "true",
+          "error": "None",
+          "frame": "3123",
+          "B": "8192",
+          "I": "32768",
+          "M": "8192",
+          "J": "0",
+          "Q": "8192",
+          "K": "0",
+          "produced": "0",
+          "consumed": "0",
+          "transferred": "802816",
+          "height": "1",
+          "visited_nodes": "49152",
+          "visited_blocks": "8192",
+          "visited_items": "32768",
+          "lazy_covers": "0",
+          "moved_items": "0",
+          "undo_entries": "40960",
+          "allocated_nodes": "0",
+          "released_nodes": "0",
+          "numerical_repairs": "0",
+          "edit_ns": "41",
+          "boundary_plan_ns": "8943000",
+          "motion_ns": "3857750",
+          "boundary_commit_ns": "364125",
+          "stats_ns": "1729835",
+          "rollback_ns": "0",
+          "record_ns": "458",
+          "frame_total_ns": "14896499",
+          "loop_total_ns": "14936709",
+          "finalize_ns": "83",
+          "before_B": "8192",
+          "before_I": "32768",
+          "before_M": "8192",
+          "before_J": "0",
+          "before_Q": "8192",
+          "predictions": "16383",
+          "seed_predictions": "8192",
+          "seeds": "1",
+          "finalizations": "8192",
+          "notifications": "8192",
+          "enqueues": "8191",
+          "dequeues": "8191",
+          "reservations": "0",
+          "trajectory_nodes": "8196",
+          "trajectory_queries": "131066",
+          "query_depth": "2",
+          "boundary_queries": "24575",
+          "trajectory_released": "8196",
+          "trajectory_bytes": "590112",
+          "scratch_bytes": "1409568",
+          "read_nodes": "188410",
+          "read_blocks": "32766",
+          "read_items": "32766",
+          "topology_neighbors": "0"
+        },
+        {
+          "case": "alpha11_long_ring",
+          "repeat": "3",
+          "attempt": "3123",
+          "success": "true",
+          "error": "None",
+          "frame": "3124",
+          "B": "8192",
+          "I": "32768",
+          "M": "8192",
+          "J": "0",
+          "Q": "8192",
+          "K": "0",
+          "produced": "0",
+          "consumed": "0",
+          "transferred": "802816",
+          "height": "1",
+          "visited_nodes": "49152",
+          "visited_blocks": "8192",
+          "visited_items": "32768",
+          "lazy_covers": "0",
+          "moved_items": "0",
+          "undo_entries": "40960",
+          "allocated_nodes": "0",
+          "released_nodes": "0",
+          "numerical_repairs": "0",
+          "edit_ns": "42",
+          "boundary_plan_ns": "9768291",
+          "motion_ns": "3937250",
+          "boundary_commit_ns": "423000",
+          "stats_ns": "2192625",
+          "rollback_ns": "0",
+          "record_ns": "250",
+          "frame_total_ns": "16323500",
+          "loop_total_ns": "16358459",
+          "finalize_ns": "41",
+          "before_B": "8192",
+          "before_I": "32768",
+          "before_M": "8192",
+          "before_J": "0",
+          "before_Q": "8192",
+          "predictions": "16383",
+          "seed_predictions": "8192",
+          "seeds": "1",
+          "finalizations": "8192",
+          "notifications": "8192",
+          "enqueues": "8191",
+          "dequeues": "8191",
+          "reservations": "0",
+          "trajectory_nodes": "8196",
+          "trajectory_queries": "131066",
+          "query_depth": "2",
+          "boundary_queries": "24575",
+          "trajectory_released": "8196",
+          "trajectory_bytes": "590112",
+          "scratch_bytes": "1409568",
+          "read_nodes": "188410",
+          "read_blocks": "32766",
+          "read_items": "32766",
+          "topology_neighbors": "0"
+        },
+        {
+          "case": "alpha11_long_ring",
+          "repeat": "3",
+          "attempt": "3124",
+          "success": "true",
+          "error": "None",
+          "frame": "3125",
+          "B": "8192",
+          "I": "32768",
+          "M": "8192",
+          "J": "0",
+          "Q": "8192",
+          "K": "0",
+          "produced": "0",
+          "consumed": "0",
+          "transferred": "802816",
+          "height": "1",
+          "visited_nodes": "49152",
+          "visited_blocks": "8192",
+          "visited_items": "32768",
+          "lazy_covers": "0",
+          "moved_items": "0",
+          "undo_entries": "40960",
+          "allocated_nodes": "0",
+          "released_nodes": "0",
+          "numerical_repairs": "0",
+          "edit_ns": "83",
+          "boundary_plan_ns": "6541708",
+          "motion_ns": "2708875",
+          "boundary_commit_ns": "271667",
+          "stats_ns": "1433167",
+          "rollback_ns": "0",
+          "record_ns": "292",
+          "frame_total_ns": "10957167",
+          "loop_total_ns": "10997625",
+          "finalize_ns": "41",
+          "before_B": "8192",
+          "before_I": "32768",
+          "before_M": "8192",
+          "before_J": "0",
+          "before_Q": "8192",
+          "predictions": "16383",
+          "seed_predictions": "8192",
+          "seeds": "1",
+          "finalizations": "8192",
+          "notifications": "8192",
+          "enqueues": "8191",
+          "dequeues": "8191",
+          "reservations": "0",
+          "trajectory_nodes": "8196",
+          "trajectory_queries": "131066",
+          "query_depth": "2",
+          "boundary_queries": "24575",
+          "trajectory_released": "8196",
+          "trajectory_bytes": "590112",
+          "scratch_bytes": "1409568",
+          "read_nodes": "188410",
+          "read_blocks": "32766",
+          "read_items": "32766",
+          "topology_neighbors": "0"
+        }
+      ]
+    },
+    {
+      "version": "new",
+      "case": "alpha11_long_chain",
+      "samples": 50000,
+      "distributions": {
+        "frame_total_ns": {
+          "p50": 7574667,
+          "p95": 8174917,
+          "p99": 9036709,
+          "max": 47084042
+        },
+        "boundary_plan_ns": {
+          "p50": 3774958,
+          "p95": 4081167,
+          "p99": 4408083,
+          "max": 34911416
+        },
+        "motion_ns": {
+          "p50": 2347125,
+          "p95": 2691750,
+          "p99": 2976541,
+          "max": 27757709
+        },
+        "boundary_commit_ns": {
+          "p50": 258625,
+          "p95": 327042,
+          "p99": 393375,
+          "max": 6178833
+        },
+        "stats_ns": {
+          "p50": 1204708,
+          "p95": 1402207,
+          "p99": 1588167,
+          "max": 10765041
+        },
+        "K": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 16382
+        },
+        "predictions": {
+          "p50": 8192,
+          "p95": 8192,
+          "p99": 8192,
+          "max": 8192
+        },
+        "seed_predictions": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "trajectory_queries": {
+          "p50": 65534,
+          "p95": 65534,
+          "p99": 65534,
+          "max": 139254
+        },
+        "read_nodes": {
+          "p50": 131072,
+          "p95": 131072,
+          "p99": 131072,
+          "max": 172027
+        },
+        "visited_nodes": {
+          "p50": 49152,
+          "p95": 49152,
+          "p99": 49152,
+          "max": 172017
+        },
+        "visited_items": {
+          "p50": 32768,
+          "p95": 32768,
+          "p99": 32768,
+          "max": 147443
+        },
+        "undo_entries": {
+          "p50": 40960,
+          "p95": 40960,
+          "p99": 40960,
+          "max": 139252
+        },
+        "numerical_repairs": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        }
+      },
+      "means": {
+        "frame_total_ns": 7601136.97972,
+        "boundary_plan_ns": 3758793.48222,
+        "motion_ns": 2351412.88296,
+        "boundary_commit_ns": 267744.01188,
+        "stats_ns": 1221973.7241,
+        "K": 1.6382,
+        "predictions": 8192.0,
+        "seed_predictions": 0.0,
+        "trajectory_queries": 65541.3713,
+        "read_nodes": 131076.0955,
+        "visited_nodes": 49164.2865,
+        "visited_items": 32779.4675,
+        "undo_entries": 40969.8292,
+        "numerical_repairs": 0.0
+      },
+      "classes": {
+        "no_transfer": {
+          "samples": 49995,
+          "over10": 276,
+          "distributions": {
+            "frame_total_ns": {
+              "p50": 7574583,
+              "p95": 8174208,
+              "p99": 9009416,
+              "max": 47084042
+            },
+            "boundary_plan_ns": {
+              "p50": 3774917,
+              "p95": 4080958,
+              "p99": 4404167,
+              "max": 34911416
+            },
+            "motion_ns": {
+              "p50": 2347125,
+              "p95": 2691667,
+              "p99": 2970959,
+              "max": 27757709
+            },
+            "boundary_commit_ns": {
+              "p50": 258625,
+              "p95": 327000,
+              "p99": 392625,
+              "max": 6178833
+            },
+            "stats_ns": {
+              "p50": 1204706,
+              "p95": 1402042,
+              "p99": 1586292,
+              "max": 10765041
+            },
+            "K": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "predictions": {
+              "p50": 8192,
+              "p95": 8192,
+              "p99": 8192,
+              "max": 8192
+            },
+            "seed_predictions": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "trajectory_queries": {
+              "p50": 65534,
+              "p95": 65534,
+              "p99": 65534,
+              "max": 65534
+            },
+            "read_nodes": {
+              "p50": 131072,
+              "p95": 131072,
+              "p99": 131072,
+              "max": 131072
+            },
+            "visited_nodes": {
+              "p50": 49152,
+              "p95": 49152,
+              "p99": 49152,
+              "max": 49152
+            },
+            "visited_items": {
+              "p50": 32768,
+              "p95": 32768,
+              "p99": 32768,
+              "max": 32768
+            },
+            "undo_entries": {
+              "p50": 40960,
+              "p95": 40960,
+              "p99": 40960,
+              "max": 40960
+            },
+            "numerical_repairs": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "means": {
+            "frame_total_ns": 7600239.590339034,
+            "boundary_plan_ns": 3758733.886448645,
+            "motion_ns": 2351147.5210121013,
+            "boundary_commit_ns": 267386.62640264025,
+            "stats_ns": 1221758.694129413,
+            "K": 0.0,
+            "predictions": 8192.0,
+            "seed_predictions": 0.0,
+            "trajectory_queries": 65533.999299929994,
+            "read_nodes": 131072.0,
+            "visited_nodes": 49152.0,
+            "visited_items": 32768.0,
+            "undo_entries": 40960.0,
+            "numerical_repairs": 0.0
+          }
+        },
+        "transfer_burst": {
+          "samples": 5,
+          "over10": 5,
+          "distributions": {
+            "frame_total_ns": {
+              "p50": 16487209,
+              "p95": 16730583,
+              "p99": 16730583,
+              "max": 16797625
+            },
+            "boundary_plan_ns": {
+              "p50": 4324750,
+              "p95": 4442375,
+              "p99": 4442375,
+              "max": 4461125
+            },
+            "motion_ns": {
+              "p50": 5013042,
+              "p95": 5042125,
+              "p99": 5042125,
+              "max": 5048709
+            },
+            "boundary_commit_ns": {
+              "p50": 3839750,
+              "p95": 3963750,
+              "p99": 3963750,
+              "max": 4165500
+            },
+            "stats_ns": {
+              "p50": 3324001,
+              "p95": 3342709,
+              "p99": 3342709,
+              "max": 3710542
+            },
+            "K": {
+              "p50": 16382,
+              "p95": 16382,
+              "p99": 16382,
+              "max": 16382
+            },
+            "predictions": {
+              "p50": 8192,
+              "p95": 8192,
+              "p99": 8192,
+              "max": 8192
+            },
+            "seed_predictions": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            },
+            "trajectory_queries": {
+              "p50": 139254,
+              "p95": 139254,
+              "p99": 139254,
+              "max": 139254
+            },
+            "read_nodes": {
+              "p50": 172027,
+              "p95": 172027,
+              "p99": 172027,
+              "max": 172027
+            },
+            "visited_nodes": {
+              "p50": 172017,
+              "p95": 172017,
+              "p99": 172017,
+              "max": 172017
+            },
+            "visited_items": {
+              "p50": 147443,
+              "p95": 147443,
+              "p99": 147443,
+              "max": 147443
+            },
+            "undo_entries": {
+              "p50": 139252,
+              "p95": 139252,
+              "p99": 139252,
+              "max": 139252
+            },
+            "numerical_repairs": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "means": {
+            "frame_total_ns": 16574133.4,
+            "boundary_plan_ns": 4354691.6,
+            "motion_ns": 5004767.0,
+            "boundary_commit_ns": 3841241.4,
+            "stats_ns": 3372058.4,
+            "K": 16382.0,
+            "predictions": 8192.0,
+            "seed_predictions": 0.0,
+            "trajectory_queries": 139254.0,
+            "read_nodes": 172027.0,
+            "visited_nodes": 172017.0,
+            "visited_items": 147443.0,
+            "undo_entries": 139252.0,
+            "numerical_repairs": 0.0
+          }
+        }
+      },
+      "burst_residues_mod60": {
+        "7": 5
+      },
+      "peak": {
+        "case": "alpha11_long_chain",
+        "repeat": "3",
+        "attempt": "135",
+        "success": "true",
+        "error": "None",
+        "frame": "136",
+        "B": "8192",
+        "I": "32768",
+        "M": "8192",
+        "J": "0",
+        "Q": "8192",
+        "K": "0",
+        "produced": "0",
+        "consumed": "0",
+        "transferred": "8191",
+        "height": "1",
+        "visited_nodes": "49152",
+        "visited_blocks": "8192",
+        "visited_items": "32768",
+        "lazy_covers": "0",
+        "moved_items": "0",
+        "undo_entries": "40960",
+        "allocated_nodes": "0",
+        "released_nodes": "0",
+        "numerical_repairs": "0",
+        "edit_ns": "42",
+        "boundary_plan_ns": "34911416",
+        "motion_ns": "3380500",
+        "boundary_commit_ns": "583625",
+        "stats_ns": "8204543",
+        "rollback_ns": "0",
+        "record_ns": "375",
+        "frame_total_ns": "47084042",
+        "loop_total_ns": "47122541",
+        "finalize_ns": "42",
+        "before_B": "8192",
+        "before_I": "32768",
+        "before_M": "8192",
+        "before_J": "0",
+        "before_Q": "8192",
+        "predictions": "8192",
+        "seed_predictions": "0",
+        "seeds": "0",
+        "finalizations": "8192",
+        "notifications": "8191",
+        "enqueues": "8192",
+        "dequeues": "8192",
+        "reservations": "0",
+        "trajectory_nodes": "2",
+        "trajectory_queries": "65534",
+        "query_depth": "1",
+        "boundary_queries": "8192",
+        "trajectory_released": "2",
+        "trajectory_bytes": "144",
+        "scratch_bytes": "1409056",
+        "read_nodes": "131072",
+        "read_blocks": "16384",
+        "read_items": "16384",
+        "topology_neighbors": "0"
+      },
+      "neighbors": []
+    }
+  ],
+  "paired_work": {
+    "segments_stable": {
+      "K": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "predictions": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "seed_predictions": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "trajectory_queries": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "read_nodes": {
+        "equal": 0,
+        "new_greater": 50000,
+        "new_less": 0
+      },
+      "visited_nodes": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "visited_items": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "undo_entries": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "numerical_repairs": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      }
+    },
+    "segments_empty": {
+      "K": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "predictions": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "seed_predictions": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "trajectory_queries": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "read_nodes": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "visited_nodes": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "visited_items": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "undo_entries": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "numerical_repairs": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      }
+    },
+    "alpha11_long_ring": {
+      "K": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "predictions": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "seed_predictions": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "trajectory_queries": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "read_nodes": {
+        "equal": 0,
+        "new_greater": 50000,
+        "new_less": 0
+      },
+      "visited_nodes": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "visited_items": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "undo_entries": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "numerical_repairs": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      }
+    },
+    "alpha11_empty_ring": {
+      "K": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "predictions": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "seed_predictions": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "trajectory_queries": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "read_nodes": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "visited_nodes": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "visited_items": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "undo_entries": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "numerical_repairs": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      }
+    },
+    "alpha11_long_chain": {
+      "K": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "predictions": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "seed_predictions": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "trajectory_queries": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "read_nodes": {
+        "equal": 0,
+        "new_greater": 50000,
+        "new_less": 0
+      },
+      "visited_nodes": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "visited_items": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "undo_entries": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      },
+      "numerical_repairs": {
+        "equal": 50000,
+        "new_greater": 0,
+        "new_less": 0
+      }
+    }
+  }
+}

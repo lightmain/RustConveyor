@@ -1,17 +1,22 @@
-//! All fallible frame work shares one local undo journal. External queries
+//! Fallible mutations stop the world on failure. External queries
 //! are available only at frame boundaries.
+use crate::centerline_delta::{CenterlineChangeSet, CenterlineDelta, EditWork};
 use crate::grid::{Cell, CellId, Coord, Grid, GridEdit, GridLocation};
 use crate::item_queue::{Index, ItemQueue, Journal, Work, with_geometry};
+use crate::line_path::GeometryJournal;
 use crate::motion_plan::{self, PlanningWork};
 use crate::ports::{EntryPolicy, ExitPolicy, Input, Output};
 use crate::segment::apply_motion;
 use crate::topology::{Edit, EditResult};
 use crate::{Error, ItemId, LogicalKey, SegmentId};
-use std::collections::{BTreeMap, BTreeSet, LinkedList, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::time::Instant;
 
 #[path = "centerline.rs"]
 mod centerline;
+#[path = "centerline_edit.rs"]
+mod centerline_edit;
+use centerline_edit::ObjectSummary;
 #[path = "grid_world.rs"]
 mod grid_world;
 
@@ -59,9 +64,21 @@ pub enum ObjectKind {
     Junction,
 }
 
+pub enum SegmentGeometry {
+    Centerline(crate::line_path::LinePath),
+    Abstract {
+        length: u32,
+    },
+    /// Isolated compatibility for historical integer-cell test APIs.
+    LegacyGrid {
+        length: u32,
+        path: ItemQueue,
+    },
+}
+
 pub struct Object {
     pub queue: ItemQueue,
-    pub length: u32,
+    pub geometry: SegmentGeometry,
     pub kind: ObjectKind,
     pub inputs: [Input; 3],
     pub output: Output,
@@ -72,17 +89,64 @@ pub struct Object {
     pub priority: usize,
     pub(crate) merge_levels: std::rc::Rc<[u32]>,
     pub key: LogicalKey,
-    path: Option<ItemQueue>,
-    pub(crate) lines: Option<std::rc::Rc<[crate::grid::LineArm]>>,
     pub(crate) node_hold: Option<(ItemId, usize)>,
     active: bool,
 }
 impl Object {
     /// Physical distance; centerline segments may end at a half-cell boundary.
     pub fn metric_length(&self) -> f64 {
-        self.lines
-            .as_ref()
-            .map_or(self.length as f64, |p| p.len() as f64 * 0.5)
+        match &self.geometry {
+            SegmentGeometry::Centerline(path) => path.metric_length(),
+            SegmentGeometry::Abstract { length } | SegmentGeometry::LegacyGrid { length, .. } => {
+                *length as f64
+            }
+        }
+    }
+    /// Integer-cell length for the isolated legacy API.
+    pub fn length(&self) -> u32 {
+        match &self.geometry {
+            SegmentGeometry::Centerline(path) => path.len().div_ceil(2) as u32,
+            SegmentGeometry::Abstract { length } | SegmentGeometry::LegacyGrid { length, .. } => {
+                *length
+            }
+        }
+    }
+    pub fn is_centerline(&self) -> bool {
+        matches!(self.geometry, SegmentGeometry::Centerline(_))
+    }
+    pub fn line_path(&self) -> Option<&crate::line_path::LinePath> {
+        match &self.geometry {
+            SegmentGeometry::Centerline(path) => Some(path),
+            _ => None,
+        }
+    }
+    fn legacy_path(&self) -> Option<&ItemQueue> {
+        match &self.geometry {
+            SegmentGeometry::LegacyGrid { path, .. } => Some(path),
+            _ => None,
+        }
+    }
+    fn legacy_path_mut(&mut self) -> Option<&mut ItemQueue> {
+        match &mut self.geometry {
+            SegmentGeometry::LegacyGrid { path, .. } => Some(path),
+            _ => None,
+        }
+    }
+    fn take_legacy_path(&mut self) -> Option<ItemQueue> {
+        let length = self.length();
+        match std::mem::replace(&mut self.geometry, SegmentGeometry::Abstract { length }) {
+            SegmentGeometry::LegacyGrid { path, .. } => Some(path),
+            other => {
+                self.geometry = other;
+                None
+            }
+        }
+    }
+    fn set_legacy_path(&mut self, path: ItemQueue) {
+        self.geometry = SegmentGeometry::LegacyGrid {
+            length: self.length(),
+            path,
+        };
     }
     pub fn node_reservation(&self) -> Option<(ItemId, usize)> {
         self.node_hold
@@ -97,11 +161,11 @@ impl Object {
         distance: crate::item_queue::Distance,
     ) -> (crate::item_queue::Distance, usize) {
         use crate::item_queue::Distance;
-        let position = Distance::new(self.length as f64)
+        let position = Distance::new(self.length() as f64)
             .minus(distance)
             .max(Distance::default())
-            .min(Distance::new(self.length as f64));
-        let mut rank = (position.value().floor() as usize).min(self.length as usize - 1);
+            .min(Distance::new(self.length() as f64));
+        let mut rank = (position.value().floor() as usize).min(self.length() as usize - 1);
         // A rounded f64 can lie on the next cell even though the low-order
         // compensation is still just before its entrance.
         if position.cmp(Distance::new(rank as f64)).is_lt() {
@@ -109,30 +173,10 @@ impl Object {
         }
         (position, rank)
     }
-    fn snapshot(&self) -> Self {
-        Self {
-            queue: self.queue.snapshot(),
-            length: self.length,
-            kind: self.kind,
-            inputs: self.inputs,
-            output: self.output,
-            extra_outputs: self.extra_outputs,
-            entry: self.entry,
-            exit: self.exit,
-            output_priority: self.output_priority,
-            priority: self.priority,
-            merge_levels: self.merge_levels.clone(),
-            key: self.key,
-            path: self.path.as_ref().map(ItemQueue::snapshot),
-            lines: self.lines.clone(),
-            node_hold: self.node_hold,
-            active: self.active,
-        }
-    }
     fn ordinary(length: u32, queue: ItemQueue, key: LogicalKey) -> Self {
         Self {
             queue,
-            length,
+            geometry: SegmentGeometry::Abstract { length },
             kind: ObjectKind::Ordinary,
             inputs: [Input::Free; 3],
             output: Output::Free,
@@ -143,8 +187,6 @@ impl Object {
             priority: 0,
             merge_levels: std::rc::Rc::from([]),
             key,
-            path: None,
-            lines: None,
             node_hold: None,
             active: true,
         }
@@ -217,6 +259,8 @@ pub struct Frame {
     pub geometry: Work,
     pub planning: PlanningWork,
     pub edit: Option<EditResult>,
+    pub centerline_edit: Option<CenterlineChangeSet>,
+    pub edit_work: EditWork,
     pub success: bool,
     pub error: Option<Error>,
     pub edit_ns: u64,
@@ -325,15 +369,24 @@ pub enum Diagnostic {
 struct Transaction {
     nodes: Journal,
     geometry: Journal,
-    cells: LinkedList<(CellId, Option<Cell>)>,
-    objects: LinkedList<(SegmentId, Option<Object>)>,
     retired: BTreeSet<SegmentId>,
+    retired_neighbors: BTreeMap<SegmentId, BTreeSet<SegmentId>>,
     keys: VecDeque<LogicalKey>,
     neighbors: u64,
+    lines: GeometryJournal,
+    map_writes: usize,
+    original: BTreeMap<SegmentId, Option<ObjectSummary>>,
+    editing: bool,
+    changed: bool,
 }
 impl Transaction {
     fn save(&mut self, id: SegmentId, object: &Object) {
-        self.objects.push_back((id, Some(object.snapshot())));
+        self.changed = true;
+        if self.editing {
+            self.original
+                .entry(id)
+                .or_insert_with(|| object.active.then(|| ObjectSummary::of(object)));
+        }
     }
 }
 #[derive(Clone, Copy)]
@@ -352,6 +405,9 @@ pub struct Simulator {
     scalars: Scalars,
     last_attempt: Option<Frame>,
     capture: bool,
+    heights: BTreeMap<usize, usize>,
+    failure: Option<Error>,
+    pub(crate) planning_cache: std::cell::RefCell<crate::planning_cache::Cache>,
 }
 impl Simulator {
     pub fn new(config: Config) -> Result<Self, Error> {
@@ -369,12 +425,27 @@ impl Simulator {
             },
             last_attempt: None,
             capture: false,
+            heights: BTreeMap::new(),
+            failure: None,
+            planning_cache: std::cell::RefCell::new(crate::planning_cache::Cache::default()),
         })
     }
     pub fn config(&self) -> Config {
         self.config
     }
+    /// Original error, retained until this simulator is discarded.
+    pub fn failure(&self) -> Option<&Error> {
+        self.failure.as_ref()
+    }
+    fn ensure_running(&self) -> Result<(), Error> {
+        if self.failure.is_some() {
+            Err(Error::Stopped)
+        } else {
+            Ok(())
+        }
+    }
     pub fn set_merge_priorities(&mut self, id: SegmentId, levels: &[u32]) -> Result<(), Error> {
+        self.ensure_running()?;
         let o = self.object(id)?;
         if !o.entry.is_merge() || levels.len() != o.input_count() {
             return Err(Error::InvalidConfig);
@@ -384,6 +455,8 @@ impl Simulator {
         } else {
             std::rc::Rc::from(levels)
         };
+        self.sync_junction(id, None)?;
+        self.planning_cache.get_mut().invalidate();
         Ok(())
     }
     pub fn stats(&self) -> Stats {
@@ -406,6 +479,27 @@ impl Simulator {
             .iter()
             .filter(|(_, o)| o.active)
             .map(|(&id, _)| id)
+    }
+    pub fn segment_view(
+        &self,
+        id: SegmentId,
+    ) -> Result<crate::segment_view::SegmentView<'_>, Error> {
+        let o = self.object(id)?;
+        Ok(crate::segment_view::SegmentView {
+            queue: &o.queue,
+            inputs: o.inputs,
+            output: o.output,
+            extra_outputs: o.extra_outputs,
+            entry: o.entry,
+            exit: o.exit,
+            priority: o.priority,
+            output_priority: o.output_priority,
+            key: o.key,
+            length: o.metric_length(),
+            centerline: o.is_centerline(),
+            levels: o.merge_priorities(),
+            hold: o.node_reservation(),
+        })
     }
     pub(crate) fn logical_ids(&self) -> impl Iterator<Item = SegmentId> + '_ {
         self.keys.values().copied()
@@ -434,6 +528,7 @@ impl Simulator {
     }
     /// Configuration of reserved ID ranges is allowed only in an empty instance.
     pub fn reserve_ids(&mut self, segments: u32, items: u64) -> Result<(), Error> {
+        self.ensure_running()?;
         if !self.objects.is_empty() || self.stats().frame != 0 {
             return Err(Error::InvalidConfig);
         }
@@ -470,6 +565,10 @@ impl Simulator {
         count: usize,
         distance: impl Fn(usize) -> f64,
     ) -> Result<SegmentId, Error> {
+        self.ensure_running()?;
+        if !self.grid.arms.is_empty() {
+            return Err(Error::UnsupportedObject);
+        }
         if self.keys.contains_key(&key) {
             return Err(Error::DuplicateKey);
         }
@@ -528,6 +627,7 @@ impl Simulator {
         self.objects
             .insert(id, Object::ordinary(length, queue, key));
         self.keys.insert(key, id);
+        self.planning_cache.get_mut().invalidate();
         self.scalars.stats.initial += count as u64;
         if let Err(error) = self.collect_stats() {
             self.objects.remove(&id);
@@ -542,6 +642,7 @@ impl Simulator {
         Ok(id)
     }
     pub fn set_input(&mut self, id: SegmentId, slot: usize, input: Input) -> Result<(), Error> {
+        self.ensure_running()?;
         let object = self.object(id)?;
         if slot >= object.input_count() {
             return Err(Error::UnsupportedObject);
@@ -555,11 +656,16 @@ impl Simulator {
             return Err(Error::InvalidConfig);
         }
         self.objects.get_mut(&id).unwrap().inputs[slot] = input;
+        self.planning_cache.get_mut().invalidate();
         Ok(())
     }
     /// Initialization without advancing time. Geometry journals are committed
     /// in bounded chunks; identities are published only after the path is built.
     pub fn add_grid_path(&mut self, key: LogicalKey, cells: &[Cell]) -> Result<SegmentId, Error> {
+        self.ensure_running()?;
+        if !self.grid.arms.is_empty() {
+            return Err(Error::UnsupportedObject);
+        }
         self.validate_path(cells)?;
         if self.keys.contains_key(&key) {
             return Err(Error::DuplicateKey);
@@ -589,7 +695,7 @@ impl Simulator {
             Object::ordinary(cells.len() as u32, ItemQueue::new(self.config.minimum), key);
         object.entry = cells[0].entry_policy();
         object.exit = cells.last().unwrap().exit_policy();
-        object.path = Some(path);
+        object.set_legacy_path(path);
         self.grid.index.absorb(staged);
         for (rank, &cell) in cells.iter().enumerate() {
             let cell_id = CellId(first + rank as u64 + 1);
@@ -599,6 +705,7 @@ impl Simulator {
         self.grid.last_id += cells.len() as u64;
         self.keys.insert(key, id);
         self.objects.insert(id, object);
+        self.planning_cache.get_mut().invalidate();
         self.collect_stats()?;
         Ok(id)
     }
@@ -611,6 +718,7 @@ impl Simulator {
         slot: usize,
         output: Output,
     ) -> Result<(), Error> {
+        self.ensure_running()?;
         if matches!(self.object(id)?.output_at(slot)?, Output::Downstream { .. })
             || matches!(output, Output::Downstream { .. })
         {
@@ -625,6 +733,7 @@ impl Simulator {
             .get_mut(&id)
             .unwrap()
             .write_output(slot, output);
+        self.planning_cache.get_mut().invalidate();
         Ok(())
     }
     pub fn link(
@@ -642,6 +751,7 @@ impl Simulator {
         downstream: SegmentId,
         input: usize,
     ) -> Result<(), Error> {
+        self.ensure_running()?;
         let a = self.object(upstream)?;
         let b = self.object(downstream)?;
         if input >= b.input_count() {
@@ -662,7 +772,7 @@ impl Simulator {
             && a.exit == ExitPolicy::Single
             && !b.queue.is_empty()
             && a.queue
-                .translated_head_excess(b.queue.remaining_distance(b.length as f64))
+                .translated_head_excess(b.queue.remaining_distance(b.metric_length()))
                 .is_some_and(|gap| gap < 0.0)
         {
             return Err(Error::InsufficientSpace);
@@ -679,6 +789,7 @@ impl Simulator {
         );
         self.objects.get_mut(&downstream).unwrap().inputs[input] =
             Input::upstream(upstream, output);
+        self.planning_cache.get_mut().invalidate();
         Ok(())
     }
     pub fn set_policies(
@@ -687,12 +798,30 @@ impl Simulator {
         entry: EntryPolicy,
         exit: ExitPolicy,
     ) -> Result<(), Error> {
+        self.ensure_running()?;
         if (entry.is_merge() || exit.is_split())
             && (self.config.minimum > 1.0 || self.config.speed * self.config.dt >= 1.0)
         {
             return Err(Error::InvalidConfig);
         }
         let o = self.object(id)?;
+        if let Some(path) = o.line_path() {
+            let first = path.first().ok_or(Error::InvalidCell)?;
+            let last = path.last().ok_or(Error::InvalidCell)?;
+            let expected_entry = if first.incoming {
+                EntryPolicy::Single
+            } else {
+                self.grid.cells[&first.cell].entry_policy()
+            };
+            let expected_exit = if last.incoming {
+                self.grid.cells[&last.cell].exit_policy()
+            } else {
+                ExitPolicy::Single
+            };
+            if entry != expected_entry || exit != expected_exit {
+                return Err(Error::InvalidCell);
+            }
+        }
         if let (Some(first), Some(last)) = (
             self.boundary_cell(id, true)?,
             self.boundary_cell(id, false)?,
@@ -700,7 +829,7 @@ impl Simulator {
         {
             return Err(Error::InvalidCell);
         }
-        if entry.is_merge() && exit.is_split() && o.length < 2 {
+        if entry.is_merge() && exit.is_split() && o.length() < 2 {
             return Err(Error::UnsupportedObject);
         }
         if o.inputs[entry.port_count()..]
@@ -718,7 +847,8 @@ impl Simulator {
         o.priority = 0;
         o.merge_levels = std::rc::Rc::from([]);
         o.output_priority = 0;
-        Ok(())
+        self.planning_cache.get_mut().invalidate();
+        self.sync_junction(id, None)
     }
     pub fn locate(&self, id: ItemId) -> Result<(SegmentId, f64), Error> {
         let (owner, distance) = self.index.locate(id)?;
@@ -730,8 +860,10 @@ impl Simulator {
     }
     /// Stable cell identity -> current segment and zero-based path rank.
     pub fn locate_cell(&self, id: CellId) -> Result<(SegmentId, usize), Error> {
-        if let Some(&location) = self.grid.selected.get(&id) {
-            return Ok(location);
+        if let Some(&arm) = self.grid.selected.get(&id) {
+            let at = self.grid.arm_index.locate(arm)?;
+            let offset = usize::from(!self.line_path(at.segment)?.first().unwrap().arm.incoming);
+            return Ok((at.segment, (at.rank + offset) / 2));
         }
         let (owner, rank) = with_geometry(|| self.grid.index.locate(ItemId(id.0)))
             .map_err(|_| Error::InvalidCell)?;
@@ -741,9 +873,9 @@ impl Simulator {
     pub fn grid_location(&self, item: ItemId) -> Result<GridLocation, Error> {
         let (owner, distance) = self.index.locate_compensated(item)?;
         let o = self.object(owner)?;
-        if let Some(lines) = &o.lines {
+        if let Some(lines) = o.line_path() {
             let (position, rank) = Self::line_position(o, distance);
-            let arm = lines[rank];
+            let arm = lines.arm_at(rank)?.arm;
             let mut local = position;
             local.add(-(rank as f64 * 0.5));
             return Ok(GridLocation {
@@ -756,7 +888,7 @@ impl Simulator {
                 },
             });
         }
-        let path = o.path.as_ref().ok_or(Error::InvalidCell)?;
+        let path = o.legacy_path().ok_or(Error::InvalidCell)?;
         let (position, rank) = o.grid_position(distance);
         let cell = CellId(with_geometry(|| path.at(rank))?.0.0);
         let mut progress = position;
@@ -769,8 +901,7 @@ impl Simulator {
     }
     fn boundary_cell(&self, id: SegmentId, entrance: bool) -> Result<Option<Cell>, Error> {
         let o = self.object(id)?;
-        o.path
-            .as_ref()
+        o.legacy_path()
             .map(|path| {
                 with_geometry(|| {
                     let rank = if entrance { 0 } else { path.len() - 1 };
@@ -806,6 +937,7 @@ impl Simulator {
         stats.objects = 0;
         stats.storage_blocks = 0;
         stats.height = 0;
+        self.heights.clear();
         for object in self.objects.values().filter(|o| o.active) {
             let sum = object.queue.distance_sum();
             if !sum.is_finite()
@@ -816,13 +948,14 @@ impl Simulator {
             {
                 return Err(Error::Numerical);
             }
-            stats.blocks += object.length as u64;
+            stats.blocks += object.length() as u64;
             stats.items += object.queue.len();
             stats.objects += 1;
             stats.segments += usize::from(object.kind == ObjectKind::Ordinary);
             stats.junctions += usize::from(object.kind == ObjectKind::Junction);
             stats.storage_blocks += object.queue.blocks();
             stats.height = stats.height.max(object.queue.height());
+            *self.heights.entry(object.queue.height()).or_default() += 1;
         }
         if !self.grid.arms.is_empty() {
             stats.blocks = self.grid.cells.len() as u64;
@@ -842,9 +975,9 @@ impl Simulator {
                 return Err(Error::Invariant);
             }
             o.queue.validate()?;
-            if let Some(path) = &o.path {
+            if let Some(path) = o.legacy_path() {
                 path.validate()?;
-                if path.len() != o.length as usize {
+                if path.len() != o.length() as usize {
                     return Err(Error::Invariant);
                 }
                 for rank in 0..path.len() {
@@ -899,10 +1032,10 @@ impl Simulator {
         Ok(())
     }
     fn insert(&mut self, object: Object, tx: &mut Transaction) -> Result<SegmentId, Error> {
-        if object.length == 0
-            || object.length > 1 << 30
-            || self.config.minimum > object.length as f64
-            || self.config.speed * self.config.dt >= object.length as f64
+        if object.length() == 0
+            || object.length() > 1 << 30
+            || self.config.minimum > object.metric_length()
+            || self.config.speed * self.config.dt >= object.metric_length()
         {
             return Err(Error::InvalidConfig);
         }
@@ -914,19 +1047,35 @@ impl Simulator {
             return Err(Error::DuplicateKey);
         }
         let id = self.segment_id()?;
-        tx.objects.push_back((id, None));
+        tx.original.insert(id, None);
+        tx.changed = true;
         object.queue.set_owner(id, &mut tx.nodes);
-        if let Some(path) = &mut object.path {
+        if let Some(path) = object.legacy_path_mut() {
             with_geometry(|| path.set_owner(id, &mut tx.geometry));
+        }
+        if let SegmentGeometry::Centerline(path) = &mut object.geometry {
+            path.bind_owner(id, &mut tx.lines);
         }
         self.keys.insert(object.key, id);
         self.objects.insert(id, object);
         Ok(id)
     }
     fn retire(&mut self, id: SegmentId, tx: &mut Transaction) -> Result<Object, Error> {
-        let object = self.object(id)?.snapshot();
-        tx.save(id, self.objects.get(&id).unwrap());
-        self.objects.get_mut(&id).unwrap().active = false;
+        tx.save(id, self.object(id)?);
+        let object = self.objects.remove(&id).ok_or(Error::InvalidSegment)?;
+        let mut neighbors = BTreeSet::new();
+        neighbors.extend(
+            object
+                .inputs
+                .iter()
+                .filter_map(|input| input.source().map(|(s, _)| s)),
+        );
+        for slot in 0..object.output_count() {
+            if let Output::Downstream { segment, .. } = object.output_at(slot)? {
+                neighbors.insert(segment);
+            }
+        }
+        tx.retired_neighbors.insert(id, neighbors);
         self.keys.remove(&object.key);
         tx.retired.insert(id);
         Ok(object)
@@ -938,21 +1087,12 @@ impl Simulator {
         outgoing: SegmentId,
         tx: &mut Transaction,
     ) {
-        let old_object = &self.objects[&old];
-        let mut neighbors = BTreeSet::new();
-        for input in old_object.inputs {
-            if let Some((id, _)) = input.source() {
-                neighbors.insert(id);
-            }
-        }
-        for output in 0..old_object.output_count() {
-            if let Output::Downstream { segment, .. } = old_object.output_at(output).unwrap() {
-                neighbors.insert(segment);
-            }
-        }
+        let neighbors = tx.retired_neighbors.remove(&old).unwrap_or_default();
         for id in neighbors {
             tx.neighbors += 1;
-            let object = self.objects.get_mut(&id).unwrap();
+            let Some(object) = self.objects.get_mut(&id) else {
+                continue;
+            };
             if !object.active {
                 continue;
             }
@@ -1091,26 +1231,43 @@ impl Simulator {
                 if old.kind != ObjectKind::Ordinary {
                     return Err(Error::UnsupportedObject);
                 }
-                if !at.is_finite() || at.fract() != 0.0 || at <= 0.0 || at >= old.length as f64 {
+                if !at.is_finite() || at.fract() != 0.0 || at <= 0.0 || at >= old.length() as f64 {
                     return Err(Error::InvalidCut);
                 }
-                let old = self.retire(segment, tx)?;
-                let (front, back) = self.split_queue(old.queue, old.length, at, tx)?;
+                for length in [at, old.length() as f64 - at] {
+                    if self.config.minimum > length || self.config.speed * self.config.dt >= length
+                    {
+                        return Err(Error::InvalidConfig);
+                    }
+                }
+                let mut seen = BTreeSet::new();
+                for &key in &tx.keys {
+                    if !seen.insert(key) || self.keys.get(&key).is_some_and(|&id| id != segment) {
+                        return Err(Error::DuplicateKey);
+                    }
+                }
+                if self.scalars.last_segment.checked_add(2).is_none() {
+                    return Err(Error::IdExhausted);
+                }
+                let mut old = self.retire(segment, tx)?;
+                let length = old.length();
+                let path = old.take_legacy_path();
+                let (front, back) = self.split_queue(old.queue, length, at, tx)?;
                 let mut up = Object::ordinary(at as u32, back, old.key.child(1));
                 up.inputs = old.inputs;
                 up.entry = old.entry;
                 up.priority = old.priority;
                 up.merge_levels = old.merge_levels;
-                let mut down = Object::ordinary(old.length - at as u32, front, old.key.child(2));
+                let mut down = Object::ordinary(length - at as u32, front, old.key.child(2));
                 down.output = old.output;
                 down.exit = old.exit;
                 down.extra_outputs = old.extra_outputs;
                 down.output_priority = old.output_priority;
-                if let Some(path) = old.path {
+                if let Some(path) = path {
                     let (up_path, down_path) =
                         with_geometry(|| path.split_at(at as usize, &mut tx.geometry))?;
-                    up.path = Some(up_path);
-                    down.path = Some(down_path);
+                    up.set_legacy_path(up_path);
+                    down.set_legacy_path(down_path);
                 }
                 let upstream = self.insert(up, tx)?;
                 let downstream = self.insert(down, tx)?;
@@ -1150,17 +1307,24 @@ impl Simulator {
                     return Err(Error::Cycle);
                 }
                 let length = up
-                    .length
-                    .checked_add(down.length)
+                    .length()
+                    .checked_add(down.length())
                     .filter(|&n| n <= 1 << 30)
                     .ok_or(Error::InvalidConfig)?;
-                let offset = down.queue.remaining_distance(down.length as f64);
+                let offset = down.queue.remaining_distance(down.metric_length());
                 let seam_excess = up.queue.translated_head_excess(offset);
                 if !down.queue.is_empty() && seam_excess.is_some_and(|excess| excess < 0.0) {
                     return Err(Error::InsufficientSpace);
                 }
                 let mut up = self.retire(upstream, tx)?;
-                let down = self.retire(downstream, tx)?;
+                let mut down = self.retire(downstream, tx)?;
+                let geometry = match (up.take_legacy_path(), down.take_legacy_path()) {
+                    (Some(a), Some(b)) => {
+                        Some(with_geometry(|| ItemQueue::join(a, b, &mut tx.geometry))?)
+                    }
+                    (None, None) => None,
+                    _ => return Err(Error::InvalidCell),
+                };
                 if seam_excess.is_some() {
                     up.queue.shift_head_compensated(
                         offset,
@@ -1178,13 +1342,9 @@ impl Simulator {
                 object.exit = down.exit;
                 object.extra_outputs = down.extra_outputs;
                 object.output_priority = down.output_priority;
-                object.path = match (up.path, down.path) {
-                    (Some(a), Some(b)) => {
-                        Some(with_geometry(|| ItemQueue::join(a, b, &mut tx.geometry))?)
-                    }
-                    (None, None) => None,
-                    _ => return Err(Error::InvalidCell),
-                };
+                if let Some(path) = geometry {
+                    object.set_legacy_path(path);
+                }
                 let id = self.insert(object, tx)?;
                 self.replace_links(upstream, id, id, tx);
                 self.replace_links(downstream, id, id, tx);
@@ -1290,7 +1450,7 @@ impl Simulator {
                     upstream = Some(up);
                     selected = down;
                 }
-                if self.object(selected)?.length > 1 {
+                if self.object(selected)?.length() > 1 {
                     let EditResult::Cut {
                         upstream: up,
                         downstream: down,
@@ -1326,8 +1486,7 @@ impl Simulator {
                 if rank > 0 {
                     let path = self
                         .object(owner)?
-                        .path
-                        .as_ref()
+                        .legacy_path()
                         .ok_or(Error::InvalidCell)?;
                     let previous = CellId(with_geometry(|| path.at(rank - 1))?.0.0);
                     self.grid.cells[&previous].connects(0, device, 0)?;
@@ -1339,11 +1498,10 @@ impl Simulator {
                         }
                     }
                 }
-                if rank + 1 < self.object(owner)?.length as usize {
+                if rank + 1 < self.object(owner)?.length() as usize {
                     let path = self
                         .object(owner)?
-                        .path
-                        .as_ref()
+                        .legacy_path()
                         .ok_or(Error::InvalidCell)?;
                     let next = CellId(with_geometry(|| path.at(rank + 1))?.0.0);
                     device.connects(0, self.grid.cells[&next], 0)?;
@@ -1383,7 +1541,7 @@ impl Simulator {
                         tx,
                     )?;
                     selected = downstream;
-                } else if device.is_split() && rank + 1 < self.object(owner)?.length as usize {
+                } else if device.is_split() && rank + 1 < self.object(owner)?.length() as usize {
                     let EditResult::Cut {
                         upstream,
                         downstream,
@@ -1408,7 +1566,6 @@ impl Simulator {
                     )?;
                     selected = upstream;
                 }
-                tx.cells.push_back((cell, Some(old)));
                 self.grid.cells.insert(cell, device);
                 let o = self.object(selected)?;
                 let entry = self.boundary_cell(selected, true)?.unwrap().entry_policy();
@@ -1443,7 +1600,7 @@ impl Simulator {
             }
             GridEdit::OutputAt { cell, slot, output } => {
                 let (mut segment, rank) = self.locate_cell(cell)?;
-                if rank + 1 < self.object(segment)?.length as usize {
+                if rank + 1 < self.object(segment)?.length() as usize {
                     let EditResult::Cut { upstream, .. } = self.apply_edit(
                         Edit::Cut {
                             segment,
@@ -1471,7 +1628,6 @@ impl Simulator {
                 for &cell in &cells {
                     self.grid.last_id += 1;
                     let id = CellId(self.grid.last_id);
-                    tx.cells.push_back((id, None));
                     self.grid.cells.insert(id, cell);
                     self.grid.occupied.insert(cell.position, id);
                     with_geometry(|| path.push(ItemId(id.0), 1.0, &mut tx.geometry))?;
@@ -1480,7 +1636,7 @@ impl Simulator {
                     Object::ordinary(cells.len() as u32, ItemQueue::new(self.config.minimum), key);
                 object.entry = cells[0].entry_policy();
                 object.exit = cells.last().unwrap().exit_policy();
-                object.path = Some(path);
+                object.set_legacy_path(path);
                 let id = self.insert(object, tx)?;
                 Ok(EditResult::Created(id))
             }
@@ -1524,13 +1680,12 @@ impl Simulator {
                 let mut old = self.retire(segment, tx)?;
                 self.scalars.stats.removed += old.queue.len() as u64;
                 old.queue.clear(&mut tx.nodes);
-                if let Some(mut path) = old.path {
+                if let Some(mut path) = old.take_legacy_path() {
                     with_geometry(|| {
                         path.clear_with(&mut tx.geometry, |item| {
                             let id = CellId(item.0);
                             let cell = self.grid.cells.remove(&id).expect("indexed cell");
                             self.grid.occupied.remove(&cell.position);
-                            tx.cells.push_back((id, Some(cell)));
                         })
                     });
                 }
@@ -1538,14 +1693,14 @@ impl Simulator {
             }
             GridEdit::Insert { segment, position } => {
                 let o = self.object(segment)?;
-                if !position.is_finite() || position < 0.0 || position > o.length as f64 {
+                if !position.is_finite() || position < 0.0 || position > o.metric_length() {
                     return Err(Error::InsufficientSpace);
                 }
-                let distance = crate::item_queue::Distance::new(o.length as f64)
+                let distance = crate::item_queue::Distance::new(o.metric_length())
                     .minus(crate::item_queue::Distance::new(position));
                 let ordinal = o
                     .queue
-                    .cut_ordinal(o.length as f64, position, &mut tx.nodes)?;
+                    .cut_ordinal(o.metric_length(), position, &mut tx.nodes)?;
                 let before = if ordinal == 0 {
                     crate::item_queue::Distance::default()
                 } else {
@@ -1572,7 +1727,8 @@ impl Simulator {
                 let item = self.item_id()?;
                 let o = self.objects.get_mut(&segment).unwrap();
                 tx.save(segment, o);
-                let (mut front, mut back) = o.queue.snapshot().split_at(ordinal, &mut tx.nodes)?;
+                let queue = std::mem::replace(&mut o.queue, ItemQueue::new(self.config.minimum));
+                let (mut front, mut back) = queue.split_at(ordinal, &mut tx.nodes)?;
                 front.push_compensated(item, gap, &mut tx.nodes)?;
                 if let Some(after) = after {
                     back.set_head_compensated(after.minus(distance), &mut tx.nodes)?;
@@ -1595,13 +1751,13 @@ impl Simulator {
             return Err(Error::InvalidConfig);
         }
         let old = self.object(segment)?;
-        if old.path.is_some() {
+        if old.legacy_path().is_some() || old.is_centerline() {
             return Err(Error::UnsupportedObject);
         }
         if old.kind != ObjectKind::Ordinary {
             return Err(Error::UnsupportedObject);
         }
-        let c = crate::junction::validate_cell(old.length, at)?;
+        let c = crate::junction::validate_cell(old.length(), at)?;
         if let Some(side) = side {
             if self.object(side)?.output != Output::Free {
                 return Err(Error::OccupiedEndpoint);
@@ -1611,7 +1767,7 @@ impl Simulator {
             }
         }
         let old = self.retire(segment, tx)?;
-        let length = old.length;
+        let length = old.length();
         let (cell, back) = if c > 0 {
             let (cell, back) = self.split_queue(old.queue, length, c as f64, tx)?;
             (cell, Some(back))
@@ -1686,6 +1842,7 @@ impl Simulator {
         if fault == Some(Fault::AfterEdit) {
             return Err(Error::Injected);
         }
+        tx.editing = false;
         let t = Instant::now();
         self.prepare_center_holds(tx)?;
         let result = motion_plan::plan(self, fault, &mut frame.planning);
@@ -1766,6 +1923,22 @@ impl Simulator {
                 break;
             }
             o.queue.set_owner(id, &mut tx.nodes);
+            if !planned.motion.departures.is_empty()
+                || planned.motion.anchor.as_ref().is_some_and(|p| {
+                    p.curve
+                        .end()
+                        .cmp(crate::item_queue::Distance::default())
+                        .is_gt()
+                })
+                || planned.motion.tail.as_ref().is_some_and(|p| {
+                    p.curve
+                        .end()
+                        .cmp(crate::item_queue::Distance::default())
+                        .is_gt()
+                })
+            {
+                self.planning_cache.get_mut().changed(id);
+            }
             if fault == Some(Fault::AfterMotion(number + 1)) {
                 motion_result = Err(Error::Injected);
                 break;
@@ -1789,6 +1962,7 @@ impl Simulator {
                                 .minus(event.profile.end());
                             o.queue.push_compensated(item, distance, &mut tx.nodes)?;
                             o.queue.set_owner(segment, &mut tx.nodes);
+                            self.planning_cache.get_mut().changed(segment);
                             if let Some(&slot) = winners.get(&segment) {
                                 o.priority = (slot + 1) % o.input_count();
                             }
@@ -1830,6 +2004,7 @@ impl Simulator {
                     };
                     o.queue.push(item, distance, &mut tx.nodes)?;
                     o.queue.set_owner(id, &mut tx.nodes);
+                    self.planning_cache.get_mut().changed(id);
                     if let Some(slot) = planned.winner {
                         o.priority = (slot + 1) % o.input_count();
                     }
@@ -1847,6 +2022,9 @@ impl Simulator {
         let result = self.collect_stats();
         frame.stats_ns = elapsed(t);
         result?;
+        for &id in &plan.objects.iter().map(|p| p.id).collect::<Vec<_>>() {
+            self.sync_junction(id, Some(tx))?;
+        }
         if fault == Some(Fault::FinalCheck) {
             return Err(Error::Injected);
         }
@@ -1877,6 +2055,24 @@ impl Simulator {
     pub fn step_grid(&mut self, edit: GridEdit, fault: Option<Fault>) -> Result<Frame, Error> {
         self.step_transaction(None, Some(edit), &[], fault)
     }
+    pub fn apply_centerline_delta(
+        &mut self,
+        delta: CenterlineDelta,
+        fault: Option<Fault>,
+    ) -> Result<Frame, Error> {
+        self.run_transaction(None, None, &[], Some(delta), false, fault)
+    }
+    pub fn step_centerline(
+        &mut self,
+        delta: Option<CenterlineDelta>,
+        fault: Option<Fault>,
+    ) -> Result<Frame, Error> {
+        self.ensure_running()?;
+        if self.grid.arms.is_empty() && !self.objects.is_empty() {
+            return Err(Error::UnsupportedObject);
+        }
+        self.run_transaction(None, None, &[], delta, true, fault)
+    }
     fn step_transaction(
         &mut self,
         edit: Option<Edit>,
@@ -1884,27 +2080,68 @@ impl Simulator {
         keys: &[LogicalKey],
         fault: Option<Fault>,
     ) -> Result<Frame, Error> {
+        self.ensure_running()?;
+        if (edit.is_some() || grid_edit.is_some()) && !self.grid.arms.is_empty() {
+            return Err(Error::UnsupportedObject);
+        }
+        self.run_transaction(edit, grid_edit, keys, None, true, fault)
+    }
+    fn run_transaction(
+        &mut self,
+        edit: Option<Edit>,
+        grid_edit: Option<GridEdit>,
+        keys: &[LogicalKey],
+        delta: Option<CenterlineDelta>,
+        motion: bool,
+        fault: Option<Fault>,
+    ) -> Result<Frame, Error> {
         let total = Instant::now();
         let reads_before = crate::item_queue::read_work();
         let geometry_before = crate::item_queue::geometry_read_work();
         let allocation_before = crate::allocation::trajectory_counts();
         let before = self.scalars;
-        let cell_id_before = self.grid.last_id;
+        self.ensure_running()?;
+        let editing = edit.is_some() || grid_edit.is_some() || delta.is_some();
+        if editing {
+            self.planning_cache.get_mut().invalidate();
+        }
         let mut tx = Transaction {
             nodes: Journal::new(self.index.clone()),
             geometry: Journal::new(self.grid.index.clone()),
-            cells: LinkedList::new(),
-            objects: LinkedList::new(),
             retired: BTreeSet::new(),
+            retired_neighbors: BTreeMap::new(),
             keys: keys.iter().copied().collect(),
             neighbors: 0,
+            lines: GeometryJournal::new(self.grid.arm_index.clone()),
+            map_writes: 0,
+            original: BTreeMap::new(),
+            editing,
+            changed: false,
         };
         let mut frame = Frame {
             before: before.stats,
             ..Frame::default()
         };
         let execute_start = Instant::now();
-        let result = self.execute(edit, grid_edit, fault, &mut tx, &mut frame);
+        let result = (|| {
+            if let Some(delta) = delta {
+                let t = Instant::now();
+                frame.centerline_edit =
+                    Some(self.edit_centerlines(delta, &mut tx, &mut frame.edit_work)?);
+                self.update_edit_stats(&tx)?;
+                frame.edit_ns = elapsed(t);
+            }
+            if motion {
+                let edit_ns = frame.edit_ns;
+                let result = self.execute(edit, grid_edit, fault, &mut tx, &mut frame);
+                frame.edit_ns += edit_ns;
+                result
+            } else if matches!(fault, Some(Fault::AfterEdit | Fault::FinalCheck)) {
+                Err(Error::Injected)
+            } else {
+                Ok(())
+            }
+        })();
         frame.topology_neighbors = tx.neighbors;
         // execute's local scheduling containers have now been destroyed on
         // both success and error. Account for cleanup and timing scaffolding.
@@ -1914,43 +2151,24 @@ impl Simulator {
             + frame.boundary_commit_ns
             + frame.stats_ns;
         frame.stats_ns += elapsed(execute_start).saturating_sub(measured_steps);
-        let object_entries = tx.objects.len() as u64;
-        let cell_entries = tx.cells.len() as u64;
+        frame.edit_work.map_writes = tx.map_writes;
+        let t = Instant::now();
+        let mutated = tx.changed
+            || tx.map_writes > 0
+            || tx.nodes.changed()
+            || tx.geometry.changed()
+            || tx.lines.changed();
+        for id in tx.retired {
+            self.objects.remove(&id);
+        }
+        frame.work = tx.nodes.commit();
+        frame.geometry = tx.geometry.commit();
+        frame.geometry += tx.lines.commit();
+        frame.stats_ns += elapsed(t);
         if let Err(error) = result {
-            let t = Instant::now();
-            frame.work = tx.nodes.rollback();
-            frame.geometry = tx.geometry.rollback();
-            frame.work.undo_entries += object_entries;
-            frame.work.undo_restored += object_entries;
-            frame.geometry.undo_entries += cell_entries;
-            frame.geometry.undo_restored += cell_entries;
-            while let Some((id, old)) = tx.objects.pop_back() {
-                if let Some(current) = self.objects.get(&id)
-                    && current.active
-                {
-                    self.keys.remove(&current.key);
-                }
-                if let Some(old) = old {
-                    if old.active {
-                        self.keys.insert(old.key, id);
-                    }
-                    self.objects.insert(id, old);
-                } else {
-                    self.objects.remove(&id);
-                }
+            if mutated || error == Error::Injected {
+                self.failure = Some(error.clone());
             }
-            self.scalars = before;
-            self.grid.last_id = cell_id_before;
-            while let Some((id, old)) = tx.cells.pop_back() {
-                if let Some(current) = self.grid.cells.remove(&id) {
-                    self.grid.occupied.remove(&current.position);
-                }
-                if let Some(old) = old {
-                    self.grid.occupied.insert(old.position, id);
-                    self.grid.cells.insert(id, old);
-                }
-            }
-            frame.rollback_ns = elapsed(t);
             frame.error = Some(error.clone());
             frame.stats = self.stats();
             finish_counts(&mut frame, reads_before, allocation_before);
@@ -1959,19 +2177,6 @@ impl Simulator {
             self.last_attempt = Some(frame);
             Err(error)
         } else {
-            let t = Instant::now();
-            for id in tx.retired {
-                self.objects.remove(&id);
-            }
-            tx.objects.clear();
-            tx.cells.clear();
-            frame.work = tx.nodes.commit();
-            frame.geometry = tx.geometry.commit();
-            frame.work.undo_entries += object_entries;
-            frame.work.undo_released += object_entries;
-            frame.geometry.undo_entries += cell_entries;
-            frame.geometry.undo_released += cell_entries;
-            frame.stats_ns += elapsed(t);
             frame.success = true;
             frame.stats = self.stats();
             finish_counts(&mut frame, reads_before, allocation_before);
@@ -1998,8 +2203,9 @@ fn finish_counts(
     frame.work.read_blocks = after.blocks - before.blocks;
     frame.work.read_items = after.items - before.items;
     let after = crate::allocation::trajectory_counts();
-    frame.planning.trajectory_released = after.released - allocated.released;
     frame.planning.trajectory_bytes = after.bytes - allocated.bytes;
+    frame.planning.trajectory_buffers = after.buffers - allocated.buffers;
+    frame.planning.trajectory_buffers_released = after.released - allocated.released;
 }
 fn elapsed(t: Instant) -> u64 {
     t.elapsed().as_nanos().min(u64::MAX as u128) as u64

@@ -1,13 +1,13 @@
 //! Diagnostic replay starts at the preset and re-executes every model operation.
 //! Queue values below are for inspection/verification, never lossy state import.
-use crate::model::{Model, SCENES, SIDES, Tile, World, coord};
+use crate::model::{Model, SCENES, SIDES, Tile, TilePatch, World, coord};
 use rust_conveyor::simulation::Config;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, LinkedList};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-const SCHEMA: u32 = 2;
+const SCHEMA: u32 = 3;
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -63,15 +63,14 @@ fn world_data(world: &World) -> WorldData {
         .map(|(p, t)| (p.x, p.y, TileData::from_tile(t)))
         .collect()
 }
-pub fn changes(before: &World, after: &World) -> Vec<Change> {
-    let keys: BTreeSet<_> = before.keys().chain(after.keys()).copied().collect();
-    keys.into_iter()
-        .filter(|p| before.get(p) != after.get(p))
-        .map(|p| (p.x, p.y, after.get(&p).map(TileData::from_tile)))
+pub fn patch_data(patch: &TilePatch) -> Vec<Change> {
+    patch
+        .iter()
+        .map(|(p, tile)| (p.x, p.y, tile.as_ref().map(TileData::from_tile)))
         .collect()
 }
-fn edited_world(before: &World, changes: &[Change]) -> Result<World, String> {
-    let mut result = before.clone();
+fn edited_patch(changes: &[Change]) -> Result<TilePatch, String> {
+    let mut result = TilePatch::new();
     let mut seen = BTreeSet::new();
     for (x, y, tile) in changes {
         if x.abs_diff(0) > 100_000 || y.abs_diff(0) > 100_000 || !seen.insert((*x, *y)) {
@@ -79,9 +78,9 @@ fn edited_world(before: &World, changes: &[Change]) -> Result<World, String> {
         }
         let p = coord(*x, *y);
         if let Some(tile) = tile {
-            result.insert(p, tile.tile()?);
+            result.insert(p, Some(tile.tile()?));
         } else {
-            result.remove(&p);
+            result.insert(p, None);
         }
     }
     Ok(result)
@@ -107,26 +106,33 @@ pub enum Operation {
 }
 pub struct Recorder {
     pub scene: usize,
-    pub operations: Vec<Operation>,
-    pub failure: Option<Box<Snapshot>>,
+    pub operations: LinkedList<Operation>,
+    pub failure: Option<Failure>,
+}
+#[derive(Clone, Debug)]
+pub struct Failure {
+    pub error: String,
+    pub frame: u64,
+    pub operation_count: usize,
+    pub view: Option<ViewContext>,
 }
 impl Recorder {
     pub fn new(scene: usize) -> Self {
         Self {
             scene,
-            operations: vec![],
+            operations: LinkedList::new(),
             failure: None,
         }
     }
     pub fn step(&mut self, result: &Result<(), String>) {
         if let Err(error) = result {
-            self.operations.push(Operation::FailedStep {
+            self.operations.push_back(Operation::FailedStep {
                 error: error.clone(),
             });
-        } else if let Some(Operation::Steps { count }) = self.operations.last_mut() {
+        } else if let Some(Operation::Steps { count }) = self.operations.back_mut() {
             *count += 1;
         } else {
-            self.operations.push(Operation::Steps { count: 1 });
+            self.operations.push_back(Operation::Steps { count: 1 });
         }
     }
 }
@@ -142,6 +148,9 @@ pub struct ViewContext {
     pub center: [f32; 2],
     pub message: String,
     pub gesture: Option<GestureData>,
+    /// Gesture, model prepare/core/publish, motion, drawing, complete update.
+    #[serde(default)]
+    pub timing_ns: [u64; 8],
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct GestureData {
@@ -175,6 +184,25 @@ pub struct Segment {
     length: f64,
     arms: String,
     node_hold: String,
+    #[serde(default)]
+    arm_records: Vec<ArmData>,
+}
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+struct ArmData {
+    id: u64,
+    cell_id: u64,
+    cell: [i32; 2],
+    side: usize,
+    incoming: bool,
+}
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+struct JunctionData {
+    cell_id: u64,
+    cell: [i32; 2],
+    input_cursor: usize,
+    output_cursor: usize,
+    levels: [u32; 4],
+    hold: Option<(u64, usize)>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct State {
@@ -189,13 +217,24 @@ pub struct State {
     world: WorldData,
     segments: Vec<Segment>,
     validation_error: Option<String>,
+    #[serde(default)]
+    junctions: Vec<JunctionData>,
+    #[serde(default)]
+    self_edge_guards: Vec<[u64; 2]>,
 }
 impl State {
     fn capture(model: &Model) -> Result<Self, String> {
         let sim = &model.sim;
         let stats = sim.stats();
         let mut segments = Vec::new();
-        for (&id, path) in &model.paths {
+        for id in sim.active_ids() {
+            let mut path: Vec<_> = sim
+                .line_path(id)
+                .map_err(|e| e.to_string())?
+                .iter()
+                .map(|arm| arm.position)
+                .collect();
+            path.dedup();
             let o = sim.object(id).map_err(|e| e.to_string())?;
             let mut queue = Vec::new();
             for i in 0..o.queue.len() {
@@ -225,8 +264,37 @@ impl State {
                 length: o.metric_length(),
                 arms: format!("{:?}", sim.line_path(id).map_err(|e| e.to_string())?),
                 node_hold: format!("input {:?}", o.node_reservation()),
+                arm_records: sim
+                    .line_path(id)
+                    .map_err(|e| e.to_string())?
+                    .iter()
+                    .map(|arm| ArmData {
+                        id: arm.id.0,
+                        cell_id: arm.cell.0,
+                        cell: [arm.position.x, arm.position.y],
+                        side: SIDES.iter().position(|&d| d == arm.side).unwrap(),
+                        incoming: arm.incoming,
+                    })
+                    .collect(),
             });
         }
+        let junctions = model
+            .cells
+            .keys()
+            .filter_map(|&p| {
+                let (id, _) = sim.cell_at(p)?;
+                let state = sim.junction_state(id)?;
+                let side = |d| SIDES.iter().position(|&s| s == d).unwrap();
+                Some(JunctionData {
+                    cell_id: id.0,
+                    cell: [p.x, p.y],
+                    input_cursor: side(state.input_cursor),
+                    output_cursor: side(state.output_cursor),
+                    levels: state.levels,
+                    hold: state.hold.map(|(id, d)| (id.0, side(d))),
+                })
+            })
+            .collect();
         Ok(Self {
             frame: stats.frame,
             time: sim.time(),
@@ -239,6 +307,11 @@ impl State {
             world: world_data(&model.world),
             segments,
             validation_error: model.validate_layout().err(),
+            junctions,
+            self_edge_guards: sim
+                .self_edge_guards()
+                .map(|(tail, head)| [tail.0, head.0])
+                .collect(),
         })
     }
 }
@@ -261,12 +334,18 @@ pub struct Snapshot {
 }
 impl Snapshot {
     pub fn capture(model: &Model, error: Option<String>) -> Self {
+        let mut snapshot = Self::journal(model, error);
+        let state = State::capture(model);
+        snapshot.state_capture_error = state.as_ref().err().cloned();
+        snapshot.state = state.ok();
+        snapshot
+    }
+    fn journal(model: &Model, error: Option<String>) -> Self {
         let recorder = model
             .recorder
             .as_ref()
             .expect("model recording initialized");
         let config = Config::default();
-        let state = State::capture(model);
         Self {
             schema: SCHEMA,
             viewer_version: env!("CARGO_PKG_VERSION").into(),
@@ -280,11 +359,28 @@ impl Snapshot {
             config: [config.speed, config.dt, config.minimum],
             directions: "0=north, 1=east, 2=south, 3=west".into(),
             error,
-            operations: recorder.operations.clone(),
-            state_capture_error: state.as_ref().err().cloned(),
-            state: state.ok(),
+            operations: recorder.operations.iter().cloned().collect(),
+            state_capture_error: None,
+            state: None,
             view: None,
         }
+    }
+    /// Materialize the frozen failure only on explicit diagnostic export.
+    pub fn failure(model: &Model) -> Result<Self, String> {
+        let Some(failure) = model.recorder.as_ref().and_then(|r| r.failure.as_ref()) else {
+            return Ok(Self::capture(model, None));
+        };
+        let mut snapshot = Self::journal(model, Some(failure.error.clone()));
+        snapshot.operations.truncate(failure.operation_count);
+        snapshot.view = failure.view.clone();
+        let replay = snapshot.replay_operations()?;
+        if replay.sim.stats().frame != failure.frame {
+            return Err("错误日志的冻结帧不一致".into());
+        }
+        let state = State::capture(&replay);
+        snapshot.state_capture_error = state.as_ref().err().cloned();
+        snapshot.state = state.ok();
+        Ok(snapshot)
     }
     pub fn read(path: &Path) -> Result<Self, String> {
         let data = std::fs::read(path).map_err(|e| format!("读取快照失败：{e}"))?;
@@ -357,6 +453,9 @@ impl Snapshot {
         Ok(path)
     }
     pub fn replay(&self) -> Result<Model, String> {
+        if self.schema != SCHEMA {
+            return Err("旧快照仅支持操作重放，请使用 --replay-updated 或 --load-snapshot".into());
+        }
         let model = self.replay_operations()?;
         if let Some(expected) = &self.state {
             let actual = State::capture(&model)?;
@@ -373,7 +472,9 @@ impl Snapshot {
     /// remain strict; obsolete final item positions are deliberately ignored.
     pub fn replay_operations(&self) -> Result<Model, String> {
         let config = Config::default();
-        if self.schema != SCHEMA || self.config != [config.speed, config.dt, config.minimum] {
+        if ![2, SCHEMA].contains(&self.schema)
+            || self.config != [config.speed, config.dt, config.minimum]
+        {
             return Err("快照版本或模拟配置不兼容".into());
         }
         let mut model = Model::new(self.scene)?;
@@ -402,8 +503,8 @@ impl Snapshot {
                     last_error = actual;
                 }
                 Operation::Edit { changes, error } => {
-                    let world = edited_world(&model.world, changes)?;
-                    let actual = model.apply_world(world).err();
+                    let patch = edited_patch(changes)?;
+                    let actual = model.apply_patch(patch).err();
                     if &actual != error {
                         return Err(format!("操作 {i}：预期错误 {error:?}，实际 {actual:?}"));
                     }
@@ -423,12 +524,16 @@ impl Snapshot {
         let mut model = self.replay_operations()?;
         model.recorder = Some(Recorder {
             scene: self.scene,
-            operations: self.operations.clone(),
+            operations: self.operations.iter().cloned().collect(),
             failure: None,
         });
-        if self.error.is_some() {
-            let failure = Snapshot::capture(&model, self.error.clone());
-            model.recorder.as_mut().unwrap().failure = Some(Box::new(failure));
+        if let Some(error) = &self.error {
+            model.recorder.as_mut().unwrap().failure = Some(Failure {
+                error: error.clone(),
+                frame: model.sim.stats().frame,
+                operation_count: self.operations.len(),
+                view: self.view.clone(),
+            });
         }
         Ok(model)
     }

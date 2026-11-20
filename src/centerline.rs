@@ -1,20 +1,32 @@
-//! Grid centerline construction runs only when the editor publishes a world.
+//! Full construction for initialization/import and explicit reference tests.
 //! Half-cell identities preserve physical positions through path split/join.
-use super::*;
+use super::{Object, SegmentGeometry, Simulator, Transaction};
 use crate::grid::LineArm;
+use crate::grid::{Cell, CellId, Coord};
 use crate::item_queue::Distance;
+use crate::item_queue::ItemQueue;
+use crate::line_path::{ArmId, ArmLocation, ArmRecord, GeometryJournal, LinePath};
+use crate::ports::{Input, Output};
+use crate::{Error, ItemId, LogicalKey, SegmentId};
+use std::collections::{BTreeMap, BTreeSet};
 
 impl Simulator {
     pub(super) fn validate_centerlines(&self) -> Result<(), Error> {
         let mut total = 0;
         for (&id, o) in &self.objects {
-            if let Some(path) = &o.lines {
+            if let Some(path) = o.line_path() {
+                path.validate()?;
                 if path.is_empty() || self.config.minimum > o.metric_length() {
                     return Err(Error::Invariant);
                 }
                 total += path.len();
-                for (rank, &arm) in path.iter().enumerate() {
-                    if self.grid.arms.get(&arm) != Some(&(id, rank)) {
+                for (rank, record) in path.iter().enumerate() {
+                    let arm = record.arm;
+                    if self.grid.arms.get(&arm) != Some(&record.id)
+                        || self.grid.arm_index.locate(record.id)?
+                            != (ArmLocation { segment: id, rank })
+                        || self.grid.occupied.get(&arm.position) != Some(&record.cell)
+                    {
                         return Err(Error::Invariant);
                     }
                     let cell = self.cell_at(arm.position).ok_or(Error::Invariant)?.1;
@@ -26,17 +38,23 @@ impl Simulator {
                     if !sides.contains(&Some(arm.side)) {
                         return Err(Error::Invariant);
                     }
-                    if rank + 1 < path.len() && arm.point(0.5) != path[rank + 1].point(0.0) {
+                    if rank + 1 < path.len()
+                        && arm.point(0.5) != path.arm_at(rank + 1)?.arm.point(0.0)
+                    {
                         return Err(Error::Invariant);
                     }
                 }
             }
         }
-        if total != self.grid.arms.len() || self.grid.selected.len() != self.grid.cells.len() {
+        if total != self.grid.arms.len()
+            || total != self.grid.arm_index.len()
+            || self.grid.selected.len() != self.grid.cells.len()
+        {
             return Err(Error::Invariant);
         }
         self.check_center_spacing(|id| self.objects.get(&id).map(|o| &o.queue))
             .map_err(|_| Error::Invariant)?;
+        self.validate_compression()?;
         Ok(())
     }
 
@@ -48,7 +66,7 @@ impl Simulator {
     ) -> Result<(), Error> {
         let minimum = Distance::new(self.config.minimum);
         for (&id, o) in &self.objects {
-            if o.lines.is_none() {
+            if !o.is_centerline() {
                 continue;
             }
             let mut approaching = 0;
@@ -85,11 +103,20 @@ impl Simulator {
         }
         Ok(())
     }
-    pub fn line_path(&self, segment: SegmentId) -> Result<&[LineArm], Error> {
-        self.object(segment)?
-            .lines
-            .as_deref()
-            .ok_or(Error::InvalidCell)
+    pub fn line_path(&self, segment: SegmentId) -> Result<&LinePath, Error> {
+        self.object(segment)?.line_path().ok_or(Error::InvalidCell)
+    }
+    /// Full diagnostic export; linear in the number of arms.
+    pub fn export_line_path(&self, segment: SegmentId) -> Result<Vec<ArmRecord>, Error> {
+        Ok(self.line_path(segment)?.iter().collect())
+    }
+    pub fn locate_arm(&self, arm: ArmId) -> Result<ArmLocation, Error> {
+        let at = self.grid.arm_index.locate(arm)?;
+        self.object(at.segment)?;
+        Ok(at)
+    }
+    pub fn arm_id(&self, arm: LineArm) -> Option<ArmId> {
+        self.grid.arms.get(&arm).copied()
     }
 
     pub(super) fn line_position(o: &Object, distance: Distance) -> (Distance, usize) {
@@ -97,7 +124,7 @@ impl Simulator {
             .minus(distance)
             .max(Distance::default())
             .min(Distance::new(o.metric_length()));
-        let count = o.lines.as_ref().unwrap().len();
+        let count = o.line_path().unwrap().len();
         let mut rank = ((position.value() * 2.0).floor() as usize).min(count - 1);
         if position.cmp(Distance::new(rank as f64 * 0.5)).is_lt() {
             rank = rank.saturating_sub(1);
@@ -108,15 +135,20 @@ impl Simulator {
     pub fn grid_point(&self, item: ItemId) -> Result<[f64; 2], Error> {
         let (owner, distance) = self.index.locate_compensated(item)?;
         let o = self.object(owner)?;
-        let lines = o.lines.as_ref().ok_or(Error::InvalidCell)?;
+        let lines = o.line_path().ok_or(Error::InvalidCell)?;
         let (position, rank) = Self::line_position(o, distance);
-        Ok(lines[rank].point(position.minus(Distance::new(rank as f64 * 0.5)).value()))
+        Ok(lines
+            .arm_at(rank)?
+            .arm
+            .point(position.minus(Distance::new(rank as f64 * 0.5)).value()))
     }
 
-    /// Replace the editor world atomically, keeping surviving arms and ItemIds.
-    /// Ordinary centers and shared cell borders compress into positive segments.
+    /// Explicit initialization/import/reference reconstruction. Linear or
+    /// higher cost in the full input; never used by production edit gestures.
+    /// Preserves surviving arm and item identities when importing a new world.
     pub fn rebuild_centerlines(&mut self, cells: &[Cell], sources: &[Coord]) -> Result<(), Error> {
-        if self.objects.values().any(|o| o.lines.is_none())
+        self.ensure_running()?;
+        if self.objects.values().any(|o| !o.is_centerline())
             || self.config.minimum > 0.5
             || self.config.speed * self.config.dt >= 0.5
         {
@@ -127,7 +159,9 @@ impl Simulator {
         next.scalars.last_item = self.scalars.last_item;
         next.scalars.last_segment = self.scalars.last_segment;
         next.grid.last_id = self.grid.last_id;
+        next.grid.last_arm = self.grid.last_arm;
         let sources: BTreeSet<_> = sources.iter().copied().collect();
+        next.grid.sources = sources.clone();
         let mut arms = BTreeSet::new();
         for &cell in cells {
             cell.validate()?;
@@ -236,18 +270,41 @@ impl Simulator {
             if tail.incoming {
                 o.exit = next.cell_at(tail.position).unwrap().1.exit_policy();
             }
-            for (rank, &arm) in path.iter().enumerate() {
-                next.grid.arms.insert(arm, (id, rank));
+            let mut records = Vec::with_capacity(path.len());
+            for &arm in &path {
+                let cell = next.grid.occupied[&arm.position];
+                let arm_id = if self.grid.occupied.get(&arm.position) == Some(&cell)
+                    && let Some(&arm_id) = self.grid.arms.get(&arm)
+                {
+                    arm_id
+                } else {
+                    next.grid.last_arm = next
+                        .grid
+                        .last_arm
+                        .checked_add(1)
+                        .ok_or(Error::IdExhausted)?;
+                    ArmId(next.grid.last_arm)
+                };
+                next.grid.arms.insert(arm, arm_id);
+                records.push(ArmRecord {
+                    id: arm_id,
+                    cell,
+                    arm,
+                });
             }
-            o.lines = Some(path.into());
+            let mut tx = GeometryJournal::new(next.grid.arm_index.clone());
+            let mut geometry = LinePath::build(&records, &mut tx)?;
+            geometry.bind_owner(id, &mut tx);
+            tx.commit();
+            o.geometry = SegmentGeometry::Centerline(geometry);
             next.keys.insert(o.key, id);
             next.objects.insert(id, o);
         }
         let ids: Vec<_> = next.active_ids().collect();
         for &id in &ids {
             let path = next.line_path(id)?;
-            let head = path[0];
-            let tail = *path.last().unwrap();
+            let head = path.first().unwrap().arm;
+            let tail = path.last().unwrap().arm;
             if head.incoming && sources.contains(&head.position.neighbor(head.side)?) {
                 next.set_input(
                     id,
@@ -272,7 +329,8 @@ impl Simulator {
                             quota: 64,
                         },
                     )?;
-                } else if let Some(&(down, _)) = next.grid.arms.get(&target) {
+                } else if let Some(&arm_id) = next.grid.arms.get(&target) {
+                    let down = next.locate_arm(arm_id)?.segment;
                     next.link(id, down, 0)?;
                 }
             } else {
@@ -283,7 +341,7 @@ impl Simulator {
                         incoming: false,
                         ..tail
                     };
-                    let (down, _) = next.grid.arms[&target];
+                    let down = next.locate_arm(next.grid.arms[&target])?.segment;
                     let input = cell
                         .inputs
                         .iter()
@@ -303,11 +361,7 @@ impl Simulator {
                 },
                 incoming: !cell.is_merge(),
             };
-            let (segment, rank) = next.grid.arms[&arm];
-            let offset = usize::from(!next.line_path(segment)?[0].incoming);
-            next.grid
-                .selected
-                .insert(cell_id, (segment, (rank + offset) / 2));
+            next.grid.selected.insert(cell_id, next.grid.arms[&arm]);
         }
         let mut items = Vec::new();
         for o in self.objects.values() {
@@ -315,8 +369,12 @@ impl Simulator {
                 let item = o.queue.at(ordinal)?.0;
                 let (position, rank) =
                     Self::line_position(o, o.queue.prefix_compensated(ordinal + 1)?);
-                let arm = o.lines.as_ref().unwrap()[rank];
-                if let Some(&(segment, new_rank)) = next.grid.arms.get(&arm) {
+                let arm = o.line_path().unwrap().arm_at(rank)?.arm;
+                if let Some(&arm_id) = next.grid.arms.get(&arm) {
+                    let ArmLocation {
+                        segment,
+                        rank: new_rank,
+                    } = next.locate_arm(arm_id)?;
                     let mut translated = position;
                     translated.add((new_rank as f64 - rank as f64) * 0.5);
                     items.push((item, segment, translated));
@@ -328,10 +386,13 @@ impl Simulator {
         // surrounding ordinary arms are compressed after an edit.
         for &id in &ids {
             let path = next.line_path(id)?;
-            let endpoints = [(path[0], true), (*path.last().unwrap(), false)];
+            let endpoints = [
+                (path.first().unwrap().arm, true),
+                (path.last().unwrap().arm, false),
+            ];
             for (arm, entrance) in endpoints {
-                if let Some(&(old, _)) = self.grid.arms.get(&arm) {
-                    let old = self.object(old)?;
+                if let Some(&arm_id) = self.grid.arms.get(&arm) {
+                    let old = self.object(self.locate_arm(arm_id)?.segment)?;
                     let before = self.cell_at(arm.position).unwrap().1;
                     let after = *next.cell_at(arm.position).unwrap().1;
                     let remap =
@@ -378,6 +439,10 @@ impl Simulator {
         next.scalars.stats = self.stats();
         next.scalars.stats.removed += (self.stats().items - items.len()) as u64;
         next.collect_stats()?;
+        for id in ids {
+            next.sync_junction(id, None)?;
+        }
+        next.initialize_guards()?;
         next.validate()?;
         *self = next;
         Ok(())
@@ -396,11 +461,12 @@ impl Simulator {
             cell.outputs[0]
         }
         .unwrap();
-        let (segment, rank) = self.grid.arms[&LineArm {
+        let arm = self.grid.arms[&LineArm {
             position: coord,
             side,
             incoming,
         }];
+        let ArmLocation { segment, rank } = self.locate_arm(arm)?;
         let mut position = Distance::new(rank as f64 * 0.5);
         position.add(if incoming { progress } else { progress - 0.5 });
         Ok((segment, position))
@@ -422,7 +488,7 @@ impl Simulator {
             .active_ids()
             .filter(|&id| {
                 let o = self.objects.get(&id).unwrap();
-                o.lines.is_some() && o.entry.is_merge()
+                o.is_centerline() && o.entry.is_merge()
             })
             .collect();
         for id in ids {

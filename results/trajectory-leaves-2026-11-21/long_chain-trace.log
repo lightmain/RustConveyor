@@ -1,0 +1,19 @@
+DONE long_chain frames=10000
+       76.41 real        75.70 user         0.51 sys
+            85278720  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                5612  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   4  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+               13257  involuntary context switches
+       1232454250573  instructions retired
+        310607514579  cycles elapsed
+            65028528  peak memory footprint

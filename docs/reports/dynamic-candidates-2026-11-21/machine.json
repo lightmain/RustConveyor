@@ -1,0 +1,10 @@
+{
+  "model": "Mac16,7",
+  "cpu": "Apple M4 Pro",
+  "memory_bytes": 51539607552,
+  "logical_cpus": 14,
+  "os": "macOS 26.5.1 arm64",
+  "rustc": "1.98.1",
+  "cargo": "1.98.1",
+  "measurement_mode": "Serial foreground subprocesses; compilation, timing, checkpoints and analysis do not overlap."
+}

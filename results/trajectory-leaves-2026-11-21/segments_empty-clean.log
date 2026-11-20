@@ -1,0 +1,19 @@
+DONE segments_empty frames=10000
+       14.38 real        14.31 user         0.04 sys
+            25772032  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                1979  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   4  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                 275  involuntary context switches
+        236064093236  instructions retired
+         58205853426  cycles elapsed
+            18809216  peak memory footprint

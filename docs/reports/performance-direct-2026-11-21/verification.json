@@ -1,0 +1,43 @@
+{
+  "paired_inputs": 425356,
+  "compared_field_count": 43,
+  "release_tests_passed": 144,
+  "clippy_passed": true,
+  "tree_nodes_in_direct": 0,
+  "buffer_counts_balanced": true,
+  "fresh_over_10ms": 1519,
+  "sha256": {
+    "results/trajectory-direct-2026-11-21/cohort-direct.csv": "4ad91430d53918de9c63610a358dbaed88c5758f8d08a1068b5ebd46a6608bc4",
+    "results/trajectory-direct-2026-11-21/cohort-tree.csv": "bc8b65e0833009edc6ba5700b27c9a13702a869b05321af230b8146b0c00ae23",
+    "results/trajectory-direct-2026-11-21/empty_ring-direct.csv": "bf1531d416fb7958f3ec318d54d3df2f3a20c23cde43e8928ed635197e65dd12",
+    "results/trajectory-direct-2026-11-21/empty_ring-tree.csv": "887f0e21e90275c33d245790f9fa5b65ce0713dd0acda2af29c46f3c00d81943",
+    "results/trajectory-direct-2026-11-21/long_chain-direct.csv": "0ae2dd754efeb3e55e373e48ed34d236282f85bda77854b9f914eac6f8aa1e02",
+    "results/trajectory-direct-2026-11-21/long_chain-tree.csv": "299b906792d43481dd830f486abede298b4da46cea56bb5159125b8efc348e9d",
+    "results/trajectory-direct-2026-11-21/long_ring-direct.csv": "239c0c195e7da8098e7d781a7737860db3db58b67d5b87b5f605607ee3fd011e",
+    "results/trajectory-direct-2026-11-21/long_ring-tree.csv": "e2dc8dbce5f8fa69d89b0f45bdf9ab6baa6dee26bb14068c4296b63ff7fe0128",
+    "results/trajectory-direct-2026-11-21/segments_empty-direct.csv": "cd2f745aa9a6b80b1c9fd3c05bfb55dac71f3e89ea0c00b3aeb5ea6ca1dca4c8",
+    "results/trajectory-direct-2026-11-21/segments_empty-tree.csv": "b1173c4b4f00f978fe4296d0eed736d6e402c81b7179d529b8596cb0d9b8e722",
+    "results/trajectory-direct-2026-11-21/segments_stable-direct.csv": "b947876312c105c2f121355a16087bd54592462b70a1fe41ac532b3708c1e40a",
+    "results/trajectory-direct-2026-11-21/segments_stable-tree.csv": "50bcdf8135d0f7077c68540b94a8be16de2f2bc86c8c19dba4163f9ab084b114",
+    "results/trajectory-direct-2026-11-21/topology-direct.csv": "4d3a2ebd34043307814d06c2d1f8b01f72c1955cafedb8d5be79f748a15de1a8",
+    "results/trajectory-direct-2026-11-21/topology-tree.csv": "8b6b78c52ef6cd48fab86c764e97da5e88a5578940d1da68df191cc25f3f0bc0",
+    "docs/reports/performance-direct-2026-11-21/summary.json": "ea1b358162ae2f2718931eec4a51091d16b42fc6369803ae2437653cdc151965",
+    "docs/reports/performance-direct-2026-11-21/over-10ms.csv": "4ead1b96becbc486a82abd85969b42f4fc5862a7c41a64b8f65a394a0876c027",
+    "docs/reports/performance-direct-2026-11-21/runs.json": "afcb807ee60806400295ea5a7f42a5ef15ecf756ed5872da813e35fe80f26496",
+    "docs/reports/performance-direct-2026-11-21/checkpoints.json": "052f22a603a5154a08563fe90e42d2bdf54c12833dc764520adc26a5371103b9",
+    "docs/reports/2026-11-21-direct-trajectory-performance.md": "e0ff42160ade226b899a9af80a542ec75e04b8d81d3ffb0229339fcdf03221e9"
+  },
+  "sources_match_measured_binary": true,
+  "selected_over_10ms_complete": true,
+  "local_links_checked": 7,
+  "gate_three_intervals_passed": true,
+  "no_trajectory_tree_symbols": true,
+  "test_log_sha256": "36ebe929a1f67c713912e96760528ffeba08568703067f23e7008e6ed28ef98c",
+  "clippy_log_sha256": "96894f2e817c3642aadeb59555936d92aa38f01fd736d9c448e4d2391135f35f",
+  "support_scripts_sha256": {
+    "analyze.py": "38f4530e1301872c5ccb5067851019bb8f11be2154ae993956e332de35d73b4f",
+    "checkpoints.py": "0282e2bd4d11b9f91d12e8d0bd682d4d66cbd394cd54cb9f27ae8a618c7098dd",
+    "run.py": "9e20f3183ca7ca0e94a4024dee14364c8d4960ce34668564ddb4fdbf8009e071",
+    "verify.py": "dff348f6b2ac95d4969dd55c70b8a9d4d885490a5e54b1481ba618ea355d1dad"
+  }
+}

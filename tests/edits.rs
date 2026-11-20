@@ -3,7 +3,7 @@ use rust_conveyor::topology::{Edit, EditResult};
 use rust_conveyor::{Error, ItemId};
 
 #[test]
-fn cut_join_boundary_positions_handles_and_rollback() {
+fn cut_join_boundary_positions_and_handles() {
     let mut s = Simulator::new(Config {
         speed: 0.0,
         ..Config::default()
@@ -11,18 +11,6 @@ fn cut_join_boundary_positions_handles_and_rollback() {
     .unwrap();
     let original = s.add_segment(4, &[0.0, 1.0, 1.0, 1.0, 1.0]).unwrap();
     let before = s.export().unwrap();
-    assert_eq!(
-        s.step(
-            Some(Edit::Cut {
-                segment: original,
-                at: 2.0
-            }),
-            Some(Fault::AfterEdit)
-        )
-        .unwrap_err(),
-        Error::Injected
-    );
-    assert_eq!(s.export().unwrap(), before);
     assert_eq!(s.stats().objects, 1);
     let f = s
         .step(
@@ -322,7 +310,7 @@ fn long_delayed_reconnections_preserve_legal_seams() {
 }
 
 #[test]
-fn chain_edit_rollback_keeps_reciprocal_links_and_allows_closure() {
+fn repeated_chain_edits_keep_reciprocal_links_and_allow_closure() {
     let mut sim = Simulator::new(Config::default()).unwrap();
     let mut ids = Vec::new();
     for _ in 0..128 {
@@ -336,11 +324,6 @@ fn chain_edit_rollback_keeps_reciprocal_links_and_allows_closure() {
             segment: ids[64],
             at: 1.0,
         };
-        assert_eq!(
-            sim.step(Some(edit), Some(Fault::AfterEdit)).unwrap_err(),
-            Error::Injected
-        );
-        sim.validate().unwrap();
         let f = sim.step(Some(edit), None).unwrap();
         let EditResult::Cut {
             upstream,
@@ -370,7 +353,7 @@ fn chain_edit_rollback_keeps_reciprocal_links_and_allows_closure() {
 }
 
 #[test]
-fn transactional_link_unlink_roll_back_and_touch_two_neighbors() {
+fn link_unlink_touch_two_neighbors() {
     use rust_conveyor::ports::{Input, Output};
     let mut sim = Simulator::new(Config::default()).unwrap();
     let a = sim.add_segment(1, &[]).unwrap();
@@ -383,18 +366,10 @@ fn transactional_link_unlink_roll_back_and_touch_two_neighbors() {
         downstream: b,
         input: 0,
     };
-    assert_eq!(
-        sim.step(Some(edit), Some(Fault::AfterEdit)).unwrap_err(),
-        Error::Injected
-    );
     assert_eq!(sim.object(a).unwrap().output, Output::Free);
     assert_eq!(sim.object(b).unwrap().inputs[0], Input::Free);
     assert_eq!(sim.step(Some(edit), None).unwrap().topology_neighbors, 2);
     let edit = Edit::Unlink { upstream: a };
-    assert_eq!(
-        sim.step(Some(edit), Some(Fault::AfterPlan)).unwrap_err(),
-        Error::Injected
-    );
     assert_eq!(sim.object(b).unwrap().inputs[0], Input::Upstream(a));
     assert_eq!(sim.step(Some(edit), None).unwrap().topology_neighbors, 2);
     assert_eq!(sim.object(a).unwrap().output, Output::Free);
@@ -455,16 +430,15 @@ fn edits_reject_generated_objects_that_violate_length_assumptions() {
             panic!()
         };
         assert_eq!((upstream.0, downstream.0), (2, 3));
-        assert_eq!(sim.object(upstream).unwrap().length, 2);
+        assert_eq!(sim.object(upstream).unwrap().length(), 2);
     }
 }
 
 #[test]
-fn consumer_output_edit_and_its_consumption_share_one_undo_transaction() {
+fn consumer_output_edit_failure_stops_and_success_consumes() {
     use rust_conveyor::ports::Output;
     let mut sim = Simulator::new(Config::default()).unwrap();
     let id = sim.add_segment(1, &[0.0]).unwrap();
-    let before = sim.export().unwrap();
     let edit = Edit::Output {
         segment: id,
         output: Output::Consumer {
@@ -473,13 +447,14 @@ fn consumer_output_edit_and_its_consumption_share_one_undo_transaction() {
         },
     };
     for fault in [Fault::AfterEdit, Fault::AfterCommit, Fault::FinalCheck] {
+        let mut failed = Simulator::new(Config::default()).unwrap();
+        failed.add_segment(1, &[0.0]).unwrap();
         assert_eq!(
-            sim.step(Some(edit), Some(fault)).unwrap_err(),
+            failed.step(Some(edit), Some(fault)).unwrap_err(),
             Error::Injected
         );
-        assert_eq!(sim.object(id).unwrap().output, Output::Free);
-        assert_eq!(sim.export().unwrap(), before);
-        assert_eq!(sim.stats().frame, 0);
+        assert_eq!(failed.last_attempt().unwrap().work.undo_entries, 0);
+        assert_eq!(failed.step(None, None).unwrap_err(), Error::Stopped);
     }
     sim.step(Some(edit), None).unwrap();
     assert_eq!(sim.stats().consumed, 1);

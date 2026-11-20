@@ -1,6 +1,6 @@
-//! Editor-only world reconciliation. Simulation frames still use local queues
-//! and the existing planner. This operation rebuilds the whole world on release
-//! of a construction gesture, never on the motion hot path.
+//! Historical grid initialization/import and shared item seeding helpers.
+//! The production editor uses centerline deltas; rebuild_grid is isolated
+//! from worlds containing centerline geometry.
 use super::*;
 use crate::item_queue::Distance;
 
@@ -11,7 +11,8 @@ impl Simulator {
     /// Adjacent declared boundary ports are connected automatically. A source
     /// coordinate supplies neighboring inputs and consumes neighboring outputs.
     pub fn rebuild_grid(&mut self, paths: &[Vec<Cell>], sources: &[Coord]) -> Result<(), Error> {
-        if self.objects.values().any(|o| o.path.is_none()) {
+        self.ensure_running()?;
+        if self.objects.values().any(|o| o.legacy_path().is_none()) {
             return Err(Error::InvalidCell);
         }
         let mut next = Simulator::new(self.config)?;
@@ -53,7 +54,10 @@ impl Simulator {
                 with_geometry(|| geometry.set_owner(segment, &mut journal));
                 journal.commit();
             }
-            next.objects.get_mut(&segment).unwrap().path = Some(geometry);
+            next.objects
+                .get_mut(&segment)
+                .unwrap()
+                .set_legacy_path(geometry);
         }
         for &segment in &ids {
             let head = next.boundary_cell(segment, true)?.unwrap();
@@ -127,7 +131,7 @@ impl Simulator {
         }
         let mut items = Vec::new();
         for object in self.objects.values().filter(|o| o.active) {
-            let path = object.path.as_ref().ok_or(Error::InvalidCell)?;
+            let path = object.legacy_path().ok_or(Error::InvalidCell)?;
             for ordinal in 0..object.queue.len() {
                 let item = object.queue.at(ordinal)?.0;
                 // Keep the low-order compensation used by motion/reservations.
@@ -155,6 +159,7 @@ impl Simulator {
 
     /// Seed an empty initial grid, without a simulation frame or editor motion.
     pub fn seed_grid_items(&mut self, items: &[(Coord, f64)]) -> Result<(), Error> {
+        self.ensure_running()?;
         if self.stats().frame != 0 || self.stats().items != 0 || self.stats().initial != 0 {
             return Err(Error::InvalidConfig);
         }
@@ -169,6 +174,7 @@ impl Simulator {
             .map(|(i, &(p, progress))| (ItemId(self.scalars.last_item + i as u64 + 1), p, progress))
             .collect();
         self.load_grid_items(&items)?;
+        self.planning_cache.get_mut().invalidate();
         self.scalars.last_item = last;
         self.scalars.stats.initial = items.len() as u64;
         self.collect_stats()

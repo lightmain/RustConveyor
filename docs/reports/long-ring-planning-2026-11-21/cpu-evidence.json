@@ -1,0 +1,274 @@
+{
+  "cpu": {
+    "plan_over_10_count": 12,
+    "cpu_over_10_count": 0,
+    "gap_ns_for_plan_over_10": {
+      "n": 12,
+      "mean": 3385072.9166666665,
+      "min": 1393876,
+      "p50": 3403375.5,
+      "p90": 4970670.5,
+      "p95": 5560514.1,
+      "p99": 6106535.620000001,
+      "p999": 6229390.462000001,
+      "max": 6243041
+    },
+    "overrun_records": [
+      {
+        "attempt": 746,
+        "K": 0,
+        "plan_ns": 11087083,
+        "planner_wall_ns": 10785250,
+        "cpu_ns": 6097292,
+        "gap_ns": 4687958
+      },
+      {
+        "attempt": 1503,
+        "K": 0,
+        "plan_ns": 10747417,
+        "planner_wall_ns": 10484750,
+        "cpu_ns": 6749542,
+        "gap_ns": 3735208
+      },
+      {
+        "attempt": 2585,
+        "K": 0,
+        "plan_ns": 11042667,
+        "planner_wall_ns": 8626626,
+        "cpu_ns": 7232750,
+        "gap_ns": 1393876
+      },
+      {
+        "attempt": 2588,
+        "K": 0,
+        "plan_ns": 11210542,
+        "planner_wall_ns": 10889126,
+        "cpu_ns": 7668583,
+        "gap_ns": 3220543
+      },
+      {
+        "attempt": 3214,
+        "K": 0,
+        "plan_ns": 13386959,
+        "planner_wall_ns": 13165458,
+        "cpu_ns": 6922417,
+        "gap_ns": 6243041
+      },
+      {
+        "attempt": 3217,
+        "K": 0,
+        "plan_ns": 11683625,
+        "planner_wall_ns": 11344209,
+        "cpu_ns": 7944708,
+        "gap_ns": 3399501
+      },
+      {
+        "attempt": 4327,
+        "K": 0,
+        "plan_ns": 10781542,
+        "planner_wall_ns": 10447458,
+        "cpu_ns": 7040208,
+        "gap_ns": 3407250
+      },
+      {
+        "attempt": 5380,
+        "K": 0,
+        "plan_ns": 10776875,
+        "planner_wall_ns": 10406041,
+        "cpu_ns": 7791625,
+        "gap_ns": 2614416
+      },
+      {
+        "attempt": 6302,
+        "K": 0,
+        "plan_ns": 10752500,
+        "planner_wall_ns": 10468250,
+        "cpu_ns": 8999833,
+        "gap_ns": 1468417
+      },
+      {
+        "attempt": 7481,
+        "K": 0,
+        "plan_ns": 10079000,
+        "planner_wall_ns": 8142999,
+        "cpu_ns": 6671292,
+        "gap_ns": 1471707
+      },
+      {
+        "attempt": 8489,
+        "K": 0,
+        "plan_ns": 11945208,
+        "planner_wall_ns": 11572250,
+        "cpu_ns": 6570167,
+        "gap_ns": 5002083
+      },
+      {
+        "attempt": 9289,
+        "K": 0,
+        "plan_ns": 11625375,
+        "planner_wall_ns": 11164292,
+        "cpu_ns": 7187417,
+        "gap_ns": 3976875
+      }
+    ],
+    "seed_candidates": [
+      1
+    ]
+  },
+  "detail": {
+    "plan_over_10_count": 17,
+    "cpu_over_10_count": 0,
+    "gap_ns_for_plan_over_10": {
+      "n": 17,
+      "mean": 4129732.6470588236,
+      "min": 1291042,
+      "p50": 3800125.0,
+      "p90": 6203650.800000001,
+      "p95": 6521541.6,
+      "p99": 6851274.72,
+      "p999": 6925464.672,
+      "max": 6933708
+    },
+    "overrun_records": [
+      {
+        "attempt": 768,
+        "K": 0,
+        "plan_ns": 11268000,
+        "planner_wall_ns": 10976666,
+        "cpu_ns": 8695750,
+        "gap_ns": 2280916
+      },
+      {
+        "attempt": 846,
+        "K": 0,
+        "plan_ns": 14317084,
+        "planner_wall_ns": 14024875,
+        "cpu_ns": 7606375,
+        "gap_ns": 6418500
+      },
+      {
+        "attempt": 1993,
+        "K": 0,
+        "plan_ns": 12164708,
+        "planner_wall_ns": 11881667,
+        "cpu_ns": 8774042,
+        "gap_ns": 3107625
+      },
+      {
+        "attempt": 1997,
+        "K": 0,
+        "plan_ns": 11464917,
+        "planner_wall_ns": 11141874,
+        "cpu_ns": 8004625,
+        "gap_ns": 3137249
+      },
+      {
+        "attempt": 2330,
+        "K": 0,
+        "plan_ns": 13014000,
+        "planner_wall_ns": 12744959,
+        "cpu_ns": 6684541,
+        "gap_ns": 6060418
+      },
+      {
+        "attempt": 2334,
+        "K": 0,
+        "plan_ns": 11049000,
+        "planner_wall_ns": 10761458,
+        "cpu_ns": 7812084,
+        "gap_ns": 2949374
+      },
+      {
+        "attempt": 2419,
+        "K": 0,
+        "plan_ns": 13227917,
+        "planner_wall_ns": 12997791,
+        "cpu_ns": 7318083,
+        "gap_ns": 5679708
+      },
+      {
+        "attempt": 3743,
+        "K": 0,
+        "plan_ns": 11508958,
+        "planner_wall_ns": 10399042,
+        "cpu_ns": 9108000,
+        "gap_ns": 1291042
+      },
+      {
+        "attempt": 5166,
+        "K": 0,
+        "plan_ns": 10768375,
+        "planner_wall_ns": 10486750,
+        "cpu_ns": 7205750,
+        "gap_ns": 3281000
+      },
+      {
+        "attempt": 5267,
+        "K": 0,
+        "plan_ns": 10193667,
+        "planner_wall_ns": 9891082,
+        "cpu_ns": 8166084,
+        "gap_ns": 1724998
+      },
+      {
+        "attempt": 5362,
+        "K": 0,
+        "plan_ns": 12616083,
+        "planner_wall_ns": 12335084,
+        "cpu_ns": 6679417,
+        "gap_ns": 5655667
+      },
+      {
+        "attempt": 5366,
+        "K": 0,
+        "plan_ns": 12924041,
+        "planner_wall_ns": 10720666,
+        "cpu_ns": 7176750,
+        "gap_ns": 3543916
+      },
+      {
+        "attempt": 5371,
+        "K": 0,
+        "plan_ns": 14235625,
+        "planner_wall_ns": 13954374,
+        "cpu_ns": 7020666,
+        "gap_ns": 6933708
+      },
+      {
+        "attempt": 5491,
+        "K": 0,
+        "plan_ns": 13453125,
+        "planner_wall_ns": 13083793,
+        "cpu_ns": 8108750,
+        "gap_ns": 4975043
+      },
+      {
+        "attempt": 5744,
+        "K": 272,
+        "plan_ns": 13119959,
+        "planner_wall_ns": 12719709,
+        "cpu_ns": 7206250,
+        "gap_ns": 5513459
+      },
+      {
+        "attempt": 7622,
+        "K": 0,
+        "plan_ns": 11777583,
+        "planner_wall_ns": 11506500,
+        "cpu_ns": 7706375,
+        "gap_ns": 3800125
+      },
+      {
+        "attempt": 8153,
+        "K": 0,
+        "plan_ns": 12401833,
+        "planner_wall_ns": 12108874,
+        "cpu_ns": 8256167,
+        "gap_ns": 3852707
+      }
+    ],
+    "seed_candidates": [
+      1
+    ]
+  }
+}

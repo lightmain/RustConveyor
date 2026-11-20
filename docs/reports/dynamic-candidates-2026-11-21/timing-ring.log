@@ -1,0 +1,4 @@
+05:38:36 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/before', 'long_ring', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/long_ring-before.csv', '10000']
+05:40:15 DONE long_ring before
+05:40:15 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/after', 'long_ring', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/long_ring-after.csv', '10000']
+05:41:08 DONE long_ring after

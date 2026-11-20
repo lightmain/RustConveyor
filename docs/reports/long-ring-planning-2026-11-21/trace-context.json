@@ -1,0 +1,24 @@
+{
+  "sessionId": "long-ring-planning",
+  "runId": "planning-replays",
+  "transport": "existing Recorder CSV; HTTP bootstrap succeeded but later connection was refused",
+  "hypothesisId": ["A", "B", "C", "D"],
+  "location": "src/motion_plan.rs::plan/prediction/finalize",
+  "msg": "Buffered planner phase and function timing; no HTTP in measured hot loops",
+  "data": {
+    "phaseColumns": ["plan_setup_ns", "plan_ready_ns", "plan_seed_predict_ns", "plan_sort_ns", "plan_propagate_ns", "plan_fallback_ns", "plan_objects_ns", "plan_cleanup_ns"],
+    "detailColumns": ["permit_ns", "predict_ns", "finalize_ns"],
+    "cpuColumn": "planning_cpu_ns",
+    "runId": {
+      "coarse": "coarse.csv",
+      "control1": "control1.csv",
+      "cpu": "cpu.csv",
+      "detail": "detail.csv",
+      "control2": "control2.csv",
+      "cached": "cached.csv"
+    },
+    "sourceIdentity": "variant source snapshots and binary SHA256 in manifest",
+    "originalSelection": "10000 frames, 1192 with frame_total_ns > 10000000",
+    "originalCsv": "results/trajectory-direct-2026-11-21/long_ring-direct.csv"
+  }
+}

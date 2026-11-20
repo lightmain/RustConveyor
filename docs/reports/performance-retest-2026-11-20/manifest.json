@@ -1,0 +1,62 @@
+{
+  "raw": "/Users/bytedance/home/Develop/PlayGround/RustConveyor/results/tail-retest-2026-11-20",
+  "counts": {
+    "cohort": 256,
+    "live-edits": 1280,
+    "scaling": 200000,
+    "rings": 150000,
+    "topology": 6050000,
+    "centerline-rings": 150000
+  },
+  "total_rows": 6551536,
+  "files": {
+    "results/tail-retest-2026-11-20/centerline-rings-runtime.log": {
+      "sha256": "032258e483e845daca427232f96051b0e3265159c39a123cc86b2d54a2477cd0",
+      "bytes": 1372
+    },
+    "results/tail-retest-2026-11-20/centerline-rings.csv": {
+      "sha256": "028ffe87295c6edd54703a6b547a201fec329ebda0cad2b982660d486a7e4f54",
+      "bytes": 28355907
+    },
+    "results/tail-retest-2026-11-20/cohort-runtime.log": {
+      "sha256": "c9b3d2dcd18e6a9b83a61dd7374819436aea4006b2227c654d2b59610333e17b",
+      "bytes": 777
+    },
+    "results/tail-retest-2026-11-20/cohort.csv": {
+      "sha256": "98b80f4859fa7dd4def6a06d6575c0989450e415dbbd498a6fcf564ff0664112",
+      "bytes": 21494
+    },
+    "results/tail-retest-2026-11-20/live-edits-runtime.log": {
+      "sha256": "ce994179994f92329b9e6d7ccccd9d1152b44b398abded57e6070a33fd64ee49",
+      "bytes": 1172
+    },
+    "results/tail-retest-2026-11-20/live-edits.csv": {
+      "sha256": "8d7cbd84fa093b5af5ade80f9fcf21fa34b2116394f8cc453d6fdf8b41a4cc8b",
+      "bytes": 80560
+    },
+    "results/tail-retest-2026-11-20/rings-runtime.log": {
+      "sha256": "0a929210dd8dccd89bf783a2e81737aed5cd5a1616168297cda222a3d35e614a",
+      "bytes": 1267
+    },
+    "results/tail-retest-2026-11-20/rings.csv": {
+      "sha256": "72a71ea188f0c4e16d623667818acbd5a1219c3d54841052eb31bbdafe9b574d",
+      "bytes": 40037527
+    },
+    "results/tail-retest-2026-11-20/scaling-runtime.log": {
+      "sha256": "ed11c18b4d6975e606ec9f15693aa56ac164560489ca7106f2b8d74be2dac582",
+      "bytes": 54801
+    },
+    "results/tail-retest-2026-11-20/scaling.csv": {
+      "sha256": "e07cd9e168fa4fb9c704eaaa0c288deb891e0753aed979b0a3d845ea2c77c0d1",
+      "bytes": 47013391
+    },
+    "results/tail-retest-2026-11-20/topology-runtime.log": {
+      "sha256": "41d7bd2757c7e59f331c82b442fd52f9cac5525e2836d08d4abbcdbf152eb1f1",
+      "bytes": 777
+    },
+    "results/tail-retest-2026-11-20/topology.csv": {
+      "sha256": "32864bf53e9f89e87ecb7ab868de74d197b39e6a2675763bbd66cb5967faa688",
+      "bytes": 1273812312
+    }
+  }
+}

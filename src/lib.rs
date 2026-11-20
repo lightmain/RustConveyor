@@ -1,17 +1,24 @@
 //! Deterministic conveyor experiment.
 pub mod allocation;
 pub mod alpha_bench;
+mod avl_rope;
 mod branch_plan;
+pub mod centerline_delta;
+mod distance;
 pub mod grid;
 pub mod item_queue;
 pub mod junction;
+pub mod line_path;
 pub mod metrics;
 pub mod motion_plan;
+mod planning_cache;
 pub mod ports;
 pub mod scenarios;
 pub mod segment;
+pub mod segment_view;
 pub mod simulation;
 pub mod topology;
+mod trajectory;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ItemId(pub u64);
@@ -44,6 +51,8 @@ pub enum Error {
     Numerical,
     Invariant,
     Injected,
+    /// A previous failed operation left the world stopped. Recreate or load it.
+    Stopped,
     InvalidCell,
     OccupiedCell,
 }

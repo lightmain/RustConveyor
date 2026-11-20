@@ -1,0 +1,30 @@
+[
+  {
+    "scene": "long_ring_reverse",
+    "variant": "after",
+    "seconds": 50.54722179204691,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/after",
+      "long_ring",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/long_ring_reverse-after.csv",
+      "10000"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "long_ring_reverse",
+    "variant": "before",
+    "seconds": 95.22899829107337,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/before",
+      "long_ring",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/long_ring_reverse-before.csv",
+      "10000"
+    ],
+    "returncode": 0
+  }
+]

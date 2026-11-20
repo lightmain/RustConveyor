@@ -124,7 +124,7 @@ fn earlier_fallback_replaces_later_tentative_winner_before_confirmation() {
 }
 
 #[test]
-fn unresolved_ring_branch_can_use_external_consumer_and_rollback_cursor() {
+fn unresolved_ring_branch_uses_external_consumer_and_stops_on_failure() {
     for fault in [
         Fault::AfterReservation,
         Fault::AfterPlan,
@@ -132,32 +132,33 @@ fn unresolved_ring_branch_can_use_external_consumer_and_rollback_cursor() {
         Fault::AfterCommit,
         Fault::FinalCheck,
     ] {
-        let mut s = world();
-        let source = split(&mut s, 1, &[0.0, 0.25, 0.25, 0.25, 0.25]);
-        let ring = s.add_segment(1, &[0.25, 0.25, 0.25, 0.25]).unwrap();
-        s.link_ports(source, 0, ring, 0).unwrap();
-        s.link(ring, source, 0).unwrap();
-        s.set_port_output(
-            source,
-            1,
-            Output::Consumer {
-                enabled: true,
-                quota: 64,
-            },
-        )
-        .unwrap();
-        let before = s.export().unwrap();
-        let stats = s.stats();
-        assert_eq!(s.step(None, Some(fault)).unwrap_err(), Error::Injected);
-        assert_eq!(s.stats(), stats);
-        assert_eq!(s.export().unwrap(), before);
-        assert_eq!(s.object(source).unwrap().output_priority, 0);
-        s.validate().unwrap();
-        let f = s.step(None, None).unwrap();
-        assert_eq!(f.stats.consumed, 1);
-        assert!(f.planning.conservative_components > 0);
-        assert_eq!(s.object(source).unwrap().output_priority, 0);
-        s.validate().unwrap();
+        for injection in [None, Some(fault)] {
+            let mut s = world();
+            let source = split(&mut s, 1, &[0.0, 0.25, 0.25, 0.25, 0.25]);
+            let ring = s.add_segment(1, &[0.25, 0.25, 0.25, 0.25]).unwrap();
+            s.link_ports(source, 0, ring, 0).unwrap();
+            s.link(ring, source, 0).unwrap();
+            s.set_port_output(
+                source,
+                1,
+                Output::Consumer {
+                    enabled: true,
+                    quota: 64,
+                },
+            )
+            .unwrap();
+            if let Some(fault) = injection {
+                assert_eq!(s.step(None, Some(fault)).unwrap_err(), Error::Injected);
+                assert_eq!(s.last_attempt().unwrap().work.undo_entries, 0);
+                assert_eq!(s.step(None, None).unwrap_err(), Error::Stopped);
+                continue;
+            }
+            let f = s.step(None, None).unwrap();
+            assert_eq!(f.stats.consumed, 1);
+            assert!(f.planning.conservative_components > 0);
+            assert_eq!(s.object(source).unwrap().output_priority, 0);
+            s.validate().unwrap();
+        }
     }
 }
 
@@ -231,24 +232,26 @@ fn shared_confirmation_keeps_attempt_identity_and_exact_trajectory() {
 }
 
 #[test]
-fn request_replacement_and_producer_confirmation_faults_leave_no_partial_state() {
+fn request_replacement_faults_stop_and_producer_confirmation_is_shared() {
     for fault in [Fault::AfterRequest, Fault::AfterReplacement] {
-        let mut s = world();
-        let a = split(&mut s, 1, &[0.1]);
-        let b = split(&mut s, 2, &[0.0]);
-        let m = merge(&mut s, 10);
-        s.link_ports(a, 0, m, 0).unwrap();
-        s.link_ports(b, 0, m, 1).unwrap();
-        let before = s.export().unwrap();
-        let stats = s.stats();
-        assert_eq!(s.step(None, Some(fault)).unwrap_err(), Error::Injected);
-        assert_eq!(s.export().unwrap(), before);
-        assert_eq!(s.stats(), stats);
-        assert_eq!(s.object(m).unwrap().priority, 0);
-        let f = s.step(None, None).unwrap();
-        assert_eq!(s.locate(ItemId(2)).unwrap().0, m);
-        assert_eq!(f.planning.reservations, 1);
-        s.validate().unwrap();
+        for injection in [None, Some(fault)] {
+            let mut s = world();
+            let a = split(&mut s, 1, &[0.1]);
+            let b = split(&mut s, 2, &[0.0]);
+            let m = merge(&mut s, 10);
+            s.link_ports(a, 0, m, 0).unwrap();
+            s.link_ports(b, 0, m, 1).unwrap();
+            if let Some(fault) = injection {
+                assert_eq!(s.step(None, Some(fault)).unwrap_err(), Error::Injected);
+                assert_eq!(s.step(None, None).unwrap_err(), Error::Stopped);
+                continue;
+            }
+            assert_eq!(s.object(m).unwrap().priority, 0);
+            let f = s.step(None, None).unwrap();
+            assert_eq!(s.locate(ItemId(2)).unwrap().0, m);
+            assert_eq!(f.planning.reservations, 1);
+            s.validate().unwrap();
+        }
     }
     let mut s = world();
     split(&mut s, 1, &[]);
@@ -262,12 +265,6 @@ fn request_replacement_and_producer_confirmation_faults_leave_no_partial_state()
         },
     )
     .unwrap();
-    let before = s.stats();
-    assert_eq!(
-        s.step(None, Some(Fault::AfterReservation)).unwrap_err(),
-        Error::Injected
-    );
-    assert_eq!(s.stats(), before);
     s.capture_diagnostics(true);
     let f = s.step(None, None).unwrap();
     assert_eq!(f.reservations_into(m).count(), 1);
@@ -349,16 +346,6 @@ fn branch_ring_with_external_production_and_switches_is_conserved_over_many_fram
             },
         )
         .unwrap();
-        if frame % 19 == 0 {
-            let before = s.export().unwrap();
-            let stats = s.stats();
-            assert_eq!(
-                s.step(None, Some(Fault::AfterCommit)).unwrap_err(),
-                Error::Injected
-            );
-            assert_eq!(s.stats(), stats);
-            assert_eq!(s.export().unwrap(), before);
-        }
         let f = s.step(None, None).unwrap();
         assert!(f.planning.requests <= f.planning.candidates);
         assert_eq!(

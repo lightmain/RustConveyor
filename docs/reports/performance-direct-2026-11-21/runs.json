@@ -1,0 +1,545 @@
+{
+  "revision": "b1142889eb12f179e4c91b8183382e835319a6ba",
+  "baseline_identity": {
+    "revision": "b1142889eb12f179e4c91b8183382e835319a6ba",
+    "sources": {
+      "src/allocation.rs": "3cc1e8bbf52ff02bb7cd39f859a1a227d81422e7dbc91d1cc233421ee361395a",
+      "src/alpha_bench.rs": "e51f33dec3d0575dcc420480afab89cfee49cde8262577a3c4945bf39baedc21",
+      "src/avl_rope.rs": "23d7e8cab4ac2d47b17ffa55532f8a6c43ebd0976e21a18acd1bcf1d0c4ac28d",
+      "src/branch_plan.rs": "c43d602df77c715a8394903926e449457fb8e80fa2a18a6e991a27e8f5f9e88b",
+      "src/centerline.rs": "1ce82b92f396d1fd7ad1b032e0a4b6b58f03d6a6858c9a85dec3239ac3446eed",
+      "src/centerline_delta.rs": "e1c1ff7835c61c4491959f459f3082cfc4d549a4f94b1cda08d7de17f5707c97",
+      "src/centerline_edit.rs": "e05b3c99456e70bed1c568f6ba8b51ec5919cffa26044085765c97797bc5f49a",
+      "src/distance.rs": "ddaf89e16a21aa1cba6270f7e6f28372506c29f7fd2c9ec4d3b08402cfad06e1",
+      "src/grid.rs": "9b80d6df5d2bc4e4550bc5a1a7da84994a625dc0985330afbeba130a1c6c0d33",
+      "src/grid_world.rs": "18410b8c3802bfbb0a7eab53d9c0677dbf73d4525c1ab968adfa131717da4fed",
+      "src/item_queue.rs": "e5450b0ce28f5159f7cab3cdd5539c651e03fdf3df77478a0c91bf4aa94b7f67",
+      "src/junction.rs": "dadf9a34146cea8f154fca91671ec8db1277bc23624aa4c43bbcca31ed5fa224",
+      "src/lib.rs": "0d1665a24861ee59124040e193a903ae503030d00d82ff8ec36597e5513c444f",
+      "src/line_path.rs": "e2581047f00ab8d25ac880c55378898c4bde73a300e3093d4d8ab5bd6a7bbaa3",
+      "src/main.rs": "deb10396240518e69e2ac30587bcefbc208791c9eb584facf07e26630647cb6f",
+      "src/metrics.rs": "18043a7d8636374e7e6f04ecc131404fbc11c5a825aef0611b279b92abea869c",
+      "src/motion_plan.rs": "58c1b1d18ff9f541006088f7f2067f19ce0c128c9f2388ae8e1f3bd30fd82531",
+      "src/ports.rs": "4e27e5cc369291e53f33a8c523704e387cabf9549d25c1dbc92d436c81f882e7",
+      "src/scenarios.rs": "eb0958995fd1d1812e793b714544d2b509dc85addfda1be4c85ab68ca11f3816",
+      "src/segment.rs": "cb17b897255facf188e5558a6ee50b8f295dce104d90b2b8c59b278d8df17137",
+      "src/segment_view.rs": "56e840a643aea345ba4664b3e72e40c1a17d999aff164b810da63f73fa8a91e3",
+      "src/simulation.rs": "b8265829ad2a8329bc878094e49ad13ef5e876b031695fa37c8b5b0f23ceaa28",
+      "src/topology.rs": "7858be2796c3fbdb574867c9e77dd414202e6380856dbd65f66971e111606f96",
+      "src/trajectory_leaf_probe.rs": "05c660b36d4d7bb347e3a652277d8c5a2500239b71c35b0374bf5f3d6a33456c",
+      "Cargo.toml": "dbd473c47051f6fe9abc754bde99e78e8f544e326ff084aa16e81e90d551edfb",
+      "examples/trajectory_leaf_retest.rs": "ab609879fc4329bfae32bfa9d3c8c014987469123421b9d4f29acfadfcdb4d89"
+    },
+    "binaries": {
+      "clean": "224a8cb0c123dfbb20b44a865b899dece9892a800fa183886be71c38bb6292f7",
+      "trace": "475fdad0efd0eaaeb1f52d438d1c0aa219a4079b098942651530b3889030ca10"
+    },
+    "environment": {
+      "cpu": "Apple M4 Pro",
+      "memory": "51539607552",
+      "os": "ProductName:\t\tmacOS\nProductVersion:\t\t26.5.1\nBuildVersion:\t\t25F80",
+      "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)\nbinary: rustc\ncommit-hash: 48a229ceaefd4985c50990b14116b6d856af0985\ncommit-date: 2026-09-01\nhost: aarch64-apple-darwin\nrelease: 1.98.1\nLLVM version: 22.1.8"
+    },
+    "settings": {
+      "warmup": 32,
+      "repeats": 1,
+      "counts": {
+        "segments_stable": 10000,
+        "segments_empty": 10000,
+        "empty_ring": 10000,
+        "long_ring": 10000,
+        "long_chain": 10000,
+        "topology": 3100,
+        "cohort": 256
+      },
+      "topology_followup": 120,
+      "csv_buffer": 8192,
+      "threshold_ns": 10000000,
+      "allocation_diagnostics": false,
+      "timing": "clean frame_total_ns including Recorder insertion, excluding CSV flush",
+      "probe": "separate replay; same Span size; Weak prevents identity reuse"
+    },
+    "runs": [
+      {
+        "case": "cohort",
+        "mode": "clean",
+        "command": [
+          "/tmp/rust-conveyor-leaves-20261121/clean",
+          "cohort",
+          "/Users/bytedance/home/Develop/PlayGround/RustConveyor/results/trajectory-leaves-2026-11-21/cohort-clean.csv",
+          "256"
+        ],
+        "started": "2026-11-21T00:10:53.887705+08:00",
+        "seconds": 4.835656540933996,
+        "exit_code": 0,
+        "csv": "results/trajectory-leaves-2026-11-21/cohort-clean.csv",
+        "log": "results/trajectory-leaves-2026-11-21/cohort-clean.log"
+      },
+      {
+        "case": "cohort",
+        "mode": "trace",
+        "command": [
+          "/tmp/rust-conveyor-leaves-20261121/trace",
+          "cohort",
+          "/Users/bytedance/home/Develop/PlayGround/RustConveyor/results/trajectory-leaves-2026-11-21/cohort-trace.csv",
+          "256"
+        ],
+        "started": "2026-11-21T00:10:58.724746+08:00",
+        "seconds": 5.215023958939128,
+        "exit_code": 0,
+        "csv": "results/trajectory-leaves-2026-11-21/cohort-trace.csv",
+        "log": "results/trajectory-leaves-2026-11-21/cohort-trace.log"
+      },
+      {
+        "case": "segments_empty",
+        "mode": "clean",
+        "command": [
+          "/tmp/rust-conveyor-leaves-20261121/clean",
+          "segments_empty",
+          "/Users/bytedance/home/Develop/PlayGround/RustConveyor/results/trajectory-leaves-2026-11-21/segments_empty-clean.csv",
+          "10000"
+        ],
+        "started": "2026-11-21T00:11:03.941526+08:00",
+        "seconds": 14.396340333041735,
+        "exit_code": 0,
+        "csv": "results/trajectory-leaves-2026-11-21/segments_empty-clean.csv",
+        "log": "results/trajectory-leaves-2026-11-21/segments_empty-clean.log"
+      },
+      {
+        "case": "segments_empty",
+        "mode": "trace",
+        "command": [
+          "/tmp/rust-conveyor-leaves-20261121/trace",
+          "segments_empty",
+          "/Users/bytedance/home/Develop/PlayGround/RustConveyor/results/trajectory-leaves-2026-11-21/segments_empty-trace.csv",
+          "10000"
+        ],
+        "started": "2026-11-21T00:11:18.339559+08:00",
+        "seconds": 16.889248082996346,
+        "exit_code": 0,
+        "csv": "results/trajectory-leaves-2026-11-21/segments_empty-trace.csv",
+        "log": "results/trajectory-leaves-2026-11-21/segments_empty-trace.log"
+      },
+      {
+        "case": "topology",
+        "mode": "clean",
+        "command": [
+          "/tmp/rust-conveyor-leaves-20261121/clean",
+          "topology",
+          "/Users/bytedance/home/Develop/PlayGround/RustConveyor/results/trajectory-leaves-2026-11-21/topology-clean.csv",
+          "3100"
+        ],
+        "started": "2026-11-21T00:11:35.230654+08:00",
+        "seconds": 12.888618333032355,
+        "exit_code": 0,
+        "csv": "results/trajectory-leaves-2026-11-21/topology-clean.csv",
+        "log": "results/trajectory-leaves-2026-11-21/topology-clean.log"
+      },
+      {
+        "case": "topology",
+        "mode": "trace",
+        "command": [
+          "/tmp/rust-conveyor-leaves-20261121/trace",
+          "topology",
+          "/Users/bytedance/home/Develop/PlayGround/RustConveyor/results/trajectory-leaves-2026-11-21/topology-trace.csv",
+          "3100"
+        ],
+        "started": "2026-11-21T00:11:48.120913+08:00",
+        "seconds": 14.549238166073337,
+        "exit_code": 0,
+        "csv": "results/trajectory-leaves-2026-11-21/topology-trace.csv",
+        "log": "results/trajectory-leaves-2026-11-21/topology-trace.log"
+      },
+      {
+        "case": "segments_stable",
+        "mode": "clean",
+        "command": [
+          "/tmp/rust-conveyor-leaves-20261121/clean",
+          "segments_stable",
+          "/Users/bytedance/home/Develop/PlayGround/RustConveyor/results/trajectory-leaves-2026-11-21/segments_stable-clean.csv",
+          "10000"
+        ],
+        "started": "2026-11-21T00:13:08.251001+08:00",
+        "seconds": 77.96294445905369,
+        "exit_code": 0,
+        "csv": "results/trajectory-leaves-2026-11-21/segments_stable-clean.csv",
+        "log": "results/trajectory-leaves-2026-11-21/segments_stable-clean.log"
+      },
+      {
+        "case": "segments_stable",
+        "mode": "trace",
+        "command": [
+          "/tmp/rust-conveyor-leaves-20261121/trace",
+          "segments_stable",
+          "/Users/bytedance/home/Develop/PlayGround/RustConveyor/results/trajectory-leaves-2026-11-21/segments_stable-trace.csv",
+          "10000"
+        ],
+        "started": "2026-11-21T00:14:26.213756+08:00",
+        "seconds": 91.86911737499759,
+        "exit_code": 0,
+        "csv": "results/trajectory-leaves-2026-11-21/segments_stable-trace.csv",
+        "log": "results/trajectory-leaves-2026-11-21/segments_stable-trace.log"
+      },
+      {
+        "case": "empty_ring",
+        "mode": "clean",
+        "command": [
+          "/tmp/rust-conveyor-leaves-20261121/clean",
+          "empty_ring",
+          "/Users/bytedance/home/Develop/PlayGround/RustConveyor/results/trajectory-leaves-2026-11-21/empty_ring-clean.csv",
+          "10000"
+        ],
+        "started": "2026-11-21T00:16:29.587005+08:00",
+        "seconds": 57.68686087499373,
+        "exit_code": 0,
+        "csv": "results/trajectory-leaves-2026-11-21/empty_ring-clean.csv",
+        "log": "results/trajectory-leaves-2026-11-21/empty_ring-clean.log"
+      },
+      {
+        "case": "empty_ring",
+        "mode": "trace",
+        "command": [
+          "/tmp/rust-conveyor-leaves-20261121/trace",
+          "empty_ring",
+          "/Users/bytedance/home/Develop/PlayGround/RustConveyor/results/trajectory-leaves-2026-11-21/empty_ring-trace.csv",
+          "10000"
+        ],
+        "started": "2026-11-21T00:17:27.273950+08:00",
+        "seconds": 64.72955500008538,
+        "exit_code": 0,
+        "csv": "results/trajectory-leaves-2026-11-21/empty_ring-trace.csv",
+        "log": "results/trajectory-leaves-2026-11-21/empty_ring-trace.log"
+      },
+      {
+        "case": "long_chain",
+        "mode": "clean",
+        "command": [
+          "/tmp/rust-conveyor-leaves-20261121/clean",
+          "long_chain",
+          "/Users/bytedance/home/Develop/PlayGround/RustConveyor/results/trajectory-leaves-2026-11-21/long_chain-clean.csv",
+          "10000"
+        ],
+        "started": "2026-11-21T00:19:35.447242+08:00",
+        "seconds": 67.88850095903035,
+        "exit_code": 0,
+        "csv": "results/trajectory-leaves-2026-11-21/long_chain-clean.csv",
+        "log": "results/trajectory-leaves-2026-11-21/long_chain-clean.log"
+      },
+      {
+        "case": "long_chain",
+        "mode": "trace",
+        "command": [
+          "/tmp/rust-conveyor-leaves-20261121/trace",
+          "long_chain",
+          "/Users/bytedance/home/Develop/PlayGround/RustConveyor/results/trajectory-leaves-2026-11-21/long_chain-trace.csv",
+          "10000"
+        ],
+        "started": "2026-11-21T00:20:43.335579+08:00",
+        "seconds": 76.4415392500814,
+        "exit_code": 0,
+        "csv": "results/trajectory-leaves-2026-11-21/long_chain-trace.csv",
+        "log": "results/trajectory-leaves-2026-11-21/long_chain-trace.log"
+      },
+      {
+        "case": "long_ring",
+        "mode": "clean",
+        "command": [
+          "/tmp/rust-conveyor-leaves-20261121/clean",
+          "long_ring",
+          "/Users/bytedance/home/Develop/PlayGround/RustConveyor/results/trajectory-leaves-2026-11-21/long_ring-clean.csv",
+          "10000"
+        ],
+        "started": "2026-11-21T00:23:16.003125+08:00",
+        "seconds": 94.82724137499463,
+        "exit_code": 0,
+        "csv": "results/trajectory-leaves-2026-11-21/long_ring-clean.csv",
+        "log": "results/trajectory-leaves-2026-11-21/long_ring-clean.log"
+      },
+      {
+        "case": "long_ring",
+        "mode": "trace",
+        "command": [
+          "/tmp/rust-conveyor-leaves-20261121/trace",
+          "long_ring",
+          "/Users/bytedance/home/Develop/PlayGround/RustConveyor/results/trajectory-leaves-2026-11-21/long_ring-trace.csv",
+          "10000"
+        ],
+        "started": "2026-11-21T00:24:50.830746+08:00",
+        "seconds": 116.6189592499286,
+        "exit_code": 0,
+        "csv": "results/trajectory-leaves-2026-11-21/long_ring-trace.csv",
+        "log": "results/trajectory-leaves-2026-11-21/long_ring-trace.log"
+      }
+    ]
+  },
+  "sources": {
+    "src/allocation.rs": "3176ec99f95d6a1829e6f1b618d7d3c832671f1fde347e614e13c9fd38a484bd",
+    "src/alpha_bench.rs": "e51f33dec3d0575dcc420480afab89cfee49cde8262577a3c4945bf39baedc21",
+    "src/avl_rope.rs": "23d7e8cab4ac2d47b17ffa55532f8a6c43ebd0976e21a18acd1bcf1d0c4ac28d",
+    "src/branch_plan.rs": "c43d602df77c715a8394903926e449457fb8e80fa2a18a6e991a27e8f5f9e88b",
+    "src/centerline.rs": "1ce82b92f396d1fd7ad1b032e0a4b6b58f03d6a6858c9a85dec3239ac3446eed",
+    "src/centerline_delta.rs": "e1c1ff7835c61c4491959f459f3082cfc4d549a4f94b1cda08d7de17f5707c97",
+    "src/centerline_edit.rs": "e05b3c99456e70bed1c568f6ba8b51ec5919cffa26044085765c97797bc5f49a",
+    "src/distance.rs": "ddaf89e16a21aa1cba6270f7e6f28372506c29f7fd2c9ec4d3b08402cfad06e1",
+    "src/grid.rs": "9b80d6df5d2bc4e4550bc5a1a7da84994a625dc0985330afbeba130a1c6c0d33",
+    "src/grid_world.rs": "18410b8c3802bfbb0a7eab53d9c0677dbf73d4525c1ab968adfa131717da4fed",
+    "src/item_queue.rs": "e5450b0ce28f5159f7cab3cdd5539c651e03fdf3df77478a0c91bf4aa94b7f67",
+    "src/junction.rs": "dadf9a34146cea8f154fca91671ec8db1277bc23624aa4c43bbcca31ed5fa224",
+    "src/lib.rs": "1a906d23bbeb5439529a9610f9a9004d0928ed2b005a04ba3282358b35f0783e",
+    "src/line_path.rs": "e2581047f00ab8d25ac880c55378898c4bde73a300e3093d4d8ab5bd6a7bbaa3",
+    "src/main.rs": "deb10396240518e69e2ac30587bcefbc208791c9eb584facf07e26630647cb6f",
+    "src/metrics.rs": "96f611a86ee53a26b16cbb1f46a8c106f8f210ae7ae864efddd0a9583c55d6a8",
+    "src/motion_plan.rs": "9e2091c108d703b524db1f3de1406b5d95d98b18125ac37b21e3d312590eb0d1",
+    "src/ports.rs": "4e27e5cc369291e53f33a8c523704e387cabf9549d25c1dbc92d436c81f882e7",
+    "src/scenarios.rs": "eb0958995fd1d1812e793b714544d2b509dc85addfda1be4c85ab68ca11f3816",
+    "src/segment.rs": "cb17b897255facf188e5558a6ee50b8f295dce104d90b2b8c59b278d8df17137",
+    "src/segment_view.rs": "56e840a643aea345ba4664b3e72e40c1a17d999aff164b810da63f73fa8a91e3",
+    "src/simulation.rs": "b957960b4152777955dda05465dd54ac9a43d196f5edda96ba342d546f97af1c",
+    "src/topology.rs": "7858be2796c3fbdb574867c9e77dd414202e6380856dbd65f66971e111606f96",
+    "src/trajectory.rs": "a1b3ed0aed9a25da5818114f0418514c9e3c1bf0ca94426e646efc31260d1d03",
+    "Cargo.toml": "b7793acac827559b310eb1dce494f58953409294b139091671ec2affafd40fe7",
+    "examples/trajectory_leaf_retest.rs": "4a4d471049fb42d6f03100549397f37277c357f75b48e11a2326bd33147a944c"
+  },
+  "binaries": {
+    "tree": "224a8cb0c123dfbb20b44a865b899dece9892a800fa183886be71c38bb6292f7",
+    "direct": "bae7f6909f1e5cee1d0ae135d46747efe1fdbac483579ae4fac1a5b90cced3c5"
+  },
+  "environment": {
+    "cpu": "Apple M4 Pro",
+    "memory": "51539607552",
+    "os": "ProductName:\t\tmacOS\nProductVersion:\t\t26.5.1\nBuildVersion:\t\t25F80",
+    "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)\nbinary: rustc\ncommit-hash: 48a229ceaefd4985c50990b14116b6d856af0985\ncommit-date: 2026-09-01\nhost: aarch64-apple-darwin\nrelease: 1.98.1\nLLVM version: 22.1.8"
+  },
+  "settings": {
+    "warmup": 32,
+    "repeats": 1,
+    "counts": {
+      "cohort": 256,
+      "segments_empty": 10000,
+      "topology": 3100,
+      "segments_stable": 10000,
+      "empty_ring": 10000,
+      "long_chain": 10000,
+      "long_ring": 10000
+    },
+    "topology_followup": 120,
+    "threshold_ns": 10000000,
+    "csv_buffer": 8192,
+    "timing": "frame_total_ns including Recorder insertion, excluding CSV flush",
+    "allocation_diagnostics": false,
+    "serial": true,
+    "cpu_frequency_locked": false
+  },
+  "runs": [
+    {
+      "case": "cohort",
+      "mode": "tree",
+      "command": [
+        "/tmp/rust-conveyor-leaves-20261121/clean",
+        "cohort",
+        "/Users/bytedance/home/Develop/PlayGround/RustConveyor/results/trajectory-direct-2026-11-21/cohort-tree.csv",
+        "256"
+      ],
+      "started": "2026-11-21T00:51:40.356358+08:00",
+      "seconds": 4.641831791959703,
+      "exit_code": 0,
+      "csv": "results/trajectory-direct-2026-11-21/cohort-tree.csv",
+      "log": "/tmp/rust-conveyor-direct-20261121/cohort-tree.log"
+    },
+    {
+      "case": "cohort",
+      "mode": "direct",
+      "command": [
+        "/tmp/rust-conveyor-direct-20261121/direct",
+        "cohort",
+        "/Users/bytedance/home/Develop/PlayGround/RustConveyor/results/trajectory-direct-2026-11-21/cohort-direct.csv",
+        "256"
+      ],
+      "started": "2026-11-21T00:51:44.999532+08:00",
+      "seconds": 5.11388070799876,
+      "exit_code": 0,
+      "csv": "results/trajectory-direct-2026-11-21/cohort-direct.csv",
+      "log": "/tmp/rust-conveyor-direct-20261121/cohort-direct.log"
+    },
+    {
+      "case": "segments_empty",
+      "mode": "direct",
+      "command": [
+        "/tmp/rust-conveyor-direct-20261121/direct",
+        "segments_empty",
+        "/Users/bytedance/home/Develop/PlayGround/RustConveyor/results/trajectory-direct-2026-11-21/segments_empty-direct.csv",
+        "10000"
+      ],
+      "started": "2026-11-21T00:51:50.114771+08:00",
+      "seconds": 14.784223833004944,
+      "exit_code": 0,
+      "csv": "results/trajectory-direct-2026-11-21/segments_empty-direct.csv",
+      "log": "/tmp/rust-conveyor-direct-20261121/segments_empty-direct.log"
+    },
+    {
+      "case": "segments_empty",
+      "mode": "tree",
+      "command": [
+        "/tmp/rust-conveyor-leaves-20261121/clean",
+        "segments_empty",
+        "/Users/bytedance/home/Develop/PlayGround/RustConveyor/results/trajectory-direct-2026-11-21/segments_empty-tree.csv",
+        "10000"
+      ],
+      "started": "2026-11-21T00:52:04.901007+08:00",
+      "seconds": 15.122020708979107,
+      "exit_code": 0,
+      "csv": "results/trajectory-direct-2026-11-21/segments_empty-tree.csv",
+      "log": "/tmp/rust-conveyor-direct-20261121/segments_empty-tree.log"
+    },
+    {
+      "case": "topology",
+      "mode": "tree",
+      "command": [
+        "/tmp/rust-conveyor-leaves-20261121/clean",
+        "topology",
+        "/Users/bytedance/home/Develop/PlayGround/RustConveyor/results/trajectory-direct-2026-11-21/topology-tree.csv",
+        "3100"
+      ],
+      "started": "2026-11-21T00:52:20.025923+08:00",
+      "seconds": 13.222343500005081,
+      "exit_code": 0,
+      "csv": "results/trajectory-direct-2026-11-21/topology-tree.csv",
+      "log": "/tmp/rust-conveyor-direct-20261121/topology-tree.log"
+    },
+    {
+      "case": "topology",
+      "mode": "direct",
+      "command": [
+        "/tmp/rust-conveyor-direct-20261121/direct",
+        "topology",
+        "/Users/bytedance/home/Develop/PlayGround/RustConveyor/results/trajectory-direct-2026-11-21/topology-direct.csv",
+        "3100"
+      ],
+      "started": "2026-11-21T00:52:33.250268+08:00",
+      "seconds": 13.791586457984522,
+      "exit_code": 0,
+      "csv": "results/trajectory-direct-2026-11-21/topology-direct.csv",
+      "log": "/tmp/rust-conveyor-direct-20261121/topology-direct.log"
+    },
+    {
+      "case": "segments_stable",
+      "mode": "direct",
+      "command": [
+        "/tmp/rust-conveyor-direct-20261121/direct",
+        "segments_stable",
+        "/Users/bytedance/home/Develop/PlayGround/RustConveyor/results/trajectory-direct-2026-11-21/segments_stable-direct.csv",
+        "10000"
+      ],
+      "started": "2026-11-21T00:52:47.043391+08:00",
+      "seconds": 79.76090891694184,
+      "exit_code": 0,
+      "csv": "results/trajectory-direct-2026-11-21/segments_stable-direct.csv",
+      "log": "/tmp/rust-conveyor-direct-20261121/segments_stable-direct.log"
+    },
+    {
+      "case": "segments_stable",
+      "mode": "tree",
+      "command": [
+        "/tmp/rust-conveyor-leaves-20261121/clean",
+        "segments_stable",
+        "/Users/bytedance/home/Develop/PlayGround/RustConveyor/results/trajectory-direct-2026-11-21/segments_stable-tree.csv",
+        "10000"
+      ],
+      "started": "2026-11-21T00:54:06.806743+08:00",
+      "seconds": 80.87619483307935,
+      "exit_code": 0,
+      "csv": "results/trajectory-direct-2026-11-21/segments_stable-tree.csv",
+      "log": "/tmp/rust-conveyor-direct-20261121/segments_stable-tree.log"
+    },
+    {
+      "case": "empty_ring",
+      "mode": "tree",
+      "command": [
+        "/tmp/rust-conveyor-leaves-20261121/clean",
+        "empty_ring",
+        "/Users/bytedance/home/Develop/PlayGround/RustConveyor/results/trajectory-direct-2026-11-21/empty_ring-tree.csv",
+        "10000"
+      ],
+      "started": "2026-11-21T00:55:27.685787+08:00",
+      "seconds": 58.260979833081365,
+      "exit_code": 0,
+      "csv": "results/trajectory-direct-2026-11-21/empty_ring-tree.csv",
+      "log": "/tmp/rust-conveyor-direct-20261121/empty_ring-tree.log"
+    },
+    {
+      "case": "empty_ring",
+      "mode": "direct",
+      "command": [
+        "/tmp/rust-conveyor-direct-20261121/direct",
+        "empty_ring",
+        "/Users/bytedance/home/Develop/PlayGround/RustConveyor/results/trajectory-direct-2026-11-21/empty_ring-direct.csv",
+        "10000"
+      ],
+      "started": "2026-11-21T00:56:25.948589+08:00",
+      "seconds": 60.217647499986924,
+      "exit_code": 0,
+      "csv": "results/trajectory-direct-2026-11-21/empty_ring-direct.csv",
+      "log": "/tmp/rust-conveyor-direct-20261121/empty_ring-direct.log"
+    },
+    {
+      "case": "long_chain",
+      "mode": "direct",
+      "command": [
+        "/tmp/rust-conveyor-direct-20261121/direct",
+        "long_chain",
+        "/Users/bytedance/home/Develop/PlayGround/RustConveyor/results/trajectory-direct-2026-11-21/long_chain-direct.csv",
+        "10000"
+      ],
+      "started": "2026-11-21T00:57:26.168650+08:00",
+      "seconds": 71.2742012089584,
+      "exit_code": 0,
+      "csv": "results/trajectory-direct-2026-11-21/long_chain-direct.csv",
+      "log": "/tmp/rust-conveyor-direct-20261121/long_chain-direct.log"
+    },
+    {
+      "case": "long_chain",
+      "mode": "tree",
+      "command": [
+        "/tmp/rust-conveyor-leaves-20261121/clean",
+        "long_chain",
+        "/Users/bytedance/home/Develop/PlayGround/RustConveyor/results/trajectory-direct-2026-11-21/long_chain-tree.csv",
+        "10000"
+      ],
+      "started": "2026-11-21T00:58:37.445170+08:00",
+      "seconds": 69.40921950002667,
+      "exit_code": 0,
+      "csv": "results/trajectory-direct-2026-11-21/long_chain-tree.csv",
+      "log": "/tmp/rust-conveyor-direct-20261121/long_chain-tree.log"
+    },
+    {
+      "case": "long_ring",
+      "mode": "tree",
+      "command": [
+        "/tmp/rust-conveyor-leaves-20261121/clean",
+        "long_ring",
+        "/Users/bytedance/home/Develop/PlayGround/RustConveyor/results/trajectory-direct-2026-11-21/long_ring-tree.csv",
+        "10000"
+      ],
+      "started": "2026-11-21T00:59:46.857133+08:00",
+      "seconds": 98.22595733299386,
+      "exit_code": 0,
+      "csv": "results/trajectory-direct-2026-11-21/long_ring-tree.csv",
+      "log": "/tmp/rust-conveyor-direct-20261121/long_ring-tree.log"
+    },
+    {
+      "case": "long_ring",
+      "mode": "direct",
+      "command": [
+        "/tmp/rust-conveyor-direct-20261121/direct",
+        "long_ring",
+        "/Users/bytedance/home/Develop/PlayGround/RustConveyor/results/trajectory-direct-2026-11-21/long_ring-direct.csv",
+        "10000"
+      ],
+      "started": "2026-11-21T01:01:25.085278+08:00",
+      "seconds": 97.94060687499586,
+      "exit_code": 0,
+      "csv": "results/trajectory-direct-2026-11-21/long_ring-direct.csv",
+      "log": "/tmp/rust-conveyor-direct-20261121/long_ring-direct.log"
+    }
+  ]
+}

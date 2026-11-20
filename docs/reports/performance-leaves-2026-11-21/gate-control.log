@@ -1,0 +1,7 @@
+[1m[92m   Compiling[0m rust_conveyor v0.1.1 (/Users/bytedance/home/Develop/PlayGround/RustConveyor)
+[1m[92m    Finished[0m ]8;;https://doc.rust-lang.org/cargo/reference/profiles.html#default-profiles\`release` profile [optimized + debuginfo]]8;;\ target(s) in 2.65s
+[1m[92m     Running[0m `target/release/examples/trajectory_leaf_gate_control`
+frame_total_ns=35125
+output_roots=Histogram { empty: 0, one: 4, two: 1, many: 2, max_leaves: 3 }
+inputs=Histogram { empty: 0, one: 14, two: 2, many: 8, max_leaves: 3 }
+final_roots=Histogram { empty: 0, one: 1, two: 1, many: 1, max_leaves: 3 }

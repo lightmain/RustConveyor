@@ -1,0 +1,20 @@
+05:37:50 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-before', 'gate', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-gate-before.states']
+05:37:50 DONE gate before
+05:37:50 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-after', 'gate', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-gate-after.states']
+05:37:51 DONE gate after
+05:37:51 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-before', 'cohort', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-cohort-before.states']
+05:37:54 DONE cohort before
+05:37:54 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-after', 'cohort', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-cohort-after.states']
+05:37:57 DONE cohort after
+05:37:57 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-before', 'candidate_changes', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-candidate_changes-before.states']
+05:37:57 DONE candidate_changes before
+05:37:57 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-after', 'candidate_changes', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-candidate_changes-after.states']
+05:37:57 DONE candidate_changes after
+05:37:57 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-before', 'zero_speed', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-zero_speed-before.states']
+05:37:57 DONE zero_speed before
+05:37:57 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-after', 'zero_speed', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-zero_speed-after.states']
+05:37:57 DONE zero_speed after
+05:37:57 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-before', 'multi_gaps', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-multi_gaps-before.states']
+05:38:12 DONE multi_gaps before
+05:38:12 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-after', 'multi_gaps', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-multi_gaps-after.states']
+05:38:21 DONE multi_gaps after

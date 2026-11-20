@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="760" viewBox="0 0 1160 760" role="img" aria-label="长环原超限帧规划时间分布与规划阶段耗时">
+<rect width="1160" height="760" fill="#f7f9fc"/>
+<style>text{font-family:system-ui,-apple-system,sans-serif;fill:#20314b}.title{font-size:25px;font-weight:700}.sub{font-size:15px;fill:#52657e}.label{font-size:16px}.value{font-size:16px;font-weight:600}</style>
+<text x="40" y="44" class="title">长环：固定规划成本与孤立尖峰</text>
+<text x="40" y="73" class="sub">8192 个独立段 · 32768 件 · 原始 10000 帧 · 超限集合 1192 帧</text>
+<text x="40" y="122" class="title">原 1192 个整帧超限帧的规划时间</text>
+<text x="40" y="171" class="label">5–6 ms</text>
+<rect x="157" y="152" width="222.15" height="25" rx="4" fill="#3265cf"/>
+<text x="388.14580467675376" y="171" class="label">425 帧</text>
+<text x="40" y="207" class="label">6–7 ms</text>
+<rect x="157" y="188" width="380.00" height="25" rx="4" fill="#3265cf"/>
+<text x="546.0" y="207" class="label">727 帧</text>
+<text x="40" y="243" class="label">7–8 ms</text>
+<rect x="157" y="224" width="13.59" height="25" rx="4" fill="#3265cf"/>
+<text x="179.5900962861073" y="243" class="label">26 帧</text>
+<text x="40" y="279" class="label">8–10 ms</text>
+<rect x="157" y="260" width="4.18" height="25" rx="4" fill="#3265cf"/>
+<text x="170.181568088033" y="279" class="label">8 帧</text>
+<text x="40" y="315" class="label">10–15 ms</text>
+<rect x="157" y="296" width="2.61" height="25" rx="4" fill="#cb5b40"/>
+<text x="168.61348005502063" y="315" class="label">5 帧</text>
+<text x="40" y="351" class="label">20–30 ms</text>
+<rect x="157" y="332" width="0.52" height="25" rx="4" fill="#cb5b40"/>
+<text x="166.52269601100411" y="351" class="label">1 帧</text>
+<text x="40" y="393" class="sub">96.64% 的规划低于 7ms；仅 6 帧规划自身超过 10ms</text>
+<text x="650" y="122" class="title">粗分回放：规划均值 5.502ms</text>
+<text x="650" y="171" class="label">初始预测</text>
+<rect x="810" y="152" width="193.29" height="25" rx="4" fill="#3265cf"/>
+<text x="1010.2864676269562" y="171" class="label">42.95%</text>
+<text x="650" y="207" class="label">前沿传播</text>
+<rect x="810" y="188" width="182.78" height="25" rx="4" fill="#248884"/>
+<text x="999.7770840148626" y="207" class="label">40.62%</text>
+<text x="650" y="243" class="label">检查 / 初始化</text>
+<rect x="810" y="224" width="26.59" height="25" rx="4" fill="#8393ad"/>
+<text x="843.5897642490839" y="243" class="label">5.91%</text>
+<text x="650" y="279" class="label">ready 扫描</text>
+<rect x="810" y="260" width="19.42" height="25" rx="4" fill="#8393ad"/>
+<text x="836.418291793244" y="279" class="label">4.32%</text>
+<text x="650" y="315" class="label">结果构造</text>
+<rect x="810" y="296" width="5.38" height="25" rx="4" fill="#8393ad"/>
+<text x="822.3795968152485" y="315" class="label">1.20%</text>
+<text x="650" y="351" class="label">scratch 释放</text>
+<rect x="810" y="332" width="2.14" height="25" rx="4" fill="#8393ad"/>
+<text x="819.1396511735807" y="351" class="label">0.48%</text>
+<text x="650" y="393" class="sub">初始预测 + 前沿传播 = 83.57%</text>
+<text x="40" y="460" class="title">原 6 个规划尖峰：相同 attempt 在干净回放中的变化</text>
+<text x="40" y="488" class="sub">各组非计时字段全部一致；消失的尖峰不等于已完成优化。</text>
+<rect x="55" y="520.03" width="48" height="159.97" rx="4" fill="#cb5b40"/>
+<rect x="111" y="647.26" width="48" height="32.74" rx="4" fill="#248884"/>
+<text x="55" y="704" class="label">attempt 9299</text>
+<text x="55" y="730" class="sub">27.58 → 5.65ms</text>
+<rect x="234" y="606.66" width="48" height="73.34" rx="4" fill="#cb5b40"/>
+<rect x="290" y="647.80" width="48" height="32.20" rx="4" fill="#248884"/>
+<text x="234" y="704" class="label">attempt 3580</text>
+<text x="234" y="730" class="sub">12.64 → 5.55ms</text>
+<rect x="413" y="610.76" width="48" height="69.24" rx="4" fill="#cb5b40"/>
+<rect x="469" y="647.70" width="48" height="32.30" rx="4" fill="#248884"/>
+<text x="413" y="704" class="label">attempt 9627</text>
+<text x="413" y="730" class="sub">11.94 → 5.57ms</text>
+<rect x="592" y="611.31" width="48" height="68.69" rx="4" fill="#cb5b40"/>
+<rect x="648" y="646.22" width="48" height="33.78" rx="4" fill="#248884"/>
+<text x="592" y="704" class="label">attempt 9631</text>
+<text x="592" y="730" class="sub">11.84 → 5.82ms</text>
+<rect x="771" y="615.59" width="48" height="64.41" rx="4" fill="#cb5b40"/>
+<rect x="827" y="648.19" width="48" height="31.81" rx="4" fill="#248884"/>
+<text x="771" y="704" class="label">attempt 5596</text>
+<text x="771" y="730" class="sub">11.11 → 5.48ms</text>
+<rect x="950" y="615.62" width="48" height="64.38" rx="4" fill="#cb5b40"/>
+<rect x="1006" y="648.30" width="48" height="31.70" rx="4" fill="#248884"/>
+<text x="950" y="704" class="label">attempt 4933</text>
+<text x="950" y="730" class="sub">11.10 → 5.47ms</text>
+</svg>

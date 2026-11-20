@@ -1,0 +1,31 @@
+{
+  "paired_frames": 425356,
+  "runs": 14,
+  "release_tests_passed": 39,
+  "historical_overrun_membership": {
+    "segments_stable": 449,
+    "alpha11_empty_ring": 62,
+    "alpha11_long_ring": 30483,
+    "alpha11_long_chain": 281,
+    "topology_connect_followup": 1,
+    "topology_unlink_followup": 1,
+    "cohort_rollback": 256
+  },
+  "percentages": "verified from integer counts",
+  "source_identity": "matches captured hashes",
+  "binary_probe_symbols": {
+    "clean": 0,
+    "trace": 12
+  },
+  "separate_legal_control_max_leaves": 3,
+  "local_report_links": 17,
+  "probe_max_leaf_classification": "actual leaf recursion asserts against height on every new root",
+  "report_sha256": "2abc6ab86a363e5a4f1caa0be320e488dc031c9ecdc3d4e6fdbccd9ab75dcec4",
+  "scripts": {
+    "run.py": "01d51d359a3bfc29ff08766a9bd50248e21a9211b29fddc639ca37d5dace3045",
+    "collect_control.py": "bd4b1fc163e727010d9da6164db1a592a3e68da2c77cd499980af46f749f2b8c",
+    "render.py": "9e601744ea049c475394a4a18f2eef81ef9ec300d80c278d18d274750d2fa8a9",
+    "verify.py": "8dd1f8330ecb1dd59930dfb1708c8d585e4a609c0290b42deab72c11798d38e5",
+    "analyze.py": "601d11fcfd5f715d435c6d43faa17d147eeca0ee3fc37740333835ef581dd4cb"
+  }
+}

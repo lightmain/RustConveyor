@@ -1,0 +1,26 @@
+[
+  {
+    "label": "coarse",
+    "command": [
+      "/tmp/rust-conveyor-long-ring-planning/coarse",
+      "long_ring",
+      "/tmp/rust-conveyor-long-ring-planning/coarse.csv",
+      "10000"
+    ],
+    "started": "2026-11-21T01:43:14.168611+08:00",
+    "seconds": 96.43359095801134,
+    "exit_code": 0
+  },
+  {
+    "label": "control1",
+    "command": [
+      "/tmp/rust-conveyor-direct-20261121/direct",
+      "long_ring",
+      "/tmp/rust-conveyor-long-ring-planning/control1.csv",
+      "10000"
+    ],
+    "started": "2026-11-21T01:44:50.603726+08:00",
+    "seconds": 99.05638933298178,
+    "exit_code": 0
+  }
+]

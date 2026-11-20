@@ -1,0 +1,11 @@
+[1m[92m    Checking[0m rust_conveyor v0.1.1 (/Users/bytedance/home/Develop/PlayGround/RustConveyor)
+[1m[33mwarning[0m[1m: unused import: `Input`[0m
+ [1m[94m--> [0msrc/planning_cache.rs:4:33
+  [1m[94m|[0m
+[1m[94m4[0m [1m[94m|[0m use crate::ports::{EntryPolicy, Input, Output};
+  [1m[94m|[0m                                 [1m[33m^^^^^[0m
+  [1m[94m|[0m
+  [1m[94m= [0m[1mnote[0m: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+[1m[33mwarning[0m: `rust_conveyor` (lib) generated 1 warning (run `cargo fix --lib -p rust_conveyor` to apply 1 suggestion)
+[1m[92m    Finished[0m ]8;;https://doc.rust-lang.org/cargo/reference/profiles.html#default-profiles\`dev` profile [unoptimized + debuginfo]]8;;\ target(s) in 3.76s

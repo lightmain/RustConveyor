@@ -1,0 +1,28 @@
+[
+  {
+    "label": "control2",
+    "command": [
+      "/tmp/rust-conveyor-long-ring-planning/control2",
+      "long_ring",
+      "/tmp/rust-conveyor-long-ring-planning/control2.csv",
+      "10000",
+      "/tmp/rust-conveyor-long-ring-planning/control2.states"
+    ],
+    "started": "2026-11-21T01:55:23.095283+08:00",
+    "seconds": 91.00384925003164,
+    "exit_code": 0
+  },
+  {
+    "label": "cached",
+    "command": [
+      "/tmp/rust-conveyor-long-ring-planning/cached",
+      "long_ring",
+      "/tmp/rust-conveyor-long-ring-planning/cached.csv",
+      "10000",
+      "/tmp/rust-conveyor-long-ring-planning/cached.states"
+    ],
+    "started": "2026-11-21T01:56:54.100551+08:00",
+    "seconds": 76.6102137499256,
+    "exit_code": 0
+  }
+]

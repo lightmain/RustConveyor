@@ -1,0 +1,13 @@
+{
+  "environment": "same rustc/macOS/Apple M4 Pro as docs/reports/performance-direct-2026-11-21/runs.json",
+  "command": "CARGO_TARGET_DIR=/tmp/rust-conveyor-long-ring-planning/target RUSTFLAGS='<flags>' cargo build --release --example trajectory_leaf_retest",
+  "variants": {
+    "coarse": {"source": "sources/coarse", "flags": "--cfg long_ring_probe --check-cfg=cfg(long_ring_probe)"},
+    "cpu": {"source": "sources/detail", "flags": "--cfg long_ring_probe --cfg long_ring_cpu --check-cfg=cfg(long_ring_probe) --check-cfg=cfg(long_ring_cpu) --check-cfg=cfg(long_ring_detail)"},
+    "detail": {"source": "sources/detail", "flags": "--cfg long_ring_probe --cfg long_ring_cpu --cfg long_ring_detail --check-cfg=cfg(long_ring_probe) --check-cfg=cfg(long_ring_cpu) --check-cfg=cfg(long_ring_detail)"},
+    "control2": {"source": "sources/cache", "flags": "--cfg long_ring_probe --cfg long_ring_cpu --check-cfg=cfg(long_ring_probe) --check-cfg=cfg(long_ring_cpu) --check-cfg=cfg(long_ring_detail) --check-cfg=cfg(long_ring_cache)"},
+    "cached": {"source": "sources/cache", "flags": "--cfg long_ring_probe --cfg long_ring_cpu --cfg long_ring_cache --check-cfg=cfg(long_ring_probe) --check-cfg=cfg(long_ring_cpu) --check-cfg=cfg(long_ring_detail) --check-cfg=cfg(long_ring_cache)"}
+  },
+  "sharedSources": "manifest.json restored_sources; baseline driver under sources/baseline/examples",
+  "scope": "diagnostic variants only; production sources restored after analysis"
+}

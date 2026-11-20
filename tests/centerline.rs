@@ -35,7 +35,10 @@ fn junction_centers_are_shared_and_have_no_queue_object() {
     let output = s.object(selected).unwrap();
     assert_eq!(output.input_count(), 2);
     assert_eq!(output.metric_length(), 1.5);
-    assert_eq!(s.line_path(selected).unwrap()[0].point(0.0), [0.5, 0.5]);
+    assert_eq!(
+        s.line_path(selected).unwrap().first().unwrap().point(0.0),
+        [0.5, 0.5]
+    );
     assert_eq!(
         s.locate_cell(s.cell_at(p(1, 0)).unwrap().0).unwrap(),
         (selected, 1)
@@ -156,24 +159,19 @@ fn deleted_neighbor_arm_removes_its_items_without_requiring_source_history() {
 }
 
 #[test]
-fn center_reservations_roll_back_with_a_failed_frame() {
-    let mut s = sim(&merge());
-    s.seed_grid_items(&[(p(-1, 0), 0.9), (p(0, -1), 0.9)])
-        .unwrap();
-    let before = s.export().unwrap();
-    let stats = s.stats();
-    let common = s.locate_cell(s.cell_at(p(0, 0)).unwrap().0).unwrap().0;
+fn center_reservation_failure_stops_the_world() {
     for fault in [
         Fault::AfterPlan,
         Fault::AfterMotion(1),
         Fault::AfterCommit,
         Fault::FinalCheck,
     ] {
+        let mut s = sim(&merge());
+        s.seed_grid_items(&[(p(-1, 0), 0.9), (p(0, -1), 0.9)])
+            .unwrap();
         assert_eq!(s.step(None, Some(fault)).unwrap_err(), Error::Injected);
-        assert_eq!(s.object(common).unwrap().node_reservation(), None);
-        assert_eq!(s.export().unwrap(), before);
-        assert_eq!(s.stats(), stats);
-        s.validate().unwrap();
+        assert_eq!(s.last_attempt().unwrap().work.undo_entries, 0);
+        assert_eq!(s.step(None, None).unwrap_err(), Error::Stopped);
     }
 }
 
@@ -301,23 +299,14 @@ fn shared_merge_split_segment_keeps_input_hold_and_output_cursor_independent() {
         s.step(None, None).unwrap();
         s.validate().unwrap();
         let o = s.object(common).unwrap();
-        if let Some(input) = o.node_reservation()
-            && o.output_priority == 1
-        {
-            let cursor = o.output_priority;
-            let input_cursor = o.priority;
-            let before = s.export().unwrap();
-            let stats = s.stats();
+        if o.node_reservation().is_some() && o.output_priority == 1 {
             assert_eq!(
                 s.step(None, Some(Fault::AfterCommit)).unwrap_err(),
                 Error::Injected
             );
-            let o = s.object(common).unwrap();
-            assert_eq!(o.node_reservation(), Some(input));
-            assert_eq!(o.output_priority, cursor);
-            assert_eq!(o.priority, input_cursor);
-            assert_eq!(s.export().unwrap(), before);
-            assert_eq!(s.stats(), stats);
+            assert_eq!(s.failure(), Some(&Error::Injected));
+            assert_eq!(s.last_attempt().unwrap().geometry.undo_restored, 0);
+            assert_eq!(s.step(None, None).unwrap_err(), Error::Stopped);
             checked = true;
             break;
         }
@@ -491,34 +480,26 @@ fn empty_high_priority_entrance_does_not_block_and_edits_remap_by_direction() {
 }
 
 #[test]
-fn c1_handoff_rolls_back_after_motion_and_commit() {
+fn c1_handoff_failures_after_motion_and_commit_stop_the_world() {
     let (mut s, common) = saturated_merge(3, 0.017);
     s.set_merge_priorities(common, &[3, 3, 3]).unwrap();
     for _ in 0..1200 {
-        let before = s.export().unwrap();
         let stats = s.stats();
-        let hold = s.object(common).unwrap().node_reservation();
-        let cursor = s.object(common).unwrap().priority;
         let frame = s.step(None, None).unwrap();
         if frame.reservations.iter().any(|r| {
             matches!(r.target, rust_conveyor::ports::Output::Downstream { segment, .. } if segment == common)
         }) {
             // A separate identical replay permits fault injection at that
             // crossing frame without modifying the successful simulator.
-            let (mut replay, replay_common) = saturated_merge(3, 0.017);
-            replay.set_merge_priorities(replay_common, &[3, 3, 3]).unwrap();
-            for _ in 0..stats.frame { replay.step(None, None).unwrap(); }
             for fault in [Fault::AfterMotion(1), Fault::AfterCommit, Fault::FinalCheck] {
+                let (mut replay, replay_common) = saturated_merge(3, 0.017);
+                replay.set_merge_priorities(replay_common, &[3, 3, 3]).unwrap();
+                for _ in 0..stats.frame { replay.step(None, None).unwrap(); }
                 assert_eq!(replay.step(None, Some(fault)).unwrap_err(), Error::Injected);
-                assert_eq!(replay.export().unwrap(), before);
-                assert_eq!(replay.stats(), stats);
-                assert_eq!(replay.object(common).unwrap().node_reservation(), hold);
-                assert_eq!(replay.object(common).unwrap().priority, cursor);
-                assert_eq!(replay.object(common).unwrap().merge_priorities(), &[3, 3, 3]);
-                replay.validate().unwrap();
+                assert_eq!(replay.last_attempt().unwrap().work.undo_entries, 0);
+                assert_eq!(replay.last_attempt().unwrap().geometry.undo_entries, 0);
+                assert_eq!(replay.step(None, None).unwrap_err(), Error::Stopped);
             }
-            replay.step(None, None).unwrap();
-            assert_eq!(replay.export().unwrap(), s.export().unwrap());
             return;
         }
     }

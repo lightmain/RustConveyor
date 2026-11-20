@@ -1,0 +1,577 @@
+{
+  "method": "Aggregate fields from existing 2026-11-20 CSVs; no test run.",
+  "item_tree_metric": "height: maximum nonempty item queue AVL height across objects at the recorded frame boundary; leaf=1, empty=0. Mean below is mean of frame maxima, not mean node/leaf/search depth.",
+  "trajectory_metric": "query_depth: per-frame maximum indicator combining traversal depth and split/join input heights; not average depth or a complete maximum height census.",
+  "missing": "No mean node/leaf/search depth; no centerline geometry heights in these CSVs; cohort/live-edit CSVs have no height/query_depth field.",
+  "rows": [
+    {
+      "suite": "scaling",
+      "case": "tiny_excess",
+      "samples": 50000,
+      "over10": 0,
+      "K_nonzero": 0,
+      "frame_max_item_tree_height": {
+        "mean": 5.0,
+        "min": 5,
+        "max": 5,
+        "histogram": {
+          "5": 50000
+        }
+      },
+      "frame_max_trajectory_depth_indicator": {
+        "mean": 1.0,
+        "min": 1,
+        "max": 1,
+        "histogram": {
+          "1": 50000
+        }
+      },
+      "over10_max_item_tree_height": null,
+      "over10_max_trajectory_depth_indicator": null,
+      "segment_count": {
+        "mean": 16.0,
+        "min": 16,
+        "max": 16,
+        "histogram": {
+          "16": 50000
+        }
+      },
+      "item_count": {
+        "mean": 10000.0,
+        "min": 10000,
+        "max": 10000,
+        "histogram": {
+          "10000": 50000
+        }
+      }
+    },
+    {
+      "suite": "scaling",
+      "case": "scaling_stable",
+      "samples": 50000,
+      "over10": 0,
+      "K_nonzero": 0,
+      "frame_max_item_tree_height": {
+        "mean": 11.0,
+        "min": 11,
+        "max": 11,
+        "histogram": {
+          "11": 50000
+        }
+      },
+      "frame_max_trajectory_depth_indicator": {
+        "mean": 1.0,
+        "min": 1,
+        "max": 1,
+        "histogram": {
+          "1": 50000
+        }
+      },
+      "over10_max_item_tree_height": null,
+      "over10_max_trajectory_depth_indicator": null,
+      "segment_count": {
+        "mean": 16.0,
+        "min": 16,
+        "max": 16,
+        "histogram": {
+          "16": 50000
+        }
+      },
+      "item_count": {
+        "mean": 1000000.0,
+        "min": 1000000,
+        "max": 1000000,
+        "histogram": {
+          "1000000": 50000
+        }
+      }
+    },
+    {
+      "suite": "scaling",
+      "case": "segments_stable",
+      "samples": 50000,
+      "over10": 449,
+      "K_nonzero": 0,
+      "frame_max_item_tree_height": {
+        "mean": 3.0,
+        "min": 3,
+        "max": 3,
+        "histogram": {
+          "3": 50000
+        }
+      },
+      "frame_max_trajectory_depth_indicator": {
+        "mean": 1.0,
+        "min": 1,
+        "max": 1,
+        "histogram": {
+          "1": 50000
+        }
+      },
+      "over10_max_item_tree_height": {
+        "mean": 3.0,
+        "min": 3,
+        "max": 3,
+        "histogram": {
+          "3": 449
+        }
+      },
+      "over10_max_trajectory_depth_indicator": {
+        "mean": 1.0,
+        "min": 1,
+        "max": 1,
+        "histogram": {
+          "1": 449
+        }
+      },
+      "segment_count": {
+        "mean": 4096.0,
+        "min": 4096,
+        "max": 4096,
+        "histogram": {
+          "4096": 50000
+        }
+      },
+      "item_count": {
+        "mean": 1000000.0,
+        "min": 1000000,
+        "max": 1000000,
+        "histogram": {
+          "1000000": 50000
+        }
+      }
+    },
+    {
+      "suite": "scaling",
+      "case": "segments_empty",
+      "samples": 50000,
+      "over10": 0,
+      "K_nonzero": 0,
+      "frame_max_item_tree_height": {
+        "mean": 0.0,
+        "min": 0,
+        "max": 0,
+        "histogram": {
+          "0": 50000
+        }
+      },
+      "frame_max_trajectory_depth_indicator": {
+        "mean": 0.0,
+        "min": 0,
+        "max": 0,
+        "histogram": {
+          "0": 50000
+        }
+      },
+      "over10_max_item_tree_height": null,
+      "over10_max_trajectory_depth_indicator": null,
+      "segment_count": {
+        "mean": 4096.0,
+        "min": 4096,
+        "max": 4096,
+        "histogram": {
+          "4096": 50000
+        }
+      },
+      "item_count": {
+        "mean": 0.0,
+        "min": 0,
+        "max": 0,
+        "histogram": {
+          "0": 50000
+        }
+      }
+    },
+    {
+      "suite": "rings",
+      "case": "alpha11_empty_ring",
+      "samples": 50000,
+      "over10": 62,
+      "K_nonzero": 0,
+      "frame_max_item_tree_height": {
+        "mean": 0.0,
+        "min": 0,
+        "max": 0,
+        "histogram": {
+          "0": 50000
+        }
+      },
+      "frame_max_trajectory_depth_indicator": {
+        "mean": 0.0,
+        "min": 0,
+        "max": 0,
+        "histogram": {
+          "0": 50000
+        }
+      },
+      "over10_max_item_tree_height": {
+        "mean": 0.0,
+        "min": 0,
+        "max": 0,
+        "histogram": {
+          "0": 62
+        }
+      },
+      "over10_max_trajectory_depth_indicator": {
+        "mean": 0.0,
+        "min": 0,
+        "max": 0,
+        "histogram": {
+          "0": 62
+        }
+      },
+      "segment_count": {
+        "mean": 8192.0,
+        "min": 8192,
+        "max": 8192,
+        "histogram": {
+          "8192": 50000
+        }
+      },
+      "item_count": {
+        "mean": 0.0,
+        "min": 0,
+        "max": 0,
+        "histogram": {
+          "0": 50000
+        }
+      }
+    },
+    {
+      "suite": "rings",
+      "case": "alpha11_long_ring",
+      "samples": 50000,
+      "over10": 30483,
+      "K_nonzero": 3125,
+      "frame_max_item_tree_height": {
+        "mean": 1.0,
+        "min": 1,
+        "max": 1,
+        "histogram": {
+          "1": 50000
+        }
+      },
+      "frame_max_trajectory_depth_indicator": {
+        "mean": 2.0,
+        "min": 2,
+        "max": 2,
+        "histogram": {
+          "2": 50000
+        }
+      },
+      "over10_max_item_tree_height": {
+        "mean": 1.0,
+        "min": 1,
+        "max": 1,
+        "histogram": {
+          "1": 30483
+        }
+      },
+      "over10_max_trajectory_depth_indicator": {
+        "mean": 2.0,
+        "min": 2,
+        "max": 2,
+        "histogram": {
+          "2": 30483
+        }
+      },
+      "segment_count": {
+        "mean": 8192.0,
+        "min": 8192,
+        "max": 8192,
+        "histogram": {
+          "8192": 50000
+        }
+      },
+      "item_count": {
+        "mean": 32768.0,
+        "min": 32768,
+        "max": 32768,
+        "histogram": {
+          "32768": 50000
+        }
+      }
+    },
+    {
+      "suite": "rings",
+      "case": "alpha11_long_chain",
+      "samples": 50000,
+      "over10": 281,
+      "K_nonzero": 5,
+      "frame_max_item_tree_height": {
+        "mean": 1.0,
+        "min": 1,
+        "max": 1,
+        "histogram": {
+          "1": 50000
+        }
+      },
+      "frame_max_trajectory_depth_indicator": {
+        "mean": 1.0001,
+        "min": 1,
+        "max": 2,
+        "histogram": {
+          "1": 49995,
+          "2": 5
+        }
+      },
+      "over10_max_item_tree_height": {
+        "mean": 1.0,
+        "min": 1,
+        "max": 1,
+        "histogram": {
+          "1": 281
+        }
+      },
+      "over10_max_trajectory_depth_indicator": {
+        "mean": 1.0177935943060499,
+        "min": 1,
+        "max": 2,
+        "histogram": {
+          "1": 276,
+          "2": 5
+        }
+      },
+      "segment_count": {
+        "mean": 8192.0,
+        "min": 8192,
+        "max": 8192,
+        "histogram": {
+          "8192": 50000
+        }
+      },
+      "item_count": {
+        "mean": 32768.0,
+        "min": 32768,
+        "max": 32768,
+        "histogram": {
+          "32768": 50000
+        }
+      }
+    },
+    {
+      "suite": "topology",
+      "case": "alpha11_topology",
+      "samples": 50000,
+      "over10": 0,
+      "K_nonzero": 0,
+      "frame_max_item_tree_height": {
+        "mean": 0.0,
+        "min": 0,
+        "max": 0,
+        "histogram": {
+          "0": 50000
+        }
+      },
+      "frame_max_trajectory_depth_indicator": {
+        "mean": 0.0,
+        "min": 0,
+        "max": 0,
+        "histogram": {
+          "0": 50000
+        }
+      },
+      "over10_max_item_tree_height": null,
+      "over10_max_trajectory_depth_indicator": null,
+      "segment_count": {
+        "mean": 128.25,
+        "min": 128,
+        "max": 129,
+        "histogram": {
+          "128": 37500,
+          "129": 12500
+        }
+      },
+      "item_count": {
+        "mean": 0.0,
+        "min": 0,
+        "max": 0,
+        "histogram": {
+          "0": 50000
+        }
+      }
+    },
+    {
+      "suite": "topology",
+      "case": "alpha11_topology_followup",
+      "samples": 6000000,
+      "over10": 2,
+      "K_nonzero": 0,
+      "frame_max_item_tree_height": {
+        "mean": 0.0,
+        "min": 0,
+        "max": 0,
+        "histogram": {
+          "0": 6000000
+        }
+      },
+      "frame_max_trajectory_depth_indicator": {
+        "mean": 0.0,
+        "min": 0,
+        "max": 0,
+        "histogram": {
+          "0": 6000000
+        }
+      },
+      "over10_max_item_tree_height": {
+        "mean": 0.0,
+        "min": 0,
+        "max": 0,
+        "histogram": {
+          "0": 2
+        }
+      },
+      "over10_max_trajectory_depth_indicator": {
+        "mean": 0.0,
+        "min": 0,
+        "max": 0,
+        "histogram": {
+          "0": 2
+        }
+      },
+      "segment_count": {
+        "mean": 128.25,
+        "min": 128,
+        "max": 129,
+        "histogram": {
+          "128": 4500000,
+          "129": 1500000
+        }
+      },
+      "item_count": {
+        "mean": 0.0,
+        "min": 0,
+        "max": 0,
+        "histogram": {
+          "0": 6000000
+        }
+      }
+    },
+    {
+      "suite": "centerline-rings",
+      "case": "centerline_empty_ring",
+      "samples": 50000,
+      "over10": 0,
+      "K_nonzero": 0,
+      "frame_max_item_tree_height": {
+        "mean": 0.0,
+        "min": 0,
+        "max": 0,
+        "histogram": {
+          "0": 50000
+        }
+      },
+      "frame_max_trajectory_depth_indicator": {
+        "mean": 0.0,
+        "min": 0,
+        "max": 0,
+        "histogram": {
+          "0": 50000
+        }
+      },
+      "over10_max_item_tree_height": null,
+      "over10_max_trajectory_depth_indicator": null,
+      "segment_count": {
+        "mean": 2.0,
+        "min": 2,
+        "max": 2,
+        "histogram": {
+          "2": 50000
+        }
+      },
+      "item_count": {
+        "mean": 0.0,
+        "min": 0,
+        "max": 0,
+        "histogram": {
+          "0": 50000
+        }
+      }
+    },
+    {
+      "suite": "centerline-rings",
+      "case": "centerline_long_ring",
+      "samples": 50000,
+      "over10": 0,
+      "K_nonzero": 3020,
+      "frame_max_item_tree_height": {
+        "mean": 9.9984,
+        "min": 9,
+        "max": 10,
+        "histogram": {
+          "9": 80,
+          "10": 49920
+        }
+      },
+      "frame_max_trajectory_depth_indicator": {
+        "mean": 1.9697,
+        "min": 1,
+        "max": 2,
+        "histogram": {
+          "1": 1515,
+          "2": 48485
+        }
+      },
+      "over10_max_item_tree_height": null,
+      "over10_max_trajectory_depth_indicator": null,
+      "segment_count": {
+        "mean": 2.0,
+        "min": 2,
+        "max": 2,
+        "histogram": {
+          "2": 50000
+        }
+      },
+      "item_count": {
+        "mean": 32768.0,
+        "min": 32768,
+        "max": 32768,
+        "histogram": {
+          "32768": 50000
+        }
+      }
+    },
+    {
+      "suite": "centerline-rings",
+      "case": "centerline_long_chain",
+      "samples": 50000,
+      "over10": 0,
+      "K_nonzero": 0,
+      "frame_max_item_tree_height": {
+        "mean": 10.0,
+        "min": 10,
+        "max": 10,
+        "histogram": {
+          "10": 50000
+        }
+      },
+      "frame_max_trajectory_depth_indicator": {
+        "mean": 1.0001,
+        "min": 1,
+        "max": 2,
+        "histogram": {
+          "1": 49995,
+          "2": 5
+        }
+      },
+      "over10_max_item_tree_height": null,
+      "over10_max_trajectory_depth_indicator": null,
+      "segment_count": {
+        "mean": 1.0,
+        "min": 1,
+        "max": 1,
+        "histogram": {
+          "1": 50000
+        }
+      },
+      "item_count": {
+        "mean": 32768.0,
+        "min": 32768,
+        "max": 32768,
+        "histogram": {
+          "32768": 50000
+        }
+      }
+    }
+  ]
+}

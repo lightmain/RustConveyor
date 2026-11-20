@@ -1,0 +1,31 @@
+{
+  "scene": "existing safe-arrival junction fixture; approach, wait, move",
+  "population": "separate legal positive control; excluded from extreme-frame percentages",
+  "instrumented_frame_ns": 35125,
+  "histograms": {
+    "output_roots": {
+      "empty": 0,
+      "one": 4,
+      "two": 1,
+      "many": 2,
+      "max_leaves": 3
+    },
+    "inputs": {
+      "empty": 0,
+      "one": 14,
+      "two": 2,
+      "many": 8,
+      "max_leaves": 3
+    },
+    "final_roots": {
+      "empty": 0,
+      "one": 1,
+      "two": 1,
+      "many": 1,
+      "max_leaves": 3
+    }
+  },
+  "source": "examples/trajectory_leaf_gate_control.rs",
+  "source_sha256": "151b48b790f66bc5e1e35ae9e68c7b5dd76e0237c881b9f4d990ee8928035266",
+  "binary_sha256": "9bb7add95e23812ec666843bfe54b12f242ca7ac515056742fb85870ea87b0c1"
+}

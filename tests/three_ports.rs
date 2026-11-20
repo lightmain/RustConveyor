@@ -27,7 +27,36 @@ fn merge(s: &mut Simulator, key: u128) -> SegmentId {
 }
 
 #[test]
-fn three_outputs_rotate_per_item_with_one_shared_quota_and_rollback() {
+fn three_port_competition_failures_are_visible_and_prevent_continuation() {
+    for fault in [
+        Fault::AfterRequest,
+        Fault::AfterReservation,
+        Fault::AfterPlan,
+        Fault::AfterMotion(1),
+        Fault::AfterCommit,
+        Fault::FinalCheck,
+    ] {
+        let mut s = world();
+        let source = split(&mut s, 1, &[0.0, 0.25]);
+        for slot in 0..3 {
+            let target = merge(&mut s, 10 + slot as u128);
+            s.link_ports(source, slot, target, slot).unwrap();
+        }
+        assert_eq!(s.step(None, Some(fault)).unwrap_err(), Error::Injected);
+        assert_eq!(s.failure(), Some(&Error::Injected));
+        let f = s.last_attempt().unwrap();
+        assert_eq!(f.work.undo_entries + f.geometry.undo_entries, 0);
+        assert_eq!(f.rollback_ns, 0);
+        assert_eq!(s.step(None, None).unwrap_err(), Error::Stopped);
+        assert_eq!(
+            s.set_port_output(source, 2, Output::Free).unwrap_err(),
+            Error::Stopped
+        );
+    }
+}
+
+#[test]
+fn three_outputs_rotate_per_item_with_one_shared_quota() {
     let mut s = world();
     let id = split(
         &mut s,
@@ -46,14 +75,6 @@ fn three_outputs_rotate_per_item_with_one_shared_quota_and_rollback() {
         .unwrap();
     }
     for i in 0..9 {
-        let before = s.export().unwrap();
-        let stats = s.stats();
-        assert_eq!(
-            s.step(None, Some(Fault::AfterCommit)).unwrap_err(),
-            Error::Injected
-        );
-        assert_eq!(s.export().unwrap(), before);
-        assert_eq!(s.stats(), stats);
         assert_eq!(s.object(id).unwrap().output_priority, i % 3);
         let f = s.step(None, None).unwrap();
         assert_eq!(f.reservations_from(id).count(), 1);
@@ -115,12 +136,6 @@ fn three_sources_and_targets_use_third_attempt_without_duplicate_reservations() 
                 s.link_ports(source, outlet, target, input).unwrap();
             }
         }
-        let before = s.export().unwrap();
-        assert_eq!(
-            s.step(None, Some(Fault::AfterRequest)).unwrap_err(),
-            Error::Injected
-        );
-        assert_eq!(s.export().unwrap(), before);
         let f = s.step(None, None).unwrap();
         assert_eq!(f.planning.candidates, 9);
         assert_eq!(f.planning.requests, 6);
@@ -210,7 +225,7 @@ fn three_input_producers_rotate_and_compete_with_an_upstream_without_allocating_
 }
 
 #[test]
-fn occupied_third_slots_prevent_policy_shrink_and_link_failure_restores_both_ends() {
+fn occupied_third_slots_prevent_policy_shrink_and_link_updates_both_ends() {
     let mut s = world();
     let source = split(&mut s, 1, &[]);
     let target = merge(&mut s, 10);
@@ -220,10 +235,6 @@ fn occupied_third_slots_prevent_policy_shrink_and_link_failure_restores_both_end
         downstream: target,
         input: 2,
     };
-    assert_eq!(
-        s.step(Some(edit), Some(Fault::AfterEdit)).unwrap_err(),
-        Error::Injected
-    );
     assert_eq!(
         s.object(source).unwrap().output_at(2).unwrap(),
         Output::Free
@@ -260,7 +271,7 @@ fn occupied_third_slots_prevent_policy_shrink_and_link_failure_restores_both_end
 }
 
 #[test]
-fn grid_three_ports_obey_four_sides_and_delete_restore_all_three_neighbors() {
+fn grid_three_ports_obey_four_sides_and_delete_disconnects_all_three_neighbors() {
     let mut s = world();
     let target = s
         .add_grid_path(
@@ -305,11 +316,6 @@ fn grid_three_ports_obey_four_sides_and_delete_restore_all_three_neighbors() {
     assert_eq!(
         s.step_grid(shrink, None).unwrap_err(),
         Error::OccupiedEndpoint
-    );
-    assert_eq!(
-        s.step_grid(GridEdit::DeleteCell { cell }, Some(Fault::AfterCommit))
-            .unwrap_err(),
-        Error::Injected
     );
     assert_eq!(s.locate_cell(cell).unwrap(), (target, 0));
     for source in &sources {
@@ -385,19 +391,12 @@ fn editing_internal_three_port_devices_preserves_path_ids_and_item_positions() {
             Cell::merge3(Coord { x: 2, y: 0 }, [West, North, South], East),
         ),
     ] {
-        let before = s.export().unwrap();
-        assert_eq!(
-            s.step_grid(GridEdit::Replace { cell, device }, Some(Fault::AfterCommit))
-                .unwrap_err(),
-            Error::Injected
-        );
-        assert_eq!(s.export().unwrap(), before);
         s.step_grid(GridEdit::Replace { cell, device }, None)
             .unwrap();
     }
     let shared = s.locate_cell(merge_cell).unwrap().0;
     assert_eq!(s.locate_cell(split_cell).unwrap().0, shared);
-    assert_eq!(s.object(shared).unwrap().length, 4);
+    assert_eq!(s.object(shared).unwrap().length(), 4);
     assert_eq!(s.object(shared).unwrap().entry, EntryPolicy::Merge3);
     assert_eq!(s.object(shared).unwrap().exit, ExitPolicy::Split3);
     assert_eq!(

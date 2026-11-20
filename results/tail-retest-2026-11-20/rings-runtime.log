@@ -1,0 +1,33 @@
+DONE alpha11_empty_ring repeat=0
+DONE alpha11_empty_ring repeat=1
+DONE alpha11_empty_ring repeat=2
+DONE alpha11_empty_ring repeat=3
+DONE alpha11_empty_ring repeat=4
+DONE alpha11_long_ring repeat=0
+DONE alpha11_long_ring repeat=1
+DONE alpha11_long_ring repeat=2
+DONE alpha11_long_ring repeat=3
+DONE alpha11_long_ring repeat=4
+DONE alpha11_long_chain repeat=0
+DONE alpha11_long_chain repeat=1
+DONE alpha11_long_chain repeat=2
+DONE alpha11_long_chain repeat=3
+DONE alpha11_long_chain repeat=4
+     1207.47 real      1187.52 user        10.21 sys
+            84918272  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                5635  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   3  messages sent
+                   0  messages received
+                   0  signals received
+                  22  voluntary context switches
+             1041739  involuntary context switches
+      17186625021234  instructions retired
+       4768894441447  cycles elapsed
+            76874184  peak memory footprint

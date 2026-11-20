@@ -5,7 +5,7 @@ use std::io::{self, Write};
 use std::time::Instant;
 
 pub const BUFFER_CAPACITY: usize = 8192;
-pub const HEADER: &str = "case,repeat,attempt,success,error,frame,B,I,M,J,Q,K,produced,consumed,transferred,height,visited_nodes,visited_blocks,visited_items,lazy_covers,moved_items,undo_entries,allocated_nodes,released_nodes,numerical_repairs,edit_ns,boundary_plan_ns,motion_ns,boundary_commit_ns,stats_ns,rollback_ns,record_ns,frame_total_ns,loop_total_ns,finalize_ns,before_B,before_I,before_M,before_J,before_Q,predictions,seed_predictions,seeds,finalizations,notifications,enqueues,dequeues,reservations,trajectory_nodes,trajectory_queries,query_depth,boundary_queries,trajectory_released,trajectory_bytes,scratch_bytes,read_nodes,read_blocks,read_items,topology_neighbors";
+pub const HEADER: &str = "case,repeat,attempt,success,error,frame,B,I,M,J,Q,K,produced,consumed,transferred,height,visited_nodes,visited_blocks,visited_items,lazy_covers,moved_items,undo_entries,allocated_nodes,released_nodes,numerical_repairs,edit_ns,boundary_plan_ns,motion_ns,boundary_commit_ns,stats_ns,rollback_ns,record_ns,frame_total_ns,loop_total_ns,finalize_ns,before_B,before_I,before_M,before_J,before_Q,predictions,seed_predictions,seeds,finalizations,notifications,enqueues,dequeues,reservations,trajectory_nodes,trajectory_queries,query_depth,boundary_queries,trajectory_released,trajectory_bytes,scratch_bytes,read_nodes,read_blocks,read_items,topology_neighbors,trajectory_buffers,trajectory_buffers_released,max_trajectory_intervals,cache_rebuilds,candidate_checks,candidate_updates,cache_bytes";
 
 struct Record {
     case: &'static str,
@@ -33,7 +33,8 @@ impl<W: Write> Recorder<W> {
                 "zero record capacity",
             ));
         }
-        writeln!(writer, "{HEADER}")?;
+        write!(writer, "{HEADER}")?;
+        writeln!(writer)?;
         Ok(Self {
             writer,
             records: Vec::with_capacity(capacity),
@@ -128,7 +129,7 @@ impl<W: Write> Recorder<W> {
                 b.storage_blocks
             )?;
             let p = f.planning;
-            writeln!(
+            write!(
                 self.writer,
                 ",{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
                 p.predictions,
@@ -151,6 +152,17 @@ impl<W: Write> Recorder<W> {
                 w.read_items,
                 f.topology_neighbors
             )?;
+            write!(
+                self.writer,
+                ",{},{},{}",
+                p.trajectory_buffers, p.trajectory_buffers_released, p.max_trajectory_intervals
+            )?;
+            write!(
+                self.writer,
+                ",{},{},{},{}",
+                p.cache_rebuilds, p.candidate_checks, p.candidate_updates, p.cache_bytes
+            )?;
+            writeln!(self.writer)?;
         }
         self.writer.flush()?;
         self.records.clear();

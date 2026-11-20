@@ -1,0 +1,161 @@
+[1m[92m   Compiling[0m rust_conveyor v0.1.1 (/Users/bytedance/home/Develop/PlayGround/RustConveyor)
+[1m[33mwarning[0m[1m: unused import: `Fault`[0m
+ [1m[94m--> [0mtests/grid.rs:3:41
+  [1m[94m|[0m
+[1m[94m3[0m [1m[94m|[0m use rust_conveyor::simulation::{Config, Fault, Simulator};
+  [1m[94m|[0m                                         [1m[33m^^^^^[0m
+  [1m[94m|[0m
+  [1m[94m= [0m[1mnote[0m: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+[1m[33mwarning[0m: `rust_conveyor` (test "grid") generated 1 warning (run `cargo fix --test "grid" -p rust_conveyor` to apply 1 suggestion)
+[1m[92m    Finished[0m ]8;;https://doc.rust-lang.org/cargo/reference/profiles.html#default-profiles\`release` profile [optimized + debuginfo]]8;;\ target(s) in 2.93s
+[1m[92m     Running[0m unittests src/lib.rs (target/release/deps/rust_conveyor-52bb11928bec1c56)
+
+running 8 tests
+test trajectory::tests::delayed_gate_keeps_three_intervals_and_cleans_up_owned_buffers ... ok
+test ports::tests::priority_round_robin_supports_five_entrances_and_skips_absent_inputs ... ok
+test trajectory::tests::inline_queries_preserve_sub_ulp_progress_and_earliest_arrival ... ok
+test trajectory::tests::construction_returns_first_movement_at_exact_and_compensated_cuts ... ok
+test item_queue::seam_tests::exact_four_leaf_window_preserves_outside_nodes_and_compensation ... ok
+test line_path::tests::multiple_splits_retire_only_deleted_identities_without_snapshots ... ok
+test trajectory::tests::arbitrary_intervals_match_pointwise_follow_cap_and_inverse ... ok
+test planning_cache::tests::candidate_condition_matches_complete_static_prediction ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+[1m[92m     Running[0m unittests src/bin/grid_bench.rs (target/release/deps/grid_bench-c1926605ec42e82b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m     Running[0m unittests src/main.rs (target/release/deps/rust_conveyor-2d04db70b3ca6996)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m     Running[0m tests/branch_reference.rs (target/release/deps/branch_reference-39fec741eb2285fe)
+
+running 1 test
+test randomized_split_remerge_matches_every_item_trace_and_confirmation ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+[1m[92m     Running[0m tests/branches.rs (target/release/deps/branches-0ccaa743f9b6947b)
+
+running 11 tests
+test direct_production_shares_merge_quota_with_branch_requests ... ok
+test shared_confirmation_keeps_attempt_identity_and_exact_trajectory ... ok
+test blocked_preference_does_not_stop_other_branch_and_full_stops_head ... ok
+test earlier_fallback_replaces_later_tentative_winner_before_confirmation ... ok
+test symmetric_branches_alternate_with_continuous_remaining_time_and_fifo ... ok
+test two_sources_compete_then_loser_retries_second_merge_once ... ok
+test late_admission_is_distinct_from_reaching_outlet_and_open_route_wins ... ok
+test request_replacement_and_producer_confirmation_faults_leave_no_partial_state ... ok
+test unresolved_ring_branch_can_use_external_consumer_and_rollback_cursor ... ok
+test branch_ring_with_external_production_and_switches_is_conserved_over_many_frames ... ok
+test disjoint_splitter_preserves_unrelated_transparent_chain_positions ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m     Running[0m tests/centerline.rs (target/release/deps/centerline-c81f586e43997b60)
+
+running 16 tests
+test junction_centers_are_shared_and_have_no_queue_object ... ok
+test center_reservation_failure_stops_the_world ... ok
+test deleted_neighbor_arm_removes_its_items_without_requiring_source_history ... ok
+test seeds_reject_short_merge_seams_atomically_without_a_tolerance_allowance ... ok
+test only_reserved_merge_input_can_approach_inside_quarter_cell ... ok
+test blocked_split_exit_does_not_lock_the_available_route ... ok
+test three_merge_inputs_have_only_one_inner_approach ... ok
+test side_merge_and_side_split_move_continuously_through_the_center ... ok
+test deleting_another_split_arm_preserves_surviving_items_and_a_valid_cursor ... ok
+test shared_merge_split_segment_keeps_input_hold_and_output_cursor_independent ... ok
+test maximum_frame_travel_stays_valid_across_half_cell_segments ... ok
+test c1_handoff_rolls_back_after_motion_and_commit ... ok
+test half_cell_boundaries_keep_compensated_positions_through_rebuilds ... ok
+test higher_priority_wins_and_equal_high_priorities_rotate ... ok
+test empty_high_priority_entrance_does_not_block_and_edits_remap_by_direction ... ok
+test saturated_equal_priority_merges_rotate_without_losing_c1_capacity ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+[1m[92m     Running[0m tests/centerline_delta.rs (target/release/deps/centerline_delta-534f77b4483f649f)
+
+running 10 tests
+test source_delta_changes_only_neighbor_ports_and_stale_input_is_rejected ... ok
+test exact_and_adjacent_ulp_center_boundaries_use_old_arm_ownership ... ok
+test delete_old_exit_keeps_zero_distance_item_on_the_deleted_arm ... ok
+test reserved_merge_failure_rolls_back_combined_edit_and_directional_junction_state ... ok
+test independent_edit_failure_stops_without_reusing_world ... ok
+test every_frame_failure_stops_with_original_error_and_no_recovery ... ok
+test cycle_guards_are_stable_local_and_removed_when_opened ... ok
+test local_delete_and_rebuild_preserve_positions_and_invalidate_old_identities ... ok
+test repeated_local_edits_preserve_compensated_sub_ulp_motion ... ok
+test fixed_m_edit_work_grows_with_height_and_repeated_edits_leave_no_seams ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+
+[1m[92m     Running[0m tests/centerline_oracle.rs (target/release/deps/centerline_oracle-ab66fdac47b0856a)
+
+running 5 tests
+test centerline_and_abstract_or_legacy_geometry_cannot_mix ... ok
+test public_policy_updates_reject_centerline_geometry_mismatch_before_mutating ... ok
+test junction_direction_reorder_retains_valid_hold_and_removed_approach_invalidates_it ... ok
+test merge_to_split_removes_deleted_hold_and_rollback_restores_it ... ok
+test random_batches_match_independent_graph_and_full_builder_and_keep_remote_identities ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+[1m[92m     Running[0m tests/centerline_scale.rs (target/release/deps/centerline_scale-8e6649dfcbddb35b)
+
+running 3 tests
+test long_success_failure_history_keeps_remote_segment_and_bounds_live_nodes ... ok
+test batch_many_cuts_on_same_segment_keep_items_and_have_linear_number_of_operations ... ok
+test million_cell_fixed_segment_edits_have_height_work_and_release_all_owned_nodes ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.56s
+
+[1m[92m     Running[0m tests/complexity.rs (target/release/deps/complexity-1e28e394f43a18c9)
+
+running 5 tests
+test history_does_not_expand_active_registry_or_storage ... ok
+test large_competition_cohort_has_bounded_requests_and_graph_visits ... ok
+test long_ring_uses_bounded_predictions_and_fragments_with_internal_micro_gap ... ok
+test long_chain_plans_once_and_does_not_chase_trajectory_references ... ok
+test tiny_gaps_cover_in_logarithmic_work_and_rollback ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.13s
+
+[1m[92m     Running[0m tests/edits.rs (target/release/deps/edits-f34f3a0b3808e475)
+
+running 10 tests
+test insufficient_seam_and_occupied_endpoint_are_not_tolerance_exceptions ... ok
+test consumer_output_edit_failure_stops_and_success_consumes ... ok
+test cut_join_boundary_positions_and_handles ... ok
+test large_coordinates_and_adjacent_float_cut_positions_use_exact_query_rule ... ok
+test edits_reject_generated_objects_that_violate_length_assumptions ... FAILED
+test invalid_edits_and_empty_sides_are_atomic ... ok
+test chain_edit_rollback_keeps_reciprocal_links_and_allows_closure ... ok
+test transactional_link_unlink_roll_back_and_touch_two_neighbors ... ok
+test repeated_edits_preserve_sub_ulp_head_progress ... ok
+test long_delayed_reconnections_preserve_legal_seams ... ok
+
+failures:
+
+---- edits_reject_generated_objects_that_violate_length_assumptions stdout ----
+
+thread 'edits_reject_generated_objects_that_violate_length_assumptions' (31958265) panicked at tests/edits.rs:412:13:
+assertion `left == right` failed
+  left: []
+ right: [SegmentId(1)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    edits_reject_generated_objects_that_violate_length_assumptions
+
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.02s
+
+[1m[91merror[0m: test failed, to rerun pass `--test edits`

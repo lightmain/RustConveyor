@@ -1,15 +1,15 @@
-//! Opt-in exact lifetime accounting for owned AVL node allocations.
-//! Standard-library BTreeMap/Vec/LinkedList internal allocations are outside
-//! this scope; process RSS is measured separately.
+//! Lifetime accounting for owned trajectory buffers and opt-in AVL nodes.
+//! General BTreeMap/Vec/LinkedList allocations are outside this scope.
 use std::cell::Cell;
 
 #[derive(Clone, Copy, Default)]
 pub(crate) struct TrajectoryCounts {
     pub bytes: u64,
     pub released: u64,
+    pub buffers: u64,
 }
 thread_local! {
-    static TRAJECTORIES: Cell<TrajectoryCounts> = const { Cell::new(TrajectoryCounts {bytes: 0, released: 0}) };
+    static TRAJECTORIES: Cell<TrajectoryCounts> = const { Cell::new(TrajectoryCounts {bytes: 0, released: 0, buffers: 0}) };
 }
 pub(crate) fn trajectory_counts() -> TrajectoryCounts {
     TRAJECTORIES.with(Cell::get)
@@ -18,6 +18,7 @@ pub(crate) fn trajectory_created(bytes: usize) {
     TRAJECTORIES.with(|c| {
         let mut n = c.get();
         n.bytes += bytes as u64;
+        n.buffers += 1;
         c.set(n);
     });
 }

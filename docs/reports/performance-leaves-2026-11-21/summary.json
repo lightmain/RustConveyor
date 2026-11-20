@@ -1,0 +1,1936 @@
+{
+  "method": "nonempty complete Curve roots; unique within frame; weighted by root count",
+  "paired_frames": 425356,
+  "paired_checks": [
+    {
+      "case": "cohort",
+      "paired_frames": 256,
+      "signature_columns": 46
+    },
+    {
+      "case": "empty_ring",
+      "paired_frames": 10000,
+      "signature_columns": 46
+    },
+    {
+      "case": "long_chain",
+      "paired_frames": 10000,
+      "signature_columns": 46
+    },
+    {
+      "case": "long_ring",
+      "paired_frames": 10000,
+      "signature_columns": 46
+    },
+    {
+      "case": "segments_empty",
+      "paired_frames": 10000,
+      "signature_columns": 46
+    },
+    {
+      "case": "segments_stable",
+      "paired_frames": 10000,
+      "signature_columns": 46
+    },
+    {
+      "case": "topology",
+      "paired_frames": 375100,
+      "signature_columns": 46
+    }
+  ],
+  "old_work_matched_frames": 250002,
+  "leaf_vectors_per_scene": {
+    "cohort_rollback": 1,
+    "alpha11_empty_ring": 1,
+    "alpha11_long_chain": 3,
+    "alpha11_long_ring": 472,
+    "segments_empty": 1,
+    "segments_stable": 1,
+    "topology_link_edit": 1,
+    "topology_link_followup": 1,
+    "topology_cut_edit": 1,
+    "topology_cut_followup": 1,
+    "topology_connect_edit": 1,
+    "topology_connect_followup": 1,
+    "topology_unlink_edit": 1,
+    "topology_unlink_followup": 1
+  },
+  "clean_all": {
+    "cohort_rollback": {
+      "frames": 256,
+      "frames_with_many": 0,
+      "frames_without_curves": 0,
+      "transfer_frames": 256,
+      "max_frame_ns": 16146708,
+      "outputs": {
+        "empty": 0,
+        "one": 7340032,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 7340032,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "output_roots": {
+        "empty": 0,
+        "one": 3145728,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 3145728,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "inputs": {
+        "empty": 0,
+        "one": 11534336,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 11534336,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "final_references": {
+        "empty": 0,
+        "one": 2097152,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 2097152,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "final_roots": {
+        "empty": 0,
+        "one": 1048576,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 1048576,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      }
+    },
+    "alpha11_empty_ring": {
+      "frames": 10000,
+      "frames_with_many": 0,
+      "frames_without_curves": 0,
+      "transfer_frames": 0,
+      "max_frame_ns": 26512250,
+      "outputs": {
+        "empty": 0,
+        "one": 81930000,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 81930000,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "output_roots": {
+        "empty": 0,
+        "one": 81930000,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 81930000,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "inputs": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      },
+      "final_references": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      },
+      "final_roots": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      }
+    },
+    "alpha11_long_chain": {
+      "frames": 10000,
+      "frames_with_many": 0,
+      "frames_without_curves": 0,
+      "transfer_frames": 1,
+      "max_frame_ns": 26049417,
+      "outputs": {
+        "empty": 0,
+        "one": 163833616,
+        "two": 24575,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 163858191,
+        "percent": {
+          "one": 99.9850022755347,
+          "two": 0.014997724465296947,
+          "many": 0.0
+        }
+      },
+      "output_roots": {
+        "empty": 0,
+        "one": 19992,
+        "two": 1,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 19993,
+        "percent": {
+          "one": 99.99499824938728,
+          "two": 0.0050017506127144505,
+          "many": 0.0
+        }
+      },
+      "inputs": {
+        "empty": 0,
+        "one": 327647234,
+        "two": 65530,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 327712764,
+        "percent": {
+          "one": 99.98000383042755,
+          "two": 0.01999616957244912,
+          "many": 0.0
+        }
+      },
+      "final_references": {
+        "empty": 0,
+        "one": 163823616,
+        "two": 24575,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 163848191,
+        "percent": {
+          "one": 99.98500136019202,
+          "two": 0.014998639807991532,
+          "many": 0.0
+        }
+      },
+      "final_roots": {
+        "empty": 0,
+        "one": 9999,
+        "two": 1,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 10000,
+        "percent": {
+          "one": 99.99,
+          "two": 0.01,
+          "many": 0.0
+        }
+      }
+    },
+    "alpha11_long_ring": {
+      "frames": 10000,
+      "frames_with_many": 0,
+      "frames_without_curves": 0,
+      "transfer_frames": 625,
+      "max_frame_ns": 28892000,
+      "outputs": {
+        "empty": 0,
+        "one": 245740313,
+        "two": 166403548,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 412143861,
+        "percent": {
+          "one": 59.62488738853252,
+          "two": 40.37511261146748,
+          "many": 0.0
+        }
+      },
+      "output_roots": {
+        "empty": 0,
+        "one": 81920000,
+        "two": 10000,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 81930000,
+        "percent": {
+          "one": 99.98779445868425,
+          "two": 0.012205541315757355,
+          "many": 0.0
+        }
+      },
+      "inputs": {
+        "empty": 0,
+        "one": 327650939,
+        "two": 337934505,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 665585444,
+        "percent": {
+          "one": 49.227479650231054,
+          "two": 50.772520349768946,
+          "many": 0.0
+        }
+      },
+      "final_references": {
+        "empty": 0,
+        "one": 313,
+        "two": 166403548,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 166403861,
+        "percent": {
+          "one": 0.00018809659710960672,
+          "two": 99.99981190340289,
+          "many": 0.0
+        }
+      },
+      "final_roots": {
+        "empty": 0,
+        "one": 313,
+        "two": 10000,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 10313,
+        "percent": {
+          "one": 3.035004363424804,
+          "two": 96.9649956365752,
+          "many": 0.0
+        }
+      }
+    },
+    "segments_empty": {
+      "frames": 10000,
+      "frames_with_many": 0,
+      "frames_without_curves": 0,
+      "transfer_frames": 0,
+      "max_frame_ns": 6623041,
+      "outputs": {
+        "empty": 0,
+        "one": 40960000,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 40960000,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "output_roots": {
+        "empty": 0,
+        "one": 40960000,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 40960000,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "inputs": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      },
+      "final_references": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      },
+      "final_roots": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      }
+    },
+    "segments_stable": {
+      "frames": 10000,
+      "frames_with_many": 0,
+      "frames_without_curves": 0,
+      "transfer_frames": 0,
+      "max_frame_ns": 20157125,
+      "outputs": {
+        "empty": 0,
+        "one": 122880000,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 122880000,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "output_roots": {
+        "empty": 0,
+        "one": 81920000,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 81920000,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "inputs": {
+        "empty": 0,
+        "one": 163840000,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 163840000,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "final_references": {
+        "empty": 0,
+        "one": 81920000,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 81920000,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "final_roots": {
+        "empty": 0,
+        "one": 40960000,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 40960000,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      }
+    },
+    "topology_link_edit": {
+      "frames": 775,
+      "frames_with_many": 0,
+      "frames_without_curves": 0,
+      "transfer_frames": 0,
+      "max_frame_ns": 75459,
+      "outputs": {
+        "empty": 0,
+        "one": 99975,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 99975,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "output_roots": {
+        "empty": 0,
+        "one": 99975,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 99975,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "inputs": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      },
+      "final_references": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      },
+      "final_roots": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      }
+    },
+    "topology_link_followup": {
+      "frames": 93000,
+      "frames_with_many": 0,
+      "frames_without_curves": 0,
+      "transfer_frames": 0,
+      "max_frame_ns": 964291,
+      "outputs": {
+        "empty": 0,
+        "one": 11997000,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 11997000,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "output_roots": {
+        "empty": 0,
+        "one": 11997000,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 11997000,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "inputs": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      },
+      "final_references": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      },
+      "final_roots": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      }
+    },
+    "topology_cut_edit": {
+      "frames": 775,
+      "frames_with_many": 0,
+      "frames_without_curves": 0,
+      "transfer_frames": 0,
+      "max_frame_ns": 63083,
+      "outputs": {
+        "empty": 0,
+        "one": 775,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 775,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "output_roots": {
+        "empty": 0,
+        "one": 775,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 775,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "inputs": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      },
+      "final_references": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      },
+      "final_roots": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      }
+    },
+    "topology_cut_followup": {
+      "frames": 93000,
+      "frames_with_many": 0,
+      "frames_without_curves": 0,
+      "transfer_frames": 0,
+      "max_frame_ns": 1752792,
+      "outputs": {
+        "empty": 0,
+        "one": 93000,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 93000,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "output_roots": {
+        "empty": 0,
+        "one": 93000,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 93000,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "inputs": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      },
+      "final_references": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      },
+      "final_roots": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      }
+    },
+    "topology_connect_edit": {
+      "frames": 775,
+      "frames_with_many": 0,
+      "frames_without_curves": 0,
+      "transfer_frames": 0,
+      "max_frame_ns": 89416,
+      "outputs": {
+        "empty": 0,
+        "one": 99975,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 99975,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "output_roots": {
+        "empty": 0,
+        "one": 99975,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 99975,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "inputs": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      },
+      "final_references": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      },
+      "final_roots": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      }
+    },
+    "topology_connect_followup": {
+      "frames": 93000,
+      "frames_with_many": 0,
+      "frames_without_curves": 0,
+      "transfer_frames": 0,
+      "max_frame_ns": 200875,
+      "outputs": {
+        "empty": 0,
+        "one": 11997000,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 11997000,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "output_roots": {
+        "empty": 0,
+        "one": 11997000,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 11997000,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "inputs": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      },
+      "final_references": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      },
+      "final_roots": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      }
+    },
+    "topology_unlink_edit": {
+      "frames": 775,
+      "frames_with_many": 0,
+      "frames_without_curves": 0,
+      "transfer_frames": 0,
+      "max_frame_ns": 39917,
+      "outputs": {
+        "empty": 0,
+        "one": 775,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 775,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "output_roots": {
+        "empty": 0,
+        "one": 775,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 775,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "inputs": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      },
+      "final_references": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      },
+      "final_roots": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      }
+    },
+    "topology_unlink_followup": {
+      "frames": 93000,
+      "frames_with_many": 0,
+      "frames_without_curves": 0,
+      "transfer_frames": 0,
+      "max_frame_ns": 1134751,
+      "outputs": {
+        "empty": 0,
+        "one": 93000,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 93000,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "output_roots": {
+        "empty": 0,
+        "one": 93000,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 93000,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "inputs": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      },
+      "final_references": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      },
+      "final_roots": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      }
+    }
+  },
+  "clean_over10ms": {
+    "cohort_rollback": {
+      "frames": 256,
+      "frames_with_many": 0,
+      "frames_without_curves": 0,
+      "transfer_frames": 256,
+      "max_frame_ns": 16146708,
+      "outputs": {
+        "empty": 0,
+        "one": 7340032,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 7340032,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "output_roots": {
+        "empty": 0,
+        "one": 3145728,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 3145728,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "inputs": {
+        "empty": 0,
+        "one": 11534336,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 11534336,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "final_references": {
+        "empty": 0,
+        "one": 2097152,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 2097152,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "final_roots": {
+        "empty": 0,
+        "one": 1048576,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 1048576,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      }
+    },
+    "alpha11_empty_ring": {
+      "frames": 9,
+      "frames_with_many": 0,
+      "frames_without_curves": 0,
+      "transfer_frames": 0,
+      "max_frame_ns": 26512250,
+      "outputs": {
+        "empty": 0,
+        "one": 73737,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 73737,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "output_roots": {
+        "empty": 0,
+        "one": 73737,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 73737,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "inputs": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      },
+      "final_references": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      },
+      "final_roots": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      }
+    },
+    "alpha11_long_chain": {
+      "frames": 25,
+      "frames_with_many": 0,
+      "frames_without_curves": 0,
+      "transfer_frames": 1,
+      "max_frame_ns": 26049417,
+      "outputs": {
+        "empty": 0,
+        "one": 393241,
+        "two": 24575,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 417816,
+        "percent": {
+          "one": 94.11822429011814,
+          "two": 5.881775709881862,
+          "many": 0.0
+        }
+      },
+      "output_roots": {
+        "empty": 0,
+        "one": 49,
+        "two": 1,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 50,
+        "percent": {
+          "one": 98.0,
+          "two": 2.0,
+          "many": 0.0
+        }
+      },
+      "inputs": {
+        "empty": 0,
+        "one": 786434,
+        "two": 65530,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 851964,
+        "percent": {
+          "one": 92.30836044715504,
+          "two": 7.691639552844956,
+          "many": 0.0
+        }
+      },
+      "final_references": {
+        "empty": 0,
+        "one": 393216,
+        "two": 24575,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 417791,
+        "percent": {
+          "one": 94.11787233329584,
+          "two": 5.882127666704165,
+          "many": 0.0
+        }
+      },
+      "final_roots": {
+        "empty": 0,
+        "one": 24,
+        "two": 1,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 25,
+        "percent": {
+          "one": 96.0,
+          "two": 4.0,
+          "many": 0.0
+        }
+      }
+    },
+    "alpha11_long_ring": {
+      "frames": 1106,
+      "frames_with_many": 0,
+      "frames_without_curves": 0,
+      "transfer_frames": 375,
+      "max_frame_ns": 28892000,
+      "outputs": {
+        "empty": 0,
+        "one": 27178871,
+        "two": 20656758,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 47835629,
+        "percent": {
+          "one": 56.81721254255902,
+          "two": 43.18278745744098,
+          "many": 0.0
+        }
+      },
+      "output_roots": {
+        "empty": 0,
+        "one": 9060352,
+        "two": 1106,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 9061458,
+        "percent": {
+          "one": 99.98779445868425,
+          "two": 0.012205541315757355,
+          "many": 0.0
+        }
+      },
+      "inputs": {
+        "empty": 0,
+        "one": 36238171,
+        "two": 46385651,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 82623822,
+        "percent": {
+          "one": 43.85922863747455,
+          "two": 56.14077136252545,
+          "many": 0.0
+        }
+      },
+      "final_references": {
+        "empty": 0,
+        "one": 27,
+        "two": 20656758,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 20656785,
+        "percent": {
+          "one": 0.0001307076585247898,
+          "two": 99.99986929234147,
+          "many": 0.0
+        }
+      },
+      "final_roots": {
+        "empty": 0,
+        "one": 27,
+        "two": 1106,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 1133,
+        "percent": {
+          "one": 2.383053839364519,
+          "two": 97.61694616063548,
+          "many": 0.0
+        }
+      }
+    },
+    "segments_stable": {
+      "frames": 32,
+      "frames_with_many": 0,
+      "frames_without_curves": 0,
+      "transfer_frames": 0,
+      "max_frame_ns": 20157125,
+      "outputs": {
+        "empty": 0,
+        "one": 393216,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 393216,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "output_roots": {
+        "empty": 0,
+        "one": 262144,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 262144,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "inputs": {
+        "empty": 0,
+        "one": 524288,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 524288,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "final_references": {
+        "empty": 0,
+        "one": 262144,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 262144,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "final_roots": {
+        "empty": 0,
+        "one": 131072,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 131072,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      }
+    }
+  },
+  "historical_over10ms": {
+    "segments_stable": {
+      "frames": 449,
+      "frames_with_many": 0,
+      "frames_without_curves": 0,
+      "transfer_frames": 0,
+      "max_frame_ns": 40889626,
+      "outputs": {
+        "empty": 0,
+        "one": 5517312,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 5517312,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "output_roots": {
+        "empty": 0,
+        "one": 3678208,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 3678208,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "inputs": {
+        "empty": 0,
+        "one": 7356416,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 7356416,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "final_references": {
+        "empty": 0,
+        "one": 3678208,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 3678208,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "final_roots": {
+        "empty": 0,
+        "one": 1839104,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 1839104,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      }
+    },
+    "alpha11_empty_ring": {
+      "frames": 62,
+      "frames_with_many": 0,
+      "frames_without_curves": 0,
+      "transfer_frames": 0,
+      "max_frame_ns": 29670417,
+      "outputs": {
+        "empty": 0,
+        "one": 507966,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 507966,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "output_roots": {
+        "empty": 0,
+        "one": 507966,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 507966,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "inputs": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      },
+      "final_references": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      },
+      "final_roots": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      }
+    },
+    "alpha11_long_ring": {
+      "frames": 30483,
+      "frames_with_many": 0,
+      "frames_without_curves": 0,
+      "transfer_frames": 2787,
+      "max_frame_ns": 88503126,
+      "outputs": {
+        "empty": 0,
+        "one": 749090193,
+        "two": 512219936,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 1261310129,
+        "percent": {
+          "one": 59.38984994863226,
+          "two": 40.61015005136774,
+          "many": 0.0
+        }
+      },
+      "output_roots": {
+        "empty": 0,
+        "one": 249716736,
+        "two": 30483,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 249747219,
+        "percent": {
+          "one": 99.98779445868425,
+          "two": 0.012205541315757355,
+          "many": 0.0
+        }
+      },
+      "inputs": {
+        "empty": 0,
+        "one": 998778348,
+        "two": 1050013751,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 2048792099,
+        "percent": {
+          "one": 48.749619275059494,
+          "two": 51.250380724940506,
+          "many": 0.0
+        }
+      },
+      "final_references": {
+        "empty": 0,
+        "one": 951,
+        "two": 512219936,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 512220887,
+        "percent": {
+          "one": 0.00018566208917599256,
+          "two": 99.99981433791082,
+          "many": 0.0
+        }
+      },
+      "final_roots": {
+        "empty": 0,
+        "one": 951,
+        "two": 30483,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 31434,
+        "percent": {
+          "one": 3.0253865241458295,
+          "two": 96.97461347585417,
+          "many": 0.0
+        }
+      }
+    },
+    "alpha11_long_chain": {
+      "frames": 281,
+      "frames_with_many": 0,
+      "frames_without_curves": 0,
+      "transfer_frames": 5,
+      "max_frame_ns": 47084042,
+      "outputs": {
+        "empty": 0,
+        "one": 4522265,
+        "two": 122875,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 4645140,
+        "percent": {
+          "one": 97.35476218154889,
+          "two": 2.6452378184511125,
+          "many": 0.0
+        }
+      },
+      "output_roots": {
+        "empty": 0,
+        "one": 557,
+        "two": 5,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 562,
+        "percent": {
+          "one": 99.11032028469751,
+          "two": 0.8896797153024911,
+          "many": 0.0
+        }
+      },
+      "inputs": {
+        "empty": 0,
+        "one": 9043978,
+        "two": 327650,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 9371628,
+        "percent": {
+          "one": 96.50380915674417,
+          "two": 3.4961908432558357,
+          "many": 0.0
+        }
+      },
+      "final_references": {
+        "empty": 0,
+        "one": 4521984,
+        "two": 122875,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 4644859,
+        "percent": {
+          "one": 97.35460215261648,
+          "two": 2.6453978473835265,
+          "many": 0.0
+        }
+      },
+      "final_roots": {
+        "empty": 0,
+        "one": 276,
+        "two": 5,
+        "many": 0,
+        "max_leaves": 2,
+        "nonempty": 281,
+        "percent": {
+          "one": 98.22064056939502,
+          "two": 1.7793594306049823,
+          "many": 0.0
+        }
+      }
+    },
+    "topology_connect_followup": {
+      "frames": 1,
+      "frames_with_many": 0,
+      "frames_without_curves": 0,
+      "transfer_frames": 0,
+      "max_frame_ns": 11011708,
+      "outputs": {
+        "empty": 0,
+        "one": 129,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 129,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "output_roots": {
+        "empty": 0,
+        "one": 129,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 129,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "inputs": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      },
+      "final_references": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      },
+      "final_roots": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      }
+    },
+    "topology_unlink_followup": {
+      "frames": 1,
+      "frames_with_many": 0,
+      "frames_without_curves": 0,
+      "transfer_frames": 0,
+      "max_frame_ns": 23218042,
+      "outputs": {
+        "empty": 0,
+        "one": 1,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 1,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "output_roots": {
+        "empty": 0,
+        "one": 1,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 1,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "inputs": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      },
+      "final_references": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      },
+      "final_roots": {
+        "empty": 0,
+        "one": 0,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 0,
+        "nonempty": 0,
+        "percent": {
+          "one": null,
+          "two": null,
+          "many": null
+        }
+      }
+    },
+    "cohort_rollback": {
+      "frames": 256,
+      "frames_with_many": 0,
+      "frames_without_curves": 0,
+      "transfer_frames": null,
+      "max_frame_ns": 15900416,
+      "outputs": {
+        "empty": 0,
+        "one": 7340032,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 7340032,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "output_roots": {
+        "empty": 0,
+        "one": 3145728,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 3145728,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "inputs": {
+        "empty": 0,
+        "one": 11534336,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 11534336,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "final_references": {
+        "empty": 0,
+        "one": 2097152,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 2097152,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      },
+      "final_roots": {
+        "empty": 0,
+        "one": 1048576,
+        "two": 0,
+        "many": 0,
+        "max_leaves": 1,
+        "nonempty": 1048576,
+        "percent": {
+          "one": 100.0,
+          "two": 0.0,
+          "many": 0.0
+        }
+      }
+    }
+  }
+}

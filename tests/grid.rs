@@ -42,6 +42,33 @@ fn insert(s: &mut Simulator, segment: SegmentId, position: f64) -> ItemId {
 }
 
 #[test]
+fn grid_edit_failures_stop_without_restoring_cells_or_queues() {
+    for fault in [
+        Fault::AfterEdit,
+        Fault::AfterPlan,
+        Fault::AfterMotion(1),
+        Fault::AfterCommit,
+        Fault::FinalCheck,
+    ] {
+        let mut s = stopped();
+        let id = create(&mut s, 1, straight(8));
+        insert(&mut s, id, 4.5);
+        let cell = s.cell_at(Coord { x: 2, y: 0 }).unwrap().0;
+        assert_eq!(
+            s.step_grid(GridEdit::DeleteCell { cell }, Some(fault))
+                .unwrap_err(),
+            Error::Injected
+        );
+        assert_eq!(s.failure(), Some(&Error::Injected));
+        let f = s.last_attempt().unwrap();
+        assert_eq!(f.work.undo_entries + f.geometry.undo_entries, 0);
+        assert_eq!(f.rollback_ns, 0);
+        assert!(s.cell_at(Coord { x: 2, y: 0 }).is_none());
+        assert_eq!(s.step(None, None).unwrap_err(), Error::Stopped);
+    }
+}
+
+#[test]
 fn turns_use_unit_path_length_and_boundary_item_stays_in_source() {
     let mut s = stopped();
     let id = create(
@@ -99,17 +126,6 @@ fn occupied_disconnected_and_conflicting_cells_are_rejected_atomically() {
         s.validate().unwrap();
     }
     let cells = vec![Cell::ordinary(Coord { x: 4, y: 0 }, West, East)];
-    assert_eq!(
-        s.step_grid(
-            GridEdit::Create {
-                key: LogicalKey(2),
-                cells: cells.clone()
-            },
-            Some(Fault::AfterCommit)
-        )
-        .unwrap_err(),
-        Error::Injected
-    );
     assert!(s.cell_at(Coord { x: 4, y: 0 }).is_none());
     assert_eq!(s.locate_cell(CellId(3)).unwrap_err(), Error::InvalidCell);
     let id = create(&mut s, 2, cells);
@@ -150,19 +166,6 @@ fn long_path_split_join_preserves_stable_cell_ids_with_bounded_seam_work() {
         assert_eq!(s.locate_cell(cell).unwrap(), expected);
     }
     assert_eq!(s.locate(item).unwrap(), (downstream, 0.0));
-    let before = s.export().unwrap();
-    assert_eq!(
-        s.step(
-            Some(Edit::Connect {
-                upstream,
-                downstream
-            }),
-            Some(Fault::AfterEdit)
-        )
-        .unwrap_err(),
-        Error::Injected
-    );
-    assert_eq!(s.export().unwrap(), before);
     assert_eq!(s.locate_cell(CellId(4097)).unwrap(), (downstream, 0));
     s.validate().unwrap();
     let f = s
@@ -195,7 +198,7 @@ fn merge_and_split_share_one_path_and_directions_control_links() {
             Cell::split(Coord { x: 1, y: 0 }, West, [East, South]),
         ],
     );
-    assert_eq!(s.object(id).unwrap().length, 2);
+    assert_eq!(s.object(id).unwrap().length(), 2);
     assert_eq!(s.object(id).unwrap().entry, EntryPolicy::Merge);
     assert_eq!(s.object(id).unwrap().exit, ExitPolicy::Split);
     let side = create(
@@ -228,7 +231,7 @@ fn merge_and_split_share_one_path_and_directions_control_links() {
 }
 
 #[test]
-fn insertion_preserves_neighbors_and_clear_delete_restore_all_identities() {
+fn insertion_preserves_neighbors_and_clear_delete_retire_identities() {
     let mut s = stopped();
     let id = create(&mut s, 1, straight(3));
     let a = insert(&mut s, id, 2.0);
@@ -247,18 +250,6 @@ fn insertion_preserves_neighbors_and_clear_delete_restore_all_identities() {
         Error::InsufficientSpace
     );
     assert_eq!(s.export().unwrap(), before);
-    for edit in [
-        GridEdit::Clear { segment: id },
-        GridEdit::Delete { segment: id },
-    ] {
-        assert_eq!(
-            s.step_grid(edit, Some(Fault::AfterCommit)).unwrap_err(),
-            Error::Injected
-        );
-        assert_eq!(s.export().unwrap(), before);
-        assert_eq!(s.locate_cell(CellId(2)).unwrap(), (id, 1));
-        s.validate().unwrap();
-    }
     s.step_grid(GridEdit::Clear { segment: id }, None).unwrap();
     for item in [a, b, middle] {
         assert_eq!(s.locate(item).unwrap_err(), Error::InvalidItem);
@@ -280,22 +271,12 @@ fn insertion_preserves_neighbors_and_clear_delete_restore_all_identities() {
 }
 
 #[test]
-fn deleting_one_cell_preserves_neighbor_positions_and_rolls_back_all_cuts() {
+fn deleting_one_cell_preserves_neighbor_positions() {
     let mut s = stopped();
     let old = s.add_grid_path(LogicalKey(1), &straight(8192)).unwrap();
     let before_cell = insert(&mut s, old, 4000.5);
     let inside = insert(&mut s, old, 4096.5);
     let after_cell = insert(&mut s, old, 5000.5);
-    let before = s.export().unwrap();
-    assert_eq!(
-        s.step_grid(
-            GridEdit::DeleteCell { cell: CellId(4097) },
-            Some(Fault::AfterCommit)
-        )
-        .unwrap_err(),
-        Error::Injected
-    );
-    assert_eq!(s.export().unwrap(), before);
     assert_eq!(s.locate_cell(CellId(4097)).unwrap(), (old, 4096));
     let f = s
         .step_grid(GridEdit::DeleteCell { cell: CellId(4097) }, None)
@@ -329,7 +310,7 @@ fn internal_devices_cut_at_ownership_boundary_and_keep_main_route() {
     let EditResult::Rewired(up) = f.edit.unwrap() else {
         panic!()
     };
-    assert_eq!(s.object(up).unwrap().length, 6);
+    assert_eq!(s.object(up).unwrap().length(), 6);
     let down = s.locate_cell(CellId(7)).unwrap().0;
     assert_eq!(
         s.object(up).unwrap().output,
@@ -339,19 +320,6 @@ fn internal_devices_cut_at_ownership_boundary_and_keep_main_route() {
         }
     );
     let merge_device = Cell::merge(Coord { x: 2, y: 0 }, [West, North], East);
-    let before = s.export().unwrap();
-    assert_eq!(
-        s.step_grid(
-            GridEdit::Replace {
-                cell: CellId(3),
-                device: merge_device
-            },
-            Some(Fault::AfterCommit)
-        )
-        .unwrap_err(),
-        Error::Injected
-    );
-    assert_eq!(s.export().unwrap(), before);
     s.step_grid(
         GridEdit::Replace {
             cell: CellId(3),
@@ -361,7 +329,7 @@ fn internal_devices_cut_at_ownership_boundary_and_keep_main_route() {
     )
     .unwrap();
     let both = s.locate_cell(CellId(3)).unwrap().0;
-    assert_eq!(s.object(both).unwrap().length, 4);
+    assert_eq!(s.object(both).unwrap().length(), 4);
     assert_eq!(s.object(both).unwrap().entry, EntryPolicy::Merge);
     assert_eq!(s.object(both).unwrap().exit, ExitPolicy::Split);
     assert_eq!(s.grid_location(item).unwrap().position.x, 4);
@@ -416,7 +384,7 @@ fn internal_source_and_terminal_form_explicit_disconnected_boundaries() {
     assert_ne!(terminal, source);
     let remaining = s.locate_cell(CellId(7)).unwrap().0;
     assert_eq!(s.object(remaining).unwrap().inputs[0], Input::Free);
-    assert_eq!(s.object(terminal).unwrap().length, 4);
+    assert_eq!(s.object(terminal).unwrap().length(), 4);
     s.validate().unwrap();
 }
 

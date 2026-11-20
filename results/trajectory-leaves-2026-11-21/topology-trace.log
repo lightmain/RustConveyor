@@ -1,0 +1,19 @@
+DONE topology frames=3100
+       14.53 real        14.43 user         0.08 sys
+            22364160  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                1766  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   4  messages sent
+                   0  messages received
+                   0  signals received
+                  30  voluntary context switches
+                 266  involuntary context switches
+        340679758703  instructions retired
+         58411950076  cycles elapsed
+            15335784  peak memory footprint

@@ -33,7 +33,7 @@ fn measured_step<W: Write>(
                     "connect rejected: attempt={} up_head={:?} down_length={} down_sum={:.17} down_space={:.17}",
                     context.attempt,
                     up.queue.head_distance(),
-                    down.length,
+                    down.length(),
                     down.queue.distance_sum(),
                     down.entrance_space()
                 );
@@ -584,7 +584,7 @@ pub fn rollback<W: Write>(
     for n in [1000, 10000, 100000, 1000000] {
         for segments in [1, 16] {
             for repeat in 0..repeats {
-                let mut sim = Scenario {
+                let scenario = Scenario {
                     name: "rollback",
                     blocks: n,
                     items: n,
@@ -592,9 +592,9 @@ pub fn rollback<W: Write>(
                     tight: false,
                     tiny: true,
                     flowing: false,
-                }
-                .warmed_build()?;
+                };
                 for attempt in 0..frames {
+                    let mut sim = scenario.warmed_build()?;
                     let start = Instant::now();
                     let fault = if attempt % 2 == 0 {
                         Fault::AfterMotion(segments.min(5))
@@ -602,12 +602,14 @@ pub fn rollback<W: Write>(
                         Fault::FinalCheck
                     };
                     if !matches!(sim.step(None, Some(fault)), Err(Error::Injected)) {
-                        return Err("unexpected rollback outcome".into());
+                        return Err("unexpected failure outcome".into());
+                    }
+                    if !matches!(sim.step(None, None), Err(Error::Stopped)) {
+                        return Err("failed world continued running".into());
                     }
                     let frame = sim.last_attempt().unwrap().clone();
-                    recorder.record("rollback", repeat, attempt, frame, start)?;
+                    recorder.record("failure_stop", repeat, attempt, frame, start)?;
                 }
-                sim.validate()?;
             }
         }
     }
@@ -668,12 +670,7 @@ pub fn diagnostics<W: Write, A: Write>(
                 at: 1.0 + (attempt * 7919 % 999999) as f64,
             }
         };
-        let fault = if attempt % 7 == 0 {
-            Some(Fault::FinalCheck)
-        } else {
-            None
-        };
-        let result = sim.step(Some(edit), fault);
+        let result = sim.step(Some(edit), None);
         if let Ok(ref frame) = result {
             match frame.edit.unwrap() {
                 EditResult::Cut {

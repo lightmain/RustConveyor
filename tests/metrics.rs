@@ -40,10 +40,18 @@ fn readonly_work_and_trajectory_cleanup_include_failed_attempts() {
     assert_eq!(f.planning.predictions, 1);
     assert!(f.work.read_nodes > 0);
     assert!(f.work.read_items > 0);
-    assert!(f.planning.trajectory_nodes > 0);
+    assert_eq!(f.planning.trajectory_nodes, 0);
     assert_eq!(f.planning.trajectory_nodes, f.planning.trajectory_released);
-    assert!(f.planning.trajectory_bytes > 0);
+    assert_eq!(f.planning.trajectory_bytes, 0);
+    assert_eq!(f.planning.trajectory_buffers, 0);
+    assert_eq!(f.planning.trajectory_buffers_released, 0);
     assert!(f.diagnostics.is_empty());
+    assert_eq!(
+        sim.step(None, None).unwrap_err(),
+        rust_conveyor::Error::Stopped
+    );
+    let mut sim = Simulator::new(Config::default()).unwrap();
+    sim.add_segment(2, &[0.125, 0.25, 0.25]).unwrap();
     sim.capture_diagnostics(true);
     assert!(!sim.step(None, None).unwrap().diagnostics.is_empty());
 }

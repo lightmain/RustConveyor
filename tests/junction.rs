@@ -1,5 +1,5 @@
 use rust_conveyor::ports::{Input, Output};
-use rust_conveyor::simulation::{Config, Fault, ObjectKind, Simulator};
+use rust_conveyor::simulation::{Config, ObjectKind, Simulator};
 use rust_conveyor::topology::{Edit, EditResult};
 use rust_conveyor::{Error, ItemId, LogicalKey};
 
@@ -36,7 +36,7 @@ fn folded_merge_has_no_hidden_one_item_gate_at_first_cell_tail() {
         panic!()
     };
     assert_eq!(downstream, None);
-    assert_eq!(s.object(node).unwrap().length, 3);
+    assert_eq!(s.object(node).unwrap().length(), 3);
     assert_eq!(f.stats.blocks, 3);
     assert_eq!(f.stats.consumed, 2);
     assert_eq!(f.stats.items, 0);
@@ -74,14 +74,6 @@ fn frozen_ring_source_keeps_follower_motion_when_head_is_admitted_later() {
             .unwrap();
         sim.link(source, node, 0).unwrap();
         sim.link(node, source, 0).unwrap();
-        let before = sim.export().unwrap();
-        assert_eq!(
-            sim.step(None, Some(Fault::AfterReservation)).unwrap_err(),
-            Error::Injected
-        );
-        assert_eq!(sim.export().unwrap(), before);
-        assert!(sim.last_attempt().unwrap().planning.finalizations > 0);
-        sim.validate().unwrap();
         let f = sim.step(None, None).unwrap();
         assert_eq!(f.planning.seeds, 1);
         assert_eq!(sim.locate(ItemId(1)).unwrap(), (node, 0.0));
@@ -244,7 +236,7 @@ fn middle_and_end_cells_keep_exact_ownership() {
         assert_eq!(s.stats().blocks, 4);
         assert_eq!(s.stats().segments, usize::from(at > 0.0));
         assert_eq!(downstream, None);
-        assert_eq!(s.object(node).unwrap().length, 4 - at as u32);
+        assert_eq!(s.object(node).unwrap().length(), 4 - at as u32);
         for (item, _, pos) in before {
             let (owner, local) = s.locate(item).unwrap();
             if pos < at {
@@ -346,23 +338,9 @@ fn upstream_competition_and_output_block_release_are_deterministic() {
 }
 
 #[test]
-fn creation_and_arbitration_rollback_restore_priority_ids_and_handles() {
+fn creation_and_arbitration_preserve_priority_and_reject_unsupported_cut() {
     let mut s = Simulator::new(Config::default()).unwrap();
     let old = s.add_segment(1, &[]).unwrap();
-    let before = s.stats();
-    assert_eq!(
-        s.step(
-            Some(Edit::Junction {
-                segment: old,
-                at: 0.0,
-                side: None
-            }),
-            Some(Fault::AfterEdit)
-        )
-        .unwrap_err(),
-        Error::Injected
-    );
-    assert_eq!(s.stats(), before);
     assert!(s.object(old).is_ok());
     let f = s
         .step(
@@ -396,7 +374,6 @@ fn creation_and_arbitration_rollback_restore_priority_ids_and_handles() {
         },
     )
     .unwrap();
-    assert!(s.step(None, Some(Fault::AfterCommit)).is_err());
     assert_eq!(s.object(node).unwrap().priority, 0);
     assert_eq!(s.stats().produced, 0);
     assert_eq!(
@@ -438,20 +415,6 @@ fn specialized_input_rewire_is_atomic_and_keeps_reciprocal_links() {
     let EditResult::Junction { node, .. } = frame.edit.unwrap() else {
         panic!()
     };
-    let before = sim.export().unwrap();
-    assert_eq!(
-        sim.step(
-            Some(Edit::JunctionInput {
-                node,
-                slot: 1,
-                input: Input::Upstream(b)
-            }),
-            Some(Fault::AfterEdit)
-        )
-        .unwrap_err(),
-        Error::Injected
-    );
-    assert_eq!(sim.export().unwrap(), before);
     assert_eq!(sim.object(node).unwrap().inputs[1], Input::Upstream(a));
     sim.step(
         Some(Edit::JunctionInput {

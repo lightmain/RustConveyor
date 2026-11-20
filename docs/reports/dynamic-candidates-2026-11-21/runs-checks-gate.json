@@ -1,0 +1,132 @@
+[
+  {
+    "scene": "gate",
+    "variant": "before",
+    "seconds": 0.5572775000473484,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-before",
+      "gate",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-gate-before.states"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "gate",
+    "variant": "after",
+    "seconds": 0.4321972500765696,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-after",
+      "gate",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-gate-after.states"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "cohort",
+    "variant": "before",
+    "seconds": 3.6397257919888943,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-before",
+      "cohort",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-cohort-before.states"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "cohort",
+    "variant": "after",
+    "seconds": 2.363706332980655,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-after",
+      "cohort",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-cohort-after.states"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "candidate_changes",
+    "variant": "before",
+    "seconds": 0.06618491699919105,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-before",
+      "candidate_changes",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-candidate_changes-before.states"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "candidate_changes",
+    "variant": "after",
+    "seconds": 0.046723959036171436,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-after",
+      "candidate_changes",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-candidate_changes-after.states"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "zero_speed",
+    "variant": "before",
+    "seconds": 0.06335816695354879,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-before",
+      "zero_speed",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-zero_speed-before.states"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "zero_speed",
+    "variant": "after",
+    "seconds": 0.04005345795303583,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-after",
+      "zero_speed",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-zero_speed-after.states"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "multi_gaps",
+    "variant": "before",
+    "seconds": 15.397708999924362,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-before",
+      "multi_gaps",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-multi_gaps-before.states"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "multi_gaps",
+    "variant": "after",
+    "seconds": 8.562089041108266,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-after",
+      "multi_gaps",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-multi_gaps-after.states"
+    ],
+    "returncode": 0
+  }
+]

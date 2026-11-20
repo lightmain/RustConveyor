@@ -1,0 +1,13 @@
+{
+  "command": [
+    "/usr/bin/sample",
+    "92720",
+    "8",
+    "1",
+    "-file",
+    "/tmp/rust-conveyor-long-ring-planning/sample.txt"
+  ],
+  "sample_exit": 255,
+  "replay_exit": 0,
+  "scope": "diagnostic sampling only; exclude timings from clean distribution"
+}

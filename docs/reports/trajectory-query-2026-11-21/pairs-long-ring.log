@@ -1,0 +1,4 @@
+2026-11-21 03:34:26 ['/tmp/rust-conveyor-query-opt-20261121/before', 'long_ring', '/tmp/rust-conveyor-query-opt-20261121/long_ring-before.csv', '10000']
+2026-11-21 03:35:59 DONE long_ring before
+2026-11-21 03:35:59 ['/tmp/rust-conveyor-query-opt-20261121/after', 'long_ring', '/tmp/rust-conveyor-query-opt-20261121/long_ring-after.csv', '10000']
+2026-11-21 03:37:33 DONE long_ring after

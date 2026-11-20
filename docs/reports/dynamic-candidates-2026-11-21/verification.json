@@ -1,0 +1,57 @@
+{
+  "paired_timing_rows": 439856,
+  "semantic_differences": 0,
+  "unexpected_errors": 0,
+  "checkpoints": {
+    "zero_speed": {
+      "bytes": 412536,
+      "sha256": "d44f010eb8f1edbe5e15d9af4c2f2b95ad5b3ebfe713af80e5b5b6fa5d3f3b7e",
+      "exact_match": true
+    },
+    "long_ring": {
+      "bytes": 15695479,
+      "sha256": "d41fd8e743f93a36f3b89ffaa07b42042ee5db7f80c76d4998852738eb8c0706",
+      "exact_match": true
+    },
+    "gate": {
+      "bytes": 48934,
+      "sha256": "18382b0220fc526d90c926e3bb351ffb6d85aee0d6a4f9fed48a53ea60c03b42",
+      "exact_match": true
+    },
+    "segments_empty": {
+      "bytes": 3433613,
+      "sha256": "796539ffaceef09b78af9c03258097e6078c63d225685ca633671210298ba482",
+      "exact_match": true
+    },
+    "multi_gaps": {
+      "bytes": 33414374,
+      "sha256": "0ddb28baff9fa2038e272b9954881d306f6829261faf8007a662e703cf1abf8d",
+      "exact_match": true
+    },
+    "empty_ring": {
+      "bytes": 4865878,
+      "sha256": "4d86158f3801a4f0c42e3edb03f0770177647caa64a80bb65902152f27cfdbff",
+      "exact_match": true
+    },
+    "candidate_changes": {
+      "bytes": 489932,
+      "sha256": "31881420bd79a7c3a3c6de8fe9b889b39a31083f5d59e78f693ddd974fca171a",
+      "exact_match": true
+    },
+    "segments_stable": {
+      "bytes": 143593613,
+      "sha256": "acd83cad5951bb86208fb83f3cc60e4dea0131ff00b081f00ce32712d8e01720",
+      "exact_match": true
+    },
+    "long_chain": {
+      "bytes": 12653922,
+      "sha256": "0fd651d671376e032ccc57643634f0a304ed425745f5b244275b9a4c74158eed",
+      "exact_match": true
+    },
+    "cohort": {
+      "bytes": 9568571,
+      "sha256": "f48a759330d2a9ae96f3c711d00498e7d20d0a15af2233434699a91f1f64dcd1",
+      "exact_match": true
+    }
+  }
+}

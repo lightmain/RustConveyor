@@ -1,0 +1,254 @@
+[
+  {
+    "scene": "segments_stable",
+    "variant": "before",
+    "seconds": 79.27249708306044,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/before",
+      "segments_stable",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/segments_stable-before.csv",
+      "10000"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "segments_stable",
+    "variant": "after",
+    "seconds": 54.582501667086035,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/after",
+      "segments_stable",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/segments_stable-after.csv",
+      "10000"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "segments_empty",
+    "variant": "before",
+    "seconds": 14.634312000009231,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/before",
+      "segments_empty",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/segments_empty-before.csv",
+      "10000"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "segments_empty",
+    "variant": "after",
+    "seconds": 9.520581082906574,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/after",
+      "segments_empty",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/segments_empty-after.csv",
+      "10000"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "empty_ring",
+    "variant": "before",
+    "seconds": 57.82431987498421,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/before",
+      "empty_ring",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/empty_ring-before.csv",
+      "10000"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "empty_ring",
+    "variant": "after",
+    "seconds": 32.29771895799786,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/after",
+      "empty_ring",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/empty_ring-after.csv",
+      "10000"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "long_chain",
+    "variant": "before",
+    "seconds": 69.2699786669109,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/before",
+      "long_chain",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/long_chain-before.csv",
+      "10000"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "long_chain",
+    "variant": "after",
+    "seconds": 41.01338633301202,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/after",
+      "long_chain",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/long_chain-after.csv",
+      "10000"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "topology",
+    "variant": "before",
+    "seconds": 13.62298008298967,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/before",
+      "topology",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/topology-before.csv",
+      "3100"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "topology",
+    "variant": "after",
+    "seconds": 7.684733083005995,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/after",
+      "topology",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/topology-after.csv",
+      "3100"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "cohort",
+    "variant": "before",
+    "seconds": 3.891196000040509,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/before",
+      "cohort",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/cohort-before.csv",
+      "256"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "cohort",
+    "variant": "after",
+    "seconds": 2.355678917025216,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/after",
+      "cohort",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/cohort-after.csv",
+      "256"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "candidate_changes",
+    "variant": "before",
+    "seconds": 0.06708383304066956,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/before",
+      "candidate_changes",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/candidate_changes-before.csv",
+      "1500"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "candidate_changes",
+    "variant": "after",
+    "seconds": 0.05274112499319017,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/after",
+      "candidate_changes",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/candidate_changes-after.csv",
+      "1500"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "zero_speed",
+    "variant": "before",
+    "seconds": 0.06361537496559322,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/before",
+      "zero_speed",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/zero_speed-before.csv",
+      "1500"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "zero_speed",
+    "variant": "after",
+    "seconds": 0.043839958030730486,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/after",
+      "zero_speed",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/zero_speed-after.csv",
+      "1500"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "multi_gaps",
+    "variant": "before",
+    "seconds": 14.920980875031091,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/before",
+      "multi_gaps",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/multi_gaps-before.csv",
+      "1500"
+    ],
+    "returncode": 0
+  },
+  {
+    "scene": "multi_gaps",
+    "variant": "after",
+    "seconds": 8.485380208003335,
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/after",
+      "multi_gaps",
+      "/tmp/rust-conveyor-dynamic-no-recovery-20261121/multi_gaps-after.csv",
+      "1500"
+    ],
+    "returncode": 0
+  }
+]

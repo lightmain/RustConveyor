@@ -1,0 +1,28 @@
+2026-11-21 03:38:27 ['/tmp/rust-conveyor-query-opt-20261121/before', 'segments_stable', '/tmp/rust-conveyor-query-opt-20261121/segments_stable-before.csv', '10000']
+2026-11-21 03:39:45 DONE segments_stable before
+2026-11-21 03:39:45 ['/tmp/rust-conveyor-query-opt-20261121/after', 'segments_stable', '/tmp/rust-conveyor-query-opt-20261121/segments_stable-after.csv', '10000']
+2026-11-21 03:41:00 DONE segments_stable after
+2026-11-21 03:41:00 ['/tmp/rust-conveyor-query-opt-20261121/before', 'segments_empty', '/tmp/rust-conveyor-query-opt-20261121/segments_empty-before.csv', '10000']
+2026-11-21 03:41:14 DONE segments_empty before
+2026-11-21 03:41:14 ['/tmp/rust-conveyor-query-opt-20261121/after', 'segments_empty', '/tmp/rust-conveyor-query-opt-20261121/segments_empty-after.csv', '10000']
+2026-11-21 03:41:29 DONE segments_empty after
+2026-11-21 03:41:29 ['/tmp/rust-conveyor-query-opt-20261121/before', 'empty_ring', '/tmp/rust-conveyor-query-opt-20261121/empty_ring-before.csv', '10000']
+2026-11-21 03:42:28 DONE empty_ring before
+2026-11-21 03:42:28 ['/tmp/rust-conveyor-query-opt-20261121/after', 'empty_ring', '/tmp/rust-conveyor-query-opt-20261121/empty_ring-after.csv', '10000']
+2026-11-21 03:43:26 DONE empty_ring after
+2026-11-21 03:43:26 ['/tmp/rust-conveyor-query-opt-20261121/before', 'long_chain', '/tmp/rust-conveyor-query-opt-20261121/long_chain-before.csv', '10000']
+2026-11-21 03:44:36 DONE long_chain before
+2026-11-21 03:44:36 ['/tmp/rust-conveyor-query-opt-20261121/after', 'long_chain', '/tmp/rust-conveyor-query-opt-20261121/long_chain-after.csv', '10000']
+2026-11-21 03:45:47 DONE long_chain after
+2026-11-21 03:45:47 ['/tmp/rust-conveyor-query-opt-20261121/before', 'topology', '/tmp/rust-conveyor-query-opt-20261121/topology-before.csv', '3100']
+2026-11-21 03:46:01 DONE topology before
+2026-11-21 03:46:01 ['/tmp/rust-conveyor-query-opt-20261121/after', 'topology', '/tmp/rust-conveyor-query-opt-20261121/topology-after.csv', '3100']
+2026-11-21 03:46:14 DONE topology after
+2026-11-21 03:46:14 ['/tmp/rust-conveyor-query-opt-20261121/before', 'cohort', '/tmp/rust-conveyor-query-opt-20261121/cohort-before.csv', '256']
+2026-11-21 03:46:19 DONE cohort before
+2026-11-21 03:46:19 ['/tmp/rust-conveyor-query-opt-20261121/after', 'cohort', '/tmp/rust-conveyor-query-opt-20261121/cohort-after.csv', '256']
+2026-11-21 03:46:23 DONE cohort after
+2026-11-21 03:46:23 ['/tmp/rust-conveyor-query-opt-20261121/after', 'long_ring', '/tmp/rust-conveyor-query-opt-20261121/long_ring_reverse-after.csv', '10000']
+2026-11-21 03:47:57 DONE long_ring_reverse after
+2026-11-21 03:47:57 ['/tmp/rust-conveyor-query-opt-20261121/before', 'long_ring', '/tmp/rust-conveyor-query-opt-20261121/long_ring_reverse-before.csv', '10000']
+2026-11-21 03:49:31 DONE long_ring_reverse before

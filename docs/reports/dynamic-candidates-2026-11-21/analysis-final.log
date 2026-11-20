@@ -1,0 +1,11 @@
+long_ring mean 9.656520179600001 5.101664614900001 p99 17.972973510000003 8.76446441 >10ms 1701 28 RSS {'before': {'peak_rss_bytes': 88375296}, 'after': {'peak_rss_bytes': 55312384}}
+long_ring_reverse mean 9.330634334 4.9332604156999995 p99 17.52041209 8.824253660000002 >10ms 1392 48 RSS {'before': {'peak_rss_bytes': 89767936}, 'after': {'peak_rss_bytes': 55312384}}
+segments_stable mean 7.6652139959 5.2445683078 p99 9.763393740000003 6.6253978500000015 >10ms 91 15 RSS {'before': {'peak_rss_bytes': 112934912}, 'after': {'peak_rss_bytes': 93634560}}
+segments_empty mean 1.4157683774999998 0.9170595361 p99 1.7311469300000004 1.1025212500000006 >10ms 0 0 RSS {'before': {'peak_rss_bytes': 28229632}, 'after': {'peak_rss_bytes': 27115520}}
+empty_ring mean 5.635864562199999 3.1137430109 p99 6.362798330000004 3.5614734300000004 >10ms 12 0 RSS {'before': {'peak_rss_bytes': 35258368}, 'after': {'peak_rss_bytes': 33341440}}
+long_chain mean 6.7658825955 3.9778551553000003 p99 8.41800641 5.580963250000006 >10ms 36 7 RSS {'before': {'peak_rss_bytes': 88145920}, 'after': {'peak_rss_bytes': 53788672}}
+topology mean 0.034943216129032256 0.019396274412156758 p99 0.051458 0.028792 >10ms 0 0 RSS {'before': {'peak_rss_bytes': 20807680}, 'after': {'peak_rss_bytes': 21086208}}
+cohort mean 11.55467449609375 6.195611046875 p99 22.000431099999997 11.403895349999999 >10ms 232 14 RSS {'before': {'peak_rss_bytes': 100614144}, 'after': {'peak_rss_bytes': 46645248}}
+candidate_changes mean 0.023445000666666667 0.01130218 p99 0.04379284 0.020420589999999995 >10ms 0 0 RSS {'before': {'peak_rss_bytes': 13369344}, 'after': {'peak_rss_bytes': 13189120}}
+zero_speed mean 0.020868289333333335 0.008692873333333333 p99 0.02828040999999997 0.015042409999999999 >10ms 0 0 RSS {'before': {'peak_rss_bytes': 13058048}, 'after': {'peak_rss_bytes': 13156352}}
+multi_gaps mean 9.015239641333334 4.826481139999999 p99 16.775537229999998 8.1246795 >10ms 75 4 RSS {'before': {'peak_rss_bytes': 80068608}, 'after': {'peak_rss_bytes': 46202880}}

@@ -219,12 +219,6 @@ fn full_ring_external_producer_waits_and_device_rewire_is_safe() {
         },
     )
     .unwrap();
-    let before = sim.export().unwrap();
-    assert_eq!(
-        sim.step(None, Some(Fault::AfterPlan)).unwrap_err(),
-        Error::Injected
-    );
-    assert_eq!(sim.export().unwrap(), before);
     for frame in 0..1000 {
         sim.step(None, None)
             .unwrap_or_else(|e| panic!("device frame={frame} {e:?}"));
@@ -355,7 +349,7 @@ fn last_merge_self_link_bad_closure_and_duplicate_keys_are_atomic() {
 }
 
 #[test]
-fn seed_plan_motion_commit_failures_restore_world_and_retry() {
+fn seed_plan_motion_commit_failures_stop_world_without_recovery() {
     for fault in [
         Fault::AfterSeed,
         Fault::AfterPlan,
@@ -363,18 +357,12 @@ fn seed_plan_motion_commit_failures_restore_world_and_retry() {
         Fault::AfterCommit,
         Fault::FinalCheck,
     ] {
-        let (mut a, ids_a) = ring(2, 255.0 / 1024.0, 1.0 / 256.0, false);
-        let (mut b, ids_b) = ring(2, 255.0 / 1024.0, 1.0 / 256.0, false);
-        let before = a.export().unwrap();
-        let stats = a.stats();
+        let (mut a, _) = ring(2, 255.0 / 1024.0, 1.0 / 256.0, false);
         assert_eq!(a.step(None, Some(fault)).unwrap_err(), Error::Injected);
-        assert_eq!(a.export().unwrap(), before);
-        assert_eq!(a.stats(), stats);
         assert!(a.last_attempt().unwrap().planning.seed_predictions > 0);
-        a.validate().unwrap();
-        a.step(None, None).unwrap();
-        b.step(None, None).unwrap();
-        assert_eq!(ordered_positions(&a, &ids_a), ordered_positions(&b, &ids_b));
+        assert_eq!(a.last_attempt().unwrap().work.undo_entries, 0);
+        assert_eq!(a.failure(), Some(&Error::Injected));
+        assert_eq!(a.step(None, None).unwrap_err(), Error::Stopped);
     }
 }
 

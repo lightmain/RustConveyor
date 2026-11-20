@@ -1,0 +1,978 @@
+[
+  {
+    "version": "current",
+    "case": "ring",
+    "frames": 3200,
+    "repeat": "deep",
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-current",
+      "ring",
+      "3200"
+    ],
+    "started": "2026-11-20T16:10:58.312045+08:00",
+    "returncode": 0,
+    "binary_sha256": "cf3b0167cf877663c8ef79449f9f04669ab3600ee01e32758ebb709ed5a92740",
+    "csv": "cpu-current-ring-deep.csv",
+    "log": "cpu-current-ring-deep.log"
+  },
+  {
+    "version": "baseline",
+    "case": "ring",
+    "frames": 512,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-baseline",
+      "ring",
+      "512"
+    ],
+    "started": "2026-11-20T16:11:27.961405+08:00",
+    "returncode": 0,
+    "binary_sha256": "91eb637ab7db8836eb840e459900a805997b8f2d07fe455fc098ad6a619ae08f",
+    "csv": "cpu-baseline-ring-0.csv",
+    "log": "cpu-baseline-ring-0.log"
+  },
+  {
+    "version": "current",
+    "case": "ring",
+    "frames": 512,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-current",
+      "ring",
+      "512"
+    ],
+    "started": "2026-11-20T16:11:33.798577+08:00",
+    "returncode": 0,
+    "binary_sha256": "cf3b0167cf877663c8ef79449f9f04669ab3600ee01e32758ebb709ed5a92740",
+    "csv": "cpu-current-ring-0.csv",
+    "log": "cpu-current-ring-0.log"
+  },
+  {
+    "version": "nosummary",
+    "case": "ring",
+    "frames": 512,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-nosummary",
+      "ring",
+      "512"
+    ],
+    "started": "2026-11-20T16:11:39.628439+08:00",
+    "returncode": 0,
+    "binary_sha256": "5dbd3a337167e946bc23765af1e69c71829c1194ccff13a4c7241098b5f343fd",
+    "csv": "cpu-nosummary-ring-0.csv",
+    "log": "cpu-nosummary-ring-0.log"
+  },
+  {
+    "version": "noheight",
+    "case": "ring",
+    "frames": 512,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-noheight",
+      "ring",
+      "512"
+    ],
+    "started": "2026-11-20T16:11:45.792874+08:00",
+    "returncode": 0,
+    "binary_sha256": "a0c3e8e785536a737d4a391f65420d06431dc14e1762cfccea90f21a3a688213",
+    "csv": "cpu-noheight-ring-0.csv",
+    "log": "cpu-noheight-ring-0.log"
+  },
+  {
+    "version": "nosync",
+    "case": "ring",
+    "frames": 512,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-nosync",
+      "ring",
+      "512"
+    ],
+    "started": "2026-11-20T16:11:51.893665+08:00",
+    "returncode": 0,
+    "binary_sha256": "95d550bdb752480d6d3fef782ad69d16cc82fef8cb27e5a897bbca849b55237f",
+    "csv": "cpu-nosync-ring-0.csv",
+    "log": "cpu-nosync-ring-0.log"
+  },
+  {
+    "version": "all",
+    "case": "ring",
+    "frames": 512,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-all",
+      "ring",
+      "512"
+    ],
+    "started": "2026-11-20T16:11:58.157417+08:00",
+    "returncode": 0,
+    "binary_sha256": "a79455fc1e8b0e5b908ddb6bd77a9e7a139e735194e2a3edd1a7cacd94c0fb0d",
+    "csv": "cpu-all-ring-0.csv",
+    "log": "cpu-all-ring-0.log"
+  },
+  {
+    "version": "baseline",
+    "case": "chain",
+    "frames": 256,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-baseline",
+      "chain",
+      "256"
+    ],
+    "started": "2026-11-20T16:12:03.946134+08:00",
+    "returncode": 0,
+    "binary_sha256": "91eb637ab7db8836eb840e459900a805997b8f2d07fe455fc098ad6a619ae08f",
+    "csv": "cpu-baseline-chain-0.csv",
+    "log": "cpu-baseline-chain-0.log"
+  },
+  {
+    "version": "current",
+    "case": "chain",
+    "frames": 256,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-current",
+      "chain",
+      "256"
+    ],
+    "started": "2026-11-20T16:12:06.561509+08:00",
+    "returncode": 0,
+    "binary_sha256": "cf3b0167cf877663c8ef79449f9f04669ab3600ee01e32758ebb709ed5a92740",
+    "csv": "cpu-current-chain-0.csv",
+    "log": "cpu-current-chain-0.log"
+  },
+  {
+    "version": "nosummary",
+    "case": "chain",
+    "frames": 256,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-nosummary",
+      "chain",
+      "256"
+    ],
+    "started": "2026-11-20T16:12:09.436877+08:00",
+    "returncode": 0,
+    "binary_sha256": "5dbd3a337167e946bc23765af1e69c71829c1194ccff13a4c7241098b5f343fd",
+    "csv": "cpu-nosummary-chain-0.csv",
+    "log": "cpu-nosummary-chain-0.log"
+  },
+  {
+    "version": "noheight",
+    "case": "chain",
+    "frames": 256,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-noheight",
+      "chain",
+      "256"
+    ],
+    "started": "2026-11-20T16:12:12.154926+08:00",
+    "returncode": 0,
+    "binary_sha256": "a0c3e8e785536a737d4a391f65420d06431dc14e1762cfccea90f21a3a688213",
+    "csv": "cpu-noheight-chain-0.csv",
+    "log": "cpu-noheight-chain-0.log"
+  },
+  {
+    "version": "nosync",
+    "case": "chain",
+    "frames": 256,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-nosync",
+      "chain",
+      "256"
+    ],
+    "started": "2026-11-20T16:12:14.820791+08:00",
+    "returncode": 0,
+    "binary_sha256": "95d550bdb752480d6d3fef782ad69d16cc82fef8cb27e5a897bbca849b55237f",
+    "csv": "cpu-nosync-chain-0.csv",
+    "log": "cpu-nosync-chain-0.log"
+  },
+  {
+    "version": "all",
+    "case": "chain",
+    "frames": 256,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-all",
+      "chain",
+      "256"
+    ],
+    "started": "2026-11-20T16:12:17.785612+08:00",
+    "returncode": 0,
+    "binary_sha256": "a79455fc1e8b0e5b908ddb6bd77a9e7a139e735194e2a3edd1a7cacd94c0fb0d",
+    "csv": "cpu-all-chain-0.csv",
+    "log": "cpu-all-chain-0.log"
+  },
+  {
+    "version": "baseline",
+    "case": "empty_ring",
+    "frames": 256,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-baseline",
+      "empty_ring",
+      "256"
+    ],
+    "started": "2026-11-20T16:12:20.463616+08:00",
+    "returncode": 0,
+    "binary_sha256": "91eb637ab7db8836eb840e459900a805997b8f2d07fe455fc098ad6a619ae08f",
+    "csv": "cpu-baseline-empty_ring-0.csv",
+    "log": "cpu-baseline-empty_ring-0.log"
+  },
+  {
+    "version": "current",
+    "case": "empty_ring",
+    "frames": 256,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-current",
+      "empty_ring",
+      "256"
+    ],
+    "started": "2026-11-20T16:12:22.881041+08:00",
+    "returncode": 0,
+    "binary_sha256": "cf3b0167cf877663c8ef79449f9f04669ab3600ee01e32758ebb709ed5a92740",
+    "csv": "cpu-current-empty_ring-0.csv",
+    "log": "cpu-current-empty_ring-0.log"
+  },
+  {
+    "version": "nosummary",
+    "case": "empty_ring",
+    "frames": 256,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-nosummary",
+      "empty_ring",
+      "256"
+    ],
+    "started": "2026-11-20T16:12:25.633079+08:00",
+    "returncode": 0,
+    "binary_sha256": "5dbd3a337167e946bc23765af1e69c71829c1194ccff13a4c7241098b5f343fd",
+    "csv": "cpu-nosummary-empty_ring-0.csv",
+    "log": "cpu-nosummary-empty_ring-0.log"
+  },
+  {
+    "version": "noheight",
+    "case": "empty_ring",
+    "frames": 256,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-noheight",
+      "empty_ring",
+      "256"
+    ],
+    "started": "2026-11-20T16:12:28.232386+08:00",
+    "returncode": 0,
+    "binary_sha256": "a0c3e8e785536a737d4a391f65420d06431dc14e1762cfccea90f21a3a688213",
+    "csv": "cpu-noheight-empty_ring-0.csv",
+    "log": "cpu-noheight-empty_ring-0.log"
+  },
+  {
+    "version": "nosync",
+    "case": "empty_ring",
+    "frames": 256,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-nosync",
+      "empty_ring",
+      "256"
+    ],
+    "started": "2026-11-20T16:12:30.732032+08:00",
+    "returncode": 0,
+    "binary_sha256": "95d550bdb752480d6d3fef782ad69d16cc82fef8cb27e5a897bbca849b55237f",
+    "csv": "cpu-nosync-empty_ring-0.csv",
+    "log": "cpu-nosync-empty_ring-0.log"
+  },
+  {
+    "version": "all",
+    "case": "empty_ring",
+    "frames": 256,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-all",
+      "empty_ring",
+      "256"
+    ],
+    "started": "2026-11-20T16:12:33.301557+08:00",
+    "returncode": 0,
+    "binary_sha256": "a79455fc1e8b0e5b908ddb6bd77a9e7a139e735194e2a3edd1a7cacd94c0fb0d",
+    "csv": "cpu-all-empty_ring-0.csv",
+    "log": "cpu-all-empty_ring-0.log"
+  },
+  {
+    "version": "baseline",
+    "case": "stable",
+    "frames": 256,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-baseline",
+      "stable",
+      "256"
+    ],
+    "started": "2026-11-20T16:12:35.617891+08:00",
+    "returncode": 0,
+    "binary_sha256": "91eb637ab7db8836eb840e459900a805997b8f2d07fe455fc098ad6a619ae08f",
+    "csv": "cpu-baseline-stable-0.csv",
+    "log": "cpu-baseline-stable-0.log"
+  },
+  {
+    "version": "current",
+    "case": "stable",
+    "frames": 256,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-current",
+      "stable",
+      "256"
+    ],
+    "started": "2026-11-20T16:12:40.556930+08:00",
+    "returncode": 0,
+    "binary_sha256": "cf3b0167cf877663c8ef79449f9f04669ab3600ee01e32758ebb709ed5a92740",
+    "csv": "cpu-current-stable-0.csv",
+    "log": "cpu-current-stable-0.log"
+  },
+  {
+    "version": "nosummary",
+    "case": "stable",
+    "frames": 256,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-nosummary",
+      "stable",
+      "256"
+    ],
+    "started": "2026-11-20T16:12:49.956996+08:00",
+    "returncode": 0,
+    "binary_sha256": "5dbd3a337167e946bc23765af1e69c71829c1194ccff13a4c7241098b5f343fd",
+    "csv": "cpu-nosummary-stable-0.csv",
+    "log": "cpu-nosummary-stable-0.log"
+  },
+  {
+    "version": "noheight",
+    "case": "stable",
+    "frames": 256,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-noheight",
+      "stable",
+      "256"
+    ],
+    "started": "2026-11-20T16:12:59.456572+08:00",
+    "returncode": 0,
+    "binary_sha256": "a0c3e8e785536a737d4a391f65420d06431dc14e1762cfccea90f21a3a688213",
+    "csv": "cpu-noheight-stable-0.csv",
+    "log": "cpu-noheight-stable-0.log"
+  },
+  {
+    "version": "nosync",
+    "case": "stable",
+    "frames": 256,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-nosync",
+      "stable",
+      "256"
+    ],
+    "started": "2026-11-20T16:13:07.930862+08:00",
+    "returncode": 0,
+    "binary_sha256": "95d550bdb752480d6d3fef782ad69d16cc82fef8cb27e5a897bbca849b55237f",
+    "csv": "cpu-nosync-stable-0.csv",
+    "log": "cpu-nosync-stable-0.log"
+  },
+  {
+    "version": "all",
+    "case": "stable",
+    "frames": 256,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-all",
+      "stable",
+      "256"
+    ],
+    "started": "2026-11-20T16:13:13.057238+08:00",
+    "returncode": 0,
+    "binary_sha256": "a79455fc1e8b0e5b908ddb6bd77a9e7a139e735194e2a3edd1a7cacd94c0fb0d",
+    "csv": "cpu-all-stable-0.csv",
+    "log": "cpu-all-stable-0.log"
+  },
+  {
+    "version": "baseline",
+    "case": "empty",
+    "frames": 256,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-baseline",
+      "empty",
+      "256"
+    ],
+    "started": "2026-11-20T16:13:22.356736+08:00",
+    "returncode": 0,
+    "binary_sha256": "91eb637ab7db8836eb840e459900a805997b8f2d07fe455fc098ad6a619ae08f",
+    "csv": "cpu-baseline-empty-0.csv",
+    "log": "cpu-baseline-empty-0.log"
+  },
+  {
+    "version": "current",
+    "case": "empty",
+    "frames": 256,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-current",
+      "empty",
+      "256"
+    ],
+    "started": "2026-11-20T16:13:25.457794+08:00",
+    "returncode": 0,
+    "binary_sha256": "cf3b0167cf877663c8ef79449f9f04669ab3600ee01e32758ebb709ed5a92740",
+    "csv": "cpu-current-empty-0.csv",
+    "log": "cpu-current-empty-0.log"
+  },
+  {
+    "version": "nosummary",
+    "case": "empty",
+    "frames": 256,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-nosummary",
+      "empty",
+      "256"
+    ],
+    "started": "2026-11-20T16:13:31.656538+08:00",
+    "returncode": 0,
+    "binary_sha256": "5dbd3a337167e946bc23765af1e69c71829c1194ccff13a4c7241098b5f343fd",
+    "csv": "cpu-nosummary-empty-0.csv",
+    "log": "cpu-nosummary-empty-0.log"
+  },
+  {
+    "version": "noheight",
+    "case": "empty",
+    "frames": 256,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-noheight",
+      "empty",
+      "256"
+    ],
+    "started": "2026-11-20T16:13:37.756495+08:00",
+    "returncode": 0,
+    "binary_sha256": "a0c3e8e785536a737d4a391f65420d06431dc14e1762cfccea90f21a3a688213",
+    "csv": "cpu-noheight-empty-0.csv",
+    "log": "cpu-noheight-empty-0.log"
+  },
+  {
+    "version": "nosync",
+    "case": "empty",
+    "frames": 256,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-nosync",
+      "empty",
+      "256"
+    ],
+    "started": "2026-11-20T16:13:40.110728+08:00",
+    "returncode": 0,
+    "binary_sha256": "95d550bdb752480d6d3fef782ad69d16cc82fef8cb27e5a897bbca849b55237f",
+    "csv": "cpu-nosync-empty-0.csv",
+    "log": "cpu-nosync-empty-0.log"
+  },
+  {
+    "version": "all",
+    "case": "empty",
+    "frames": 256,
+    "repeat": 0,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-all",
+      "empty",
+      "256"
+    ],
+    "started": "2026-11-20T16:13:40.787988+08:00",
+    "returncode": 0,
+    "binary_sha256": "a79455fc1e8b0e5b908ddb6bd77a9e7a139e735194e2a3edd1a7cacd94c0fb0d",
+    "csv": "cpu-all-empty-0.csv",
+    "log": "cpu-all-empty-0.log"
+  },
+  {
+    "version": "all",
+    "case": "ring",
+    "frames": 512,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-all",
+      "ring",
+      "512"
+    ],
+    "started": "2026-11-20T16:13:41.380400+08:00",
+    "returncode": 0,
+    "binary_sha256": "a79455fc1e8b0e5b908ddb6bd77a9e7a139e735194e2a3edd1a7cacd94c0fb0d",
+    "csv": "cpu-all-ring-1.csv",
+    "log": "cpu-all-ring-1.log"
+  },
+  {
+    "version": "nosync",
+    "case": "ring",
+    "frames": 512,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-nosync",
+      "ring",
+      "512"
+    ],
+    "started": "2026-11-20T16:13:47.657469+08:00",
+    "returncode": 0,
+    "binary_sha256": "95d550bdb752480d6d3fef782ad69d16cc82fef8cb27e5a897bbca849b55237f",
+    "csv": "cpu-nosync-ring-1.csv",
+    "log": "cpu-nosync-ring-1.log"
+  },
+  {
+    "version": "noheight",
+    "case": "ring",
+    "frames": 512,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-noheight",
+      "ring",
+      "512"
+    ],
+    "started": "2026-11-20T16:13:57.998008+08:00",
+    "returncode": 0,
+    "binary_sha256": "a0c3e8e785536a737d4a391f65420d06431dc14e1762cfccea90f21a3a688213",
+    "csv": "cpu-noheight-ring-1.csv",
+    "log": "cpu-noheight-ring-1.log"
+  },
+  {
+    "version": "nosummary",
+    "case": "ring",
+    "frames": 512,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-nosummary",
+      "ring",
+      "512"
+    ],
+    "started": "2026-11-20T16:14:04.599624+08:00",
+    "returncode": 0,
+    "binary_sha256": "5dbd3a337167e946bc23765af1e69c71829c1194ccff13a4c7241098b5f343fd",
+    "csv": "cpu-nosummary-ring-1.csv",
+    "log": "cpu-nosummary-ring-1.log"
+  },
+  {
+    "version": "current",
+    "case": "ring",
+    "frames": 512,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-current",
+      "ring",
+      "512"
+    ],
+    "started": "2026-11-20T16:14:10.640470+08:00",
+    "returncode": 0,
+    "binary_sha256": "cf3b0167cf877663c8ef79449f9f04669ab3600ee01e32758ebb709ed5a92740",
+    "csv": "cpu-current-ring-1.csv",
+    "log": "cpu-current-ring-1.log"
+  },
+  {
+    "version": "baseline",
+    "case": "ring",
+    "frames": 512,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-baseline",
+      "ring",
+      "512"
+    ],
+    "started": "2026-11-20T16:14:16.834866+08:00",
+    "returncode": 0,
+    "binary_sha256": "91eb637ab7db8836eb840e459900a805997b8f2d07fe455fc098ad6a619ae08f",
+    "csv": "cpu-baseline-ring-1.csv",
+    "log": "cpu-baseline-ring-1.log"
+  },
+  {
+    "version": "all",
+    "case": "chain",
+    "frames": 256,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-all",
+      "chain",
+      "256"
+    ],
+    "started": "2026-11-20T16:14:22.486287+08:00",
+    "returncode": 0,
+    "binary_sha256": "a79455fc1e8b0e5b908ddb6bd77a9e7a139e735194e2a3edd1a7cacd94c0fb0d",
+    "csv": "cpu-all-chain-1.csv",
+    "log": "cpu-all-chain-1.log"
+  },
+  {
+    "version": "nosync",
+    "case": "chain",
+    "frames": 256,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-nosync",
+      "chain",
+      "256"
+    ],
+    "started": "2026-11-20T16:14:25.077105+08:00",
+    "returncode": 0,
+    "binary_sha256": "95d550bdb752480d6d3fef782ad69d16cc82fef8cb27e5a897bbca849b55237f",
+    "csv": "cpu-nosync-chain-1.csv",
+    "log": "cpu-nosync-chain-1.log"
+  },
+  {
+    "version": "noheight",
+    "case": "chain",
+    "frames": 256,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-noheight",
+      "chain",
+      "256"
+    ],
+    "started": "2026-11-20T16:14:27.953558+08:00",
+    "returncode": 0,
+    "binary_sha256": "a0c3e8e785536a737d4a391f65420d06431dc14e1762cfccea90f21a3a688213",
+    "csv": "cpu-noheight-chain-1.csv",
+    "log": "cpu-noheight-chain-1.log"
+  },
+  {
+    "version": "nosummary",
+    "case": "chain",
+    "frames": 256,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-nosummary",
+      "chain",
+      "256"
+    ],
+    "started": "2026-11-20T16:14:30.722612+08:00",
+    "returncode": 0,
+    "binary_sha256": "5dbd3a337167e946bc23765af1e69c71829c1194ccff13a4c7241098b5f343fd",
+    "csv": "cpu-nosummary-chain-1.csv",
+    "log": "cpu-nosummary-chain-1.log"
+  },
+  {
+    "version": "current",
+    "case": "chain",
+    "frames": 256,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-current",
+      "chain",
+      "256"
+    ],
+    "started": "2026-11-20T16:14:33.554722+08:00",
+    "returncode": 0,
+    "binary_sha256": "cf3b0167cf877663c8ef79449f9f04669ab3600ee01e32758ebb709ed5a92740",
+    "csv": "cpu-current-chain-1.csv",
+    "log": "cpu-current-chain-1.log"
+  },
+  {
+    "version": "baseline",
+    "case": "chain",
+    "frames": 256,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-baseline",
+      "chain",
+      "256"
+    ],
+    "started": "2026-11-20T16:14:36.542141+08:00",
+    "returncode": 0,
+    "binary_sha256": "91eb637ab7db8836eb840e459900a805997b8f2d07fe455fc098ad6a619ae08f",
+    "csv": "cpu-baseline-chain-1.csv",
+    "log": "cpu-baseline-chain-1.log"
+  },
+  {
+    "version": "all",
+    "case": "empty_ring",
+    "frames": 256,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-all",
+      "empty_ring",
+      "256"
+    ],
+    "started": "2026-11-20T16:14:39.109295+08:00",
+    "returncode": 0,
+    "binary_sha256": "a79455fc1e8b0e5b908ddb6bd77a9e7a139e735194e2a3edd1a7cacd94c0fb0d",
+    "csv": "cpu-all-empty_ring-1.csv",
+    "log": "cpu-all-empty_ring-1.log"
+  },
+  {
+    "version": "nosync",
+    "case": "empty_ring",
+    "frames": 256,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-nosync",
+      "empty_ring",
+      "256"
+    ],
+    "started": "2026-11-20T16:14:41.402169+08:00",
+    "returncode": 0,
+    "binary_sha256": "95d550bdb752480d6d3fef782ad69d16cc82fef8cb27e5a897bbca849b55237f",
+    "csv": "cpu-nosync-empty_ring-1.csv",
+    "log": "cpu-nosync-empty_ring-1.log"
+  },
+  {
+    "version": "noheight",
+    "case": "empty_ring",
+    "frames": 256,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-noheight",
+      "empty_ring",
+      "256"
+    ],
+    "started": "2026-11-20T16:14:44.031788+08:00",
+    "returncode": 0,
+    "binary_sha256": "a0c3e8e785536a737d4a391f65420d06431dc14e1762cfccea90f21a3a688213",
+    "csv": "cpu-noheight-empty_ring-1.csv",
+    "log": "cpu-noheight-empty_ring-1.log"
+  },
+  {
+    "version": "nosummary",
+    "case": "empty_ring",
+    "frames": 256,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-nosummary",
+      "empty_ring",
+      "256"
+    ],
+    "started": "2026-11-20T16:14:46.532478+08:00",
+    "returncode": 0,
+    "binary_sha256": "5dbd3a337167e946bc23765af1e69c71829c1194ccff13a4c7241098b5f343fd",
+    "csv": "cpu-nosummary-empty_ring-1.csv",
+    "log": "cpu-nosummary-empty_ring-1.log"
+  },
+  {
+    "version": "current",
+    "case": "empty_ring",
+    "frames": 256,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-current",
+      "empty_ring",
+      "256"
+    ],
+    "started": "2026-11-20T16:14:49.147312+08:00",
+    "returncode": 0,
+    "binary_sha256": "cf3b0167cf877663c8ef79449f9f04669ab3600ee01e32758ebb709ed5a92740",
+    "csv": "cpu-current-empty_ring-1.csv",
+    "log": "cpu-current-empty_ring-1.log"
+  },
+  {
+    "version": "baseline",
+    "case": "empty_ring",
+    "frames": 256,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-baseline",
+      "empty_ring",
+      "256"
+    ],
+    "started": "2026-11-20T16:14:51.885795+08:00",
+    "returncode": 0,
+    "binary_sha256": "91eb637ab7db8836eb840e459900a805997b8f2d07fe455fc098ad6a619ae08f",
+    "csv": "cpu-baseline-empty_ring-1.csv",
+    "log": "cpu-baseline-empty_ring-1.log"
+  },
+  {
+    "version": "all",
+    "case": "stable",
+    "frames": 256,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-all",
+      "stable",
+      "256"
+    ],
+    "started": "2026-11-20T16:14:54.351011+08:00",
+    "returncode": 0,
+    "binary_sha256": "a79455fc1e8b0e5b908ddb6bd77a9e7a139e735194e2a3edd1a7cacd94c0fb0d",
+    "csv": "cpu-all-stable-1.csv",
+    "log": "cpu-all-stable-1.log"
+  },
+  {
+    "version": "nosync",
+    "case": "stable",
+    "frames": 256,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-nosync",
+      "stable",
+      "256"
+    ],
+    "started": "2026-11-20T16:14:58.878650+08:00",
+    "returncode": 0,
+    "binary_sha256": "95d550bdb752480d6d3fef782ad69d16cc82fef8cb27e5a897bbca849b55237f",
+    "csv": "cpu-nosync-stable-1.csv",
+    "log": "cpu-nosync-stable-1.log"
+  },
+  {
+    "version": "noheight",
+    "case": "stable",
+    "frames": 256,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-noheight",
+      "stable",
+      "256"
+    ],
+    "started": "2026-11-20T16:15:03.457409+08:00",
+    "returncode": 0,
+    "binary_sha256": "a0c3e8e785536a737d4a391f65420d06431dc14e1762cfccea90f21a3a688213",
+    "csv": "cpu-noheight-stable-1.csv",
+    "log": "cpu-noheight-stable-1.log"
+  },
+  {
+    "version": "nosummary",
+    "case": "stable",
+    "frames": 256,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-nosummary",
+      "stable",
+      "256"
+    ],
+    "started": "2026-11-20T16:15:08.393313+08:00",
+    "returncode": 0,
+    "binary_sha256": "5dbd3a337167e946bc23765af1e69c71829c1194ccff13a4c7241098b5f343fd",
+    "csv": "cpu-nosummary-stable-1.csv",
+    "log": "cpu-nosummary-stable-1.log"
+  },
+  {
+    "version": "current",
+    "case": "stable",
+    "frames": 256,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-current",
+      "stable",
+      "256"
+    ],
+    "started": "2026-11-20T16:15:13.161864+08:00",
+    "returncode": 0,
+    "binary_sha256": "cf3b0167cf877663c8ef79449f9f04669ab3600ee01e32758ebb709ed5a92740",
+    "csv": "cpu-current-stable-1.csv",
+    "log": "cpu-current-stable-1.log"
+  },
+  {
+    "version": "baseline",
+    "case": "stable",
+    "frames": 256,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-baseline",
+      "stable",
+      "256"
+    ],
+    "started": "2026-11-20T16:15:17.801116+08:00",
+    "returncode": 0,
+    "binary_sha256": "91eb637ab7db8836eb840e459900a805997b8f2d07fe455fc098ad6a619ae08f",
+    "csv": "cpu-baseline-stable-1.csv",
+    "log": "cpu-baseline-stable-1.log"
+  },
+  {
+    "version": "all",
+    "case": "empty",
+    "frames": 256,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-all",
+      "empty",
+      "256"
+    ],
+    "started": "2026-11-20T16:15:22.131111+08:00",
+    "returncode": 0,
+    "binary_sha256": "a79455fc1e8b0e5b908ddb6bd77a9e7a139e735194e2a3edd1a7cacd94c0fb0d",
+    "csv": "cpu-all-empty-1.csv",
+    "log": "cpu-all-empty-1.log"
+  },
+  {
+    "version": "nosync",
+    "case": "empty",
+    "frames": 256,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-nosync",
+      "empty",
+      "256"
+    ],
+    "started": "2026-11-20T16:15:22.728679+08:00",
+    "returncode": 0,
+    "binary_sha256": "95d550bdb752480d6d3fef782ad69d16cc82fef8cb27e5a897bbca849b55237f",
+    "csv": "cpu-nosync-empty-1.csv",
+    "log": "cpu-nosync-empty-1.log"
+  },
+  {
+    "version": "noheight",
+    "case": "empty",
+    "frames": 256,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-noheight",
+      "empty",
+      "256"
+    ],
+    "started": "2026-11-20T16:15:23.384771+08:00",
+    "returncode": 0,
+    "binary_sha256": "a0c3e8e785536a737d4a391f65420d06431dc14e1762cfccea90f21a3a688213",
+    "csv": "cpu-noheight-empty-1.csv",
+    "log": "cpu-noheight-empty-1.log"
+  },
+  {
+    "version": "nosummary",
+    "case": "empty",
+    "frames": 256,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-nosummary",
+      "empty",
+      "256"
+    ],
+    "started": "2026-11-20T16:15:24.013157+08:00",
+    "returncode": 0,
+    "binary_sha256": "5dbd3a337167e946bc23765af1e69c71829c1194ccff13a4c7241098b5f343fd",
+    "csv": "cpu-nosummary-empty-1.csv",
+    "log": "cpu-nosummary-empty-1.log"
+  },
+  {
+    "version": "current",
+    "case": "empty",
+    "frames": 256,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-current",
+      "empty",
+      "256"
+    ],
+    "started": "2026-11-20T16:15:24.658006+08:00",
+    "returncode": 0,
+    "binary_sha256": "cf3b0167cf877663c8ef79449f9f04669ab3600ee01e32758ebb709ed5a92740",
+    "csv": "cpu-current-empty-1.csv",
+    "log": "cpu-current-empty-1.log"
+  },
+  {
+    "version": "baseline",
+    "case": "empty",
+    "frames": 256,
+    "repeat": 1,
+    "command": [
+      "/tmp/rust-conveyor-cause-20261120.FhqGbT/probe-baseline",
+      "empty",
+      "256"
+    ],
+    "started": "2026-11-20T16:15:25.344612+08:00",
+    "returncode": 0,
+    "binary_sha256": "91eb637ab7db8836eb840e459900a805997b8f2d07fe455fc098ad6a619ae08f",
+    "csv": "cpu-baseline-empty-1.csv",
+    "log": "cpu-baseline-empty-1.log"
+  }
+]

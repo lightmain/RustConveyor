@@ -1,0 +1,55 @@
+{
+  "export_comparison": "item identity, owning segment and exact f64 position bits at 11 checkpoints",
+  "mismatches": 0,
+  "rows": 360448,
+  "checkpoints": {
+    "0": {
+      "rows": 32768,
+      "sha256": "70f0d0eba9fad564dd0385cccc80f0c52d5baab04a3b9c1e3bc326bc24ad0693"
+    },
+    "1": {
+      "rows": 32768,
+      "sha256": "c55adefce5ecf56b74e72b37cbf2e6c80101f1251ca3333a9566ebc574377d07"
+    },
+    "59": {
+      "rows": 32768,
+      "sha256": "14531fe946011c0510c1742b0e846b625c204ce610809163518f9cab7a3d926b"
+    },
+    "999": {
+      "rows": 32768,
+      "sha256": "6f8dbc80cf3a72679a75a6fba539cdb2d9de74c70b7195c869289c3a530f70a4"
+    },
+    "3580": {
+      "rows": 32768,
+      "sha256": "165857c2cffc3bab4cab0c95b7677d82bd447021d29f25034dca48d42b6d7166"
+    },
+    "4933": {
+      "rows": 32768,
+      "sha256": "a5ffff0dfadb6a8e9010ca843c00661dfaa77893bf256b8eb8ba2497da0f7e86"
+    },
+    "5596": {
+      "rows": 32768,
+      "sha256": "d1765ac071fab96445ae9808176468e11d7afdaa4d357c258c104df52f0514cf"
+    },
+    "9299": {
+      "rows": 32768,
+      "sha256": "112cabc65d09b904665c445be47f27d9a3e46c32695da781398474d2dbaf5064"
+    },
+    "9627": {
+      "rows": 32768,
+      "sha256": "8c8d3e141eae8eadf70435a1e3cc6868ad217bf51b53bea8a3cefe39fe1f5a5b"
+    },
+    "9631": {
+      "rows": 32768,
+      "sha256": "1a0029009eef5a1fc283a00f2d08f3185e2e0e17f71207a3a7f6b38117277b6f"
+    },
+    "9999": {
+      "rows": 32768,
+      "sha256": "8d2c47eddd5ad4291bcd17f94820e5ac1660f92c0cc3d08a3d1eaa7a62f8be2f"
+    }
+  },
+  "files": {
+    "control2.states": "fba4aaf1a3ec2f1377455a85ae080429513d5dd7259aaae6c6e61696aea51b1f",
+    "cached.states": "fba4aaf1a3ec2f1377455a85ae080429513d5dd7259aaae6c6e61696aea51b1f"
+  }
+}

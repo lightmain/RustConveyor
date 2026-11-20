@@ -60,7 +60,7 @@ fn dragging_creates_branch_and_erasing_rejoins() {
     );
     m.apply_world(world).unwrap();
     assert!(m.cells[&coord(0, 0)].is_split());
-    assert_eq!(m.paths.len(), 3);
+    assert_eq!(m.sim.stats().segments, 3);
     assert_eq!(m.sim.cell_at(coord(0, 0)).unwrap().0, stable_cell);
     assert_eq!(m.sim.stats().frame, 7);
     for (i, location) in before {
@@ -74,7 +74,7 @@ fn dragging_creates_branch_and_erasing_rejoins() {
     }
     m.apply_world(world).unwrap();
     assert!(!m.cells[&coord(0, 0)].is_split());
-    assert_eq!(m.paths.len(), 1);
+    assert_eq!(m.sim.stats().segments, 1);
     m.validate_layout().unwrap();
 }
 #[test]
@@ -301,25 +301,17 @@ fn diagnostic_failed_edit_is_frozen_after_more_steps_and_edits() {
     world.remove(&coord(8, 0));
     m.apply_world(world).unwrap();
     let retained = m.recorder.as_ref().unwrap().failure.as_ref().unwrap();
-    assert_eq!(retained.state.as_ref().unwrap().frame, 17);
-    assert_eq!(retained.error.as_ref(), Some(&error));
-    assert_eq!(retained.operations.len(), frozen.operations.len());
-    let json = serde_json::to_string(retained).unwrap();
+    assert_eq!(retained.frame, 17);
+    assert_eq!(&retained.error, &error);
+    assert_eq!(retained.operation_count, frozen.operation_count);
+    let json = serde_json::to_string(&Snapshot::failure(&m).unwrap()).unwrap();
     let decoded: Snapshot = serde_json::from_str(&json).unwrap();
     assert_eq!(decoded.replay().unwrap().sim.stats().frame, 17);
     let resumed = decoded.resume().unwrap();
     // Export immediately after loading a previously rejected edit must also
     // retain that error and compare against the newly reconstructed state.
-    resumed
-        .recorder
-        .as_ref()
-        .unwrap()
-        .failure
-        .as_ref()
-        .unwrap()
-        .replay()
-        .unwrap();
-    // Current-state capture also replays earlier failed edits and their rollback.
+    Snapshot::failure(&resumed).unwrap().replay().unwrap();
+    // Current-state capture also replays earlier edits rejected before mutation.
     Snapshot::capture(&m, None).replay().unwrap();
 }
 
@@ -543,4 +535,124 @@ fn user_snapshot_layout_with_unequal_input_lengths_rotates_with_current_behavior
     assert_eq!(slots.len(), 80);
     assert_eq!(m.sim.stats().consumed - consumed, 80);
     assert!(slots.windows(2).all(|pair| pair[1] == (pair[0] + 1) % 3));
+}
+
+#[test]
+fn patch_cleanup_rederives_neighbors_and_preserves_remote_identities() {
+    let mut m = Model::new(9).unwrap();
+    m.apply_patch(draw_patch(
+        &m.world,
+        &route(coord(-4, 0), coord(4, 0), false),
+        Direction::East,
+    ))
+    .unwrap();
+    m.apply_patch(draw_patch(
+        &m.world,
+        &route(coord(0, 0), coord(0, 2), false),
+        Direction::South,
+    ))
+    .unwrap();
+    let remote = coord(50, 50);
+    m.apply_patch(
+        [(
+            remote,
+            Some(Tile::Belt {
+                facing: Direction::East,
+                input: Direction::West,
+                branches: vec![],
+            }),
+        )]
+        .into(),
+    )
+    .unwrap();
+    let remote_id = m.segment_at(remote).unwrap();
+    let remote_cell = m.sim.cell_at(remote).unwrap().0;
+    m.apply_patch([(coord(0, 1), None), (coord(0, 2), None)].into())
+        .unwrap();
+    assert!(!m.cells[&coord(0, 0)].is_split());
+    assert!(matches!(&m.world[&coord(0, 0)], Tile::Belt { branches, .. } if branches.is_empty()));
+    assert_eq!(m.segment_at(remote), Some(remote_id));
+    assert_eq!(m.sim.cell_at(remote).unwrap().0, remote_cell);
+    assert!(m.last_patch_work <= 100);
+    m.validate_layout().unwrap();
+    crate::diagnostics::Snapshot::capture(&m, None)
+        .replay()
+        .unwrap();
+}
+
+#[test]
+fn single_tile_patch_work_is_independent_of_world_size() {
+    for n in [1024, 16384] {
+        let mut m = Model::new(9).unwrap();
+        let path: Vec<_> = (0..n).map(|x| coord(x, 0)).collect();
+        m.apply_patch(draw_patch(&m.world, &path, Direction::East))
+            .unwrap();
+        let p = coord(n / 2, 0);
+        m.apply_patch([(p, None)].into()).unwrap();
+        assert!(m.last_patch_work <= 50);
+        assert_eq!(m.sim.stats().segments, 2);
+        assert!(m.sim.last_attempt().unwrap().edit_work.splits <= 4);
+        m.apply_patch(draw_patch(&m.world, &[p], Direction::East))
+            .unwrap();
+        assert_eq!(m.sim.stats().segments, 1);
+        m.validate_layout().unwrap();
+    }
+}
+
+#[test]
+fn ten_thousand_successful_and_failed_patches_keep_history_and_indices_bounded() {
+    let mut m = Model::new(9).unwrap();
+    let p = coord(0, 0);
+    m.apply_patch([(coord(1, 0), Some(Tile::Source))].into())
+        .unwrap();
+    let initial_operations = m.recorder.as_ref().unwrap().operations.len();
+    let invalid = Tile::Belt {
+        facing: Direction::East,
+        input: Direction::West,
+        branches: vec![Direction::East; 3],
+    };
+    for i in 0..10_000 {
+        if i % 4 == 0 {
+            assert!(m.apply_patch([(p, Some(invalid.clone()))].into()).is_err());
+        } else if m.world.contains_key(&p) {
+            m.apply_patch([(p, None)].into()).unwrap();
+        } else {
+            m.apply_patch(draw_patch(&m.world, &[p], Direction::East))
+                .unwrap();
+        }
+        assert!(m.last_patch_work <= 10);
+        assert!(m.sim.stats().segments <= 1);
+        assert!(m.sim.stats().storage_blocks <= 1);
+        assert_eq!(
+            m.recorder.as_ref().unwrap().operations.len(),
+            initial_operations + i + 1
+        );
+        if i % 101 == 0 {
+            m.validate_layout().unwrap();
+        }
+    }
+    let snapshot = crate::diagnostics::Snapshot::failure(&m).unwrap();
+    assert_eq!(snapshot.operations.len(), initial_operations + 9_997);
+    snapshot.replay().unwrap();
+    crate::diagnostics::Snapshot::capture(&m, None)
+        .replay()
+        .unwrap();
+}
+
+#[test]
+fn schema_two_allows_operation_replay_and_refuses_strict_layout_comparison() {
+    use crate::diagnostics::Snapshot;
+    let mut m = Model::new(5).unwrap();
+    m.step().unwrap();
+    m.apply_patch([(coord(-1, 2), Some(Tile::Source))].into())
+        .unwrap();
+    let mut value = serde_json::to_value(Snapshot::capture(&m, None)).unwrap();
+    value["schema"] = 2.into();
+    value["state"]["frame"] = 999.into();
+    let old = Snapshot::decode(&serde_json::to_vec(&value).unwrap()).unwrap();
+    assert!(old.replay().err().unwrap().contains("旧快照仅支持操作重放"));
+    assert_eq!(old.replay_operations().unwrap().sim.stats(), m.sim.stats());
+    Snapshot::capture(&old.resume().unwrap(), None)
+        .replay()
+        .unwrap();
 }

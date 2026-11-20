@@ -1,0 +1,15 @@
+[1m[92m   Compiling[0m rust_conveyor v0.1.1 (/Users/bytedance/home/Develop/PlayGround/RustConveyor)
+[1m[91merror[E0716][0m[1m: temporary value dropped while borrowed[0m
+   [1m[94m--> [0msrc/planning_cache.rs:207:75
+    [1m[94m|[0m
+[1m[94m207[0m [1m[94m|[0m                         let b = s.add_segment(4, if empty { &[] } else { &[4.0 - room] }).unwrap();
+    [1m[94m|[0m                                   [1m[94m-----------[0m                             [1m[91m^^^^^^^^^^^[0m[1m[94m-[0m
+    [1m[94m|[0m                                   [1m[94m|[0m                                       [1m[91m|[0m          [1m[94m|[0m
+    [1m[94m|[0m                                   [1m[94m|[0m                                       [1m[91m|[0m          [1m[94mtemporary value is freed at the end of this statement[0m
+    [1m[94m|[0m                                   [1m[94mborrow later used by call[0m               [1m[91mcreates a temporary value which is freed while still in use[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mnote[0m: consider using a `let` binding to create a longer lived value
+
+[1mFor more information about this error, try `rustc --explain E0716`.[0m
+[1m[91merror[0m: could not compile `rust_conveyor` (lib test) due to 1 previous error
+[1m[33mwarning[0m: build failed, waiting for other jobs to finish...

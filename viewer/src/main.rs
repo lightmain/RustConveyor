@@ -5,7 +5,7 @@ mod model_tests;
 mod ui_verify;
 
 use eframe::egui::{self, Color32, Pos2, Rect, Stroke, Vec2};
-use model::{Model, SCENES, Tile, World, coord, direction, draw_belts, route, vector};
+use model::{Model, SCENES, Tile, TilePatch, coord, direction, draw_patch, route, vector};
 use rust_conveyor::grid::{Cell, Coord, Direction};
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
@@ -53,6 +53,7 @@ struct Viewer {
     verification: Option<ui_verify::Verification>,
     snapshot_directory: std::path::PathBuf,
     last_snapshot: Option<std::path::PathBuf>,
+    timing_ns: [u64; 8],
 }
 impl Viewer {
     fn new(scene: usize) -> Self {
@@ -82,6 +83,7 @@ impl Viewer {
             verification: None,
             snapshot_directory: diagnostics::default_directory(),
             last_snapshot: None,
+            timing_ns: [0; 8],
         }
     }
     fn button(&mut self, ui: &mut egui::Ui, label: &str) -> egui::Response {
@@ -100,12 +102,14 @@ impl Viewer {
         self.message = "已切换预设 · 模拟暂停".into();
     }
     fn step(&mut self) {
+        let start = Instant::now();
         if let Err(e) = self.model.step() {
             self.message = e;
             self.error = true;
             self.running = false;
             self.freeze_failure_view(None);
         }
+        self.timing_ns[5] += elapsed_ns(start);
     }
     fn view_context(&self, gesture: Option<&Gesture>) -> diagnostics::ViewContext {
         diagnostics::ViewContext {
@@ -128,6 +132,7 @@ impl Viewer {
                 erase: g.erase,
                 vertical_first: g.vertical_first,
             }),
+            timing_ns: self.timing_ns,
         }
     }
     fn freeze_failure_view(&mut self, gesture: Option<&Gesture>) {
@@ -139,13 +144,14 @@ impl Viewer {
         }
     }
     fn export_snapshot(&mut self) {
-        let mut snapshot = self
-            .model
-            .recorder
-            .as_ref()
-            .and_then(|r| r.failure.as_deref())
-            .cloned()
-            .unwrap_or_else(|| diagnostics::Snapshot::capture(&self.model, None));
+        let mut snapshot = match diagnostics::Snapshot::failure(&self.model) {
+            Ok(snapshot) => snapshot,
+            Err(error) => {
+                self.message = error;
+                self.error = true;
+                return;
+            }
+        };
         if snapshot.view.is_none() {
             snapshot.view = Some(self.view_context(self.gesture.as_ref()));
         }
@@ -282,15 +288,12 @@ impl Viewer {
             .model
             .recorder
             .as_ref()
-            .and_then(|r| r.failure.as_deref())
+            .and_then(|r| r.failure.as_ref())
         {
             ui.label(
-                egui::RichText::new(format!(
-                    "保留最近错误：帧 {}",
-                    snapshot.state.as_ref().map_or(0, |s| s.frame)
-                ))
-                .color(Color32::LIGHT_RED)
-                .size(11.0),
+                egui::RichText::new(format!("保留最近错误：帧 {}", snapshot.frame))
+                    .color(Color32::LIGHT_RED)
+                    .size(11.0),
             );
         }
         ui.separator();
@@ -333,6 +336,19 @@ impl Viewer {
                 ))
                 .color(MUTED)
                 .size(11.0),
+            );
+        }
+        if self.debug {
+            ui.label(
+                egui::RichText::new(format!(
+                    "编辑 {:.1} · 运动 {:.1} · 绘制 {:.1} · 更新 {:.1} μs",
+                    self.timing_ns[0] as f64 / 1000.0,
+                    self.timing_ns[5] as f64 / 1000.0,
+                    self.timing_ns[6] as f64 / 1000.0,
+                    self.timing_ns[7] as f64 / 1000.0,
+                ))
+                .color(MUTED)
+                .size(10.0),
             );
         }
         ui.add_space(12.0);
@@ -490,6 +506,7 @@ impl Viewer {
         self.fit = false;
     }
     fn commit_gesture(&mut self, gesture: Gesture) {
+        let start = Instant::now();
         if gesture.start == gesture.end
             && !gesture.erase
             && self.model.world.contains_key(&gesture.start)
@@ -498,7 +515,7 @@ impl Viewer {
             self.selected = Some(gesture.start);
             return;
         }
-        let mut world: World = self.model.world.clone();
+        let mut patch = TilePatch::new();
         let path = route(gesture.start, gesture.end, gesture.vertical_first);
         if !gesture.erase
             && self.tool == Tool::Belt
@@ -512,19 +529,26 @@ impl Viewer {
         }
         if gesture.erase {
             for p in &path {
-                world.remove(p);
+                patch.insert(*p, None);
             }
         } else {
             match self.tool {
                 Tool::Source => {
                     for &p in &path {
-                        world.insert(p, Tile::Source);
+                        patch.insert(p, Some(Tile::Source));
                     }
                 }
-                Tool::Belt => draw_belts(&mut world, &path, self.facing),
+                Tool::Belt => patch = draw_patch(&self.model.world, &path, self.facing),
             }
         }
-        match self.model.apply_world(world) {
+        let result = self.model.apply_patch(patch);
+        let timing = self.model.edit_timing;
+        self.timing_ns[0] = elapsed_ns(start);
+        self.timing_ns[1] = timing.prepare_ns;
+        self.timing_ns[2] = timing.core_ns;
+        self.timing_ns[3] = timing.publish_ns;
+        self.timing_ns[4] = timing.total_ns;
+        match result {
             Ok(()) => {
                 self.error = false;
                 self.selected = (!gesture.erase).then_some(gesture.start);
@@ -535,6 +559,9 @@ impl Viewer {
                 );
             }
             Err(e) => {
+                if self.model.sim.failure().is_some() {
+                    self.running = false;
+                }
                 self.message = e;
                 self.error = true;
                 self.freeze_failure_view(Some(&gesture));
@@ -623,6 +650,7 @@ impl Viewer {
         {
             self.commit_gesture(g);
         }
+        let drawing = Instant::now();
         let painter = ui.painter_at(rect);
         painter.rect_filled(rect, 0.0, INK);
         let from = self.world_cell(rect.min);
@@ -661,7 +689,7 @@ impl Viewer {
                 Tile::Source => self.paint_source(&painter, p),
                 Tile::Belt { .. } => self.paint_belt(&painter, self.model.cells[&p]),
             }
-            if selected.is_some_and(|id| self.model.paths[&id].contains(&p)) {
+            if selected.is_some_and(|id| self.model.segment_at(p) == Some(id)) {
                 painter.rect_stroke(
                     tile_rect,
                     3.0,
@@ -671,7 +699,7 @@ impl Viewer {
             }
         }
         if self.debug {
-            for &id in self.model.paths.keys() {
+            for id in self.model.sim.active_ids() {
                 let color = if selected.is_none() || selected == Some(id) {
                     Color32::from_white_alpha(210)
                 } else {
@@ -705,10 +733,10 @@ impl Viewer {
         // exposes every real segment boundary.
         if self.debug {
             let mut markers = BTreeMap::new();
-            for &id in self.model.paths.keys() {
+            for id in self.model.sim.active_ids() {
                 let path = self.model.sim.line_path(id).unwrap();
                 for (point, entrance) in [
-                    (path[0].point(0.0), true),
+                    (path.first().unwrap().point(0.0), true),
                     (path.last().unwrap().point(0.5), false),
                 ] {
                     let marker = markers
@@ -791,6 +819,7 @@ impl Viewer {
             egui::FontId::proportional(12.0),
             MUTED,
         );
+        self.timing_ns[6] = elapsed_ns(drawing);
         if hovered && let Some(p) = hover {
             let c = self.world_cell(p);
             response.on_hover_text(format!("({}, {})", c.x, c.y));
@@ -876,6 +905,8 @@ impl eframe::App for Viewer {
         }
     }
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        let update = Instant::now();
+        self.timing_ns[5] = 0;
         if !ctx.wants_keyboard_input() {
             ctx.input(|i| {
                 if i.key_pressed(egui::Key::Num1) {
@@ -943,7 +974,11 @@ impl eframe::App for Viewer {
             v.after_draw(self, ctx);
             self.verification = Some(v);
         }
+        self.timing_ns[7] = elapsed_ns(update);
     }
+}
+fn elapsed_ns(start: Instant) -> u64 {
+    start.elapsed().as_nanos().min(u64::MAX as u128) as u64
 }
 fn main() -> eframe::Result {
     let args: Vec<_> = std::env::args().skip(1).collect();
@@ -1015,6 +1050,10 @@ fn main() -> eframe::Result {
             "PASS updated replay and 1200 continuation frames: entrance counts {counts:?}, consumed {}; sequence {slots:?}",
             model.sim.stats().consumed - consumed
         );
+        return Ok(());
+    }
+    if args.iter().any(|a| a == "--bench-centerline-edits") {
+        model::benchmark_centerline_edits();
         return Ok(());
     }
     if args.iter().any(|a| a == "--smoke") {

@@ -1,0 +1,20 @@
+05:52:37 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-before', 'long_ring', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-long_ring-before.states']
+05:54:11 DONE long_ring before
+05:54:11 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-after', 'long_ring', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-long_ring-after.states']
+05:55:00 DONE long_ring after
+05:55:00 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-before', 'segments_stable', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-segments_stable-before.states']
+05:56:23 DONE segments_stable before
+05:56:23 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-after', 'segments_stable', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-segments_stable-after.states']
+05:57:17 DONE segments_stable after
+05:57:17 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-before', 'segments_empty', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-segments_empty-before.states']
+05:57:31 DONE segments_empty before
+05:57:31 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-after', 'segments_empty', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-segments_empty-after.states']
+05:57:40 DONE segments_empty after
+05:57:40 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-before', 'empty_ring', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-empty_ring-before.states']
+05:58:38 DONE empty_ring before
+05:58:38 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-after', 'empty_ring', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-empty_ring-after.states']
+05:59:10 DONE empty_ring after
+05:59:10 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-before', 'long_chain', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-long_chain-before.states']
+06:00:20 DONE long_chain before
+06:00:20 ['/usr/bin/time', '-l', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-after', 'long_chain', '/tmp/rust-conveyor-dynamic-no-recovery-20261121/check-long_chain-after.states']
+06:01:00 DONE long_chain after

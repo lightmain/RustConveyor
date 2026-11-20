@@ -1,0 +1,5 @@
+ring {'frames': 3200, 'identity': 'K=pushes+pops=2*transfers_delta', 'identity_passed': True, 'per_attempt_work_matches': True}
+chain {'frames': 256, 'identity': 'K=pushes+pops=2*transfers_delta', 'identity_passed': True, 'per_attempt_work_matches': True}
+empty_ring {'frames': 256, 'identity': 'K=pushes+pops=2*transfers_delta', 'identity_passed': True, 'per_attempt_work_matches': True}
+stable {'frames': 256, 'identity': 'K=pushes+pops=2*transfers_delta', 'identity_passed': True, 'per_attempt_work_matches': True}
+empty {'frames': 256, 'identity': 'K=pushes+pops=2*transfers_delta', 'identity_passed': True, 'per_attempt_work_matches': True}
