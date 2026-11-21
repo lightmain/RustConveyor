@@ -1,0 +1,46 @@
+{
+  "source_commit": "1bf269a7cbd7212607037589bc2c7d240626353d",
+  "source_sha256": {
+    "src/metrics.rs": "f5a082afa3d63783bca2a83578fda706a8ef9563946ab2eabf687b1439905831",
+    "src/motion_plan.rs": "3233f7da93afd21a40bfe1e4e2ca3da217bedb606537a47998cf36212f57b45a",
+    "src/simulation.rs": "f46566917e2e2e2075f31d6ec5a4a135dce5ddb5dddc977b3c8035b0cf9a9a12",
+    "examples/trajectory_leaf_retest.rs": "bcddb9f17b22e33f3d4ca5aaff706a6b62dff017340394e940eadd1c1555582b"
+  },
+  "probe_sha256": {
+    "src/metrics.rs": "dc5be9518776b753573520c87b7073258ec634f09c1197f739582702e47c03c9",
+    "src/motion_plan.rs": "a099e4b27fd87925cdb1442b1afd745cccb27762b19b41412a30006686127f34",
+    "src/simulation.rs": "efb4f75c95a2b9d39cb59064732aa048259d2b354644beeafa3fc91522e95f8f",
+    "examples/trajectory_leaf_retest.rs": "1f589c393fd397a943d708b15d85e2d6d5d67177d2c5195bd8cd3b3c33f6c57b"
+  },
+  "coarse_points": [
+    "total",
+    "holds",
+    "cache",
+    "init",
+    "candidates",
+    "propagate",
+    "fallback",
+    "objects",
+    "planner",
+    "caller",
+    "motion",
+    "transfers",
+    "producer_scan",
+    "collect_stats",
+    "sync",
+    "execute_release",
+    "tx_finalize",
+    "finish_counts"
+  ],
+  "detail_points": [
+    "permit",
+    "predict_core",
+    "finalize",
+    "apply_motion",
+    "owner",
+    "dirty"
+  ],
+  "detail_sampling": "slot/number modulo 16 == 0; 512 of 8192 segments per frame",
+  "clocks": "clock_gettime_nsec_np(6)=CLOCK_MONOTONIC, (16)=CLOCK_THREAD_CPUTIME_ID",
+  "overlap": "total/planner/execute_release are enclosing spans; subspans not additive to their parents"
+}

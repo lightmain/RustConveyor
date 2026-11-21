@@ -1,0 +1,811 @@
+[1m[92m   Compiling[0m rust_conveyor v0.1.1 (/tmp/rust-conveyor-long-ring-time/source)
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+   [1m[94m--> [0msrc/metrics.rs:208:7
+    [1m[94m|[0m
+[1m[94m208[0m [1m[94m|[0m #[cfg(ring_probe)]
+    [1m[94m|[0m       [1m[33m^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: expected names are: `docsrs`, `feature`, and `test` and 32 more
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    [1m[94m= [0m[1mnote[0m: `#[warn(unexpected_cfgs)]` on by default
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+   [1m[94m--> [0msrc/metrics.rs:210:7
+    [1m[94m|[0m
+[1m[94m210[0m [1m[94m|[0m #[cfg(ring_probe)]
+    [1m[94m|[0m       [1m[33m^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+   [1m[94m--> [0msrc/metrics.rs:218:7
+    [1m[94m|[0m
+[1m[94m218[0m [1m[94m|[0m #[cfg(ring_probe)]
+    [1m[94m|[0m       [1m[33m^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+   [1m[94m--> [0msrc/metrics.rs:222:7
+    [1m[94m|[0m
+[1m[94m222[0m [1m[94m|[0m #[cfg(ring_probe)]
+    [1m[94m|[0m       [1m[33m^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+   [1m[94m--> [0msrc/metrics.rs:224:7
+    [1m[94m|[0m
+[1m[94m224[0m [1m[94m|[0m #[cfg(ring_probe)]
+    [1m[94m|[0m       [1m[33m^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+   [1m[94m--> [0msrc/metrics.rs:228:7
+    [1m[94m|[0m
+[1m[94m228[0m [1m[94m|[0m #[cfg(ring_probe)]
+    [1m[94m|[0m       [1m[33m^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+   [1m[94m--> [0msrc/metrics.rs:233:7
+    [1m[94m|[0m
+[1m[94m233[0m [1m[94m|[0m #[cfg(ring_probe)]
+    [1m[94m|[0m       [1m[33m^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_detail`[0m
+   [1m[94m--> [0msrc/metrics.rs:235:7
+    [1m[94m|[0m
+[1m[94m235[0m [1m[94m|[0m #[cfg(ring_detail)]
+    [1m[94m|[0m       [1m[33m^^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_detail)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_detail)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_detail`[0m
+   [1m[94m--> [0msrc/metrics.rs:239:7
+    [1m[94m|[0m
+[1m[94m239[0m [1m[94m|[0m #[cfg(ring_detail)]
+    [1m[94m|[0m       [1m[33m^^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_detail)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_detail)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+  [1m[94m--> [0msrc/metrics.rs:19:11
+   [1m[94m|[0m
+[1m[94m19[0m [1m[94m|[0m     #[cfg(ring_probe)]
+   [1m[94m|[0m           [1m[33m^^^^^^^^^^[0m
+   [1m[94m|[0m
+   [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+   [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+            [lints.rust]
+            unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+   [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+   [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+  [1m[94m--> [0msrc/metrics.rs:42:15
+   [1m[94m|[0m
+[1m[94m42[0m [1m[94m|[0m         #[cfg(ring_probe)]
+   [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+   [1m[94m|[0m
+   [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+   [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+            [lints.rust]
+            unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+   [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+   [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+  [1m[94m--> [0msrc/metrics.rs:78:19
+   [1m[94m|[0m
+[1m[94m78[0m [1m[94m|[0m             #[cfg(ring_probe)]
+   [1m[94m|[0m                   [1m[33m^^^^^^^^^^[0m
+   [1m[94m|[0m
+   [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+   [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+            [lints.rust]
+            unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+   [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+   [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+   [1m[94m--> [0msrc/metrics.rs:178:19
+    [1m[94m|[0m
+[1m[94m178[0m [1m[94m|[0m             #[cfg(ring_probe)]
+    [1m[94m|[0m                   [1m[33m^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_detail`[0m
+   [1m[94m--> [0msrc/motion_plan.rs:158:15
+    [1m[94m|[0m
+[1m[94m158[0m [1m[94m|[0m         #[cfg(ring_detail)] let point = crate::metrics::detail_start(i);
+    [1m[94m|[0m               [1m[33m^^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_detail)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_detail)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_detail`[0m
+   [1m[94m--> [0msrc/motion_plan.rs:162:15
+    [1m[94m|[0m
+[1m[94m162[0m [1m[94m|[0m         #[cfg(ring_detail)] crate::metrics::detail_end(0, point);
+    [1m[94m|[0m               [1m[33m^^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_detail)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_detail)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_detail`[0m
+   [1m[94m--> [0msrc/motion_plan.rs:166:15
+    [1m[94m|[0m
+[1m[94m166[0m [1m[94m|[0m         #[cfg(ring_detail)] let point = crate::metrics::detail_start(i);
+    [1m[94m|[0m               [1m[33m^^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_detail)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_detail)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_detail`[0m
+   [1m[94m--> [0msrc/motion_plan.rs:181:15
+    [1m[94m|[0m
+[1m[94m181[0m [1m[94m|[0m         #[cfg(ring_detail)] crate::metrics::detail_end(1, point);
+    [1m[94m|[0m               [1m[33m^^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_detail)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_detail)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_detail`[0m
+   [1m[94m--> [0msrc/motion_plan.rs:319:15
+    [1m[94m|[0m
+[1m[94m319[0m [1m[94m|[0m         #[cfg(ring_detail)] let point = crate::metrics::detail_start(i);
+    [1m[94m|[0m               [1m[33m^^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_detail)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_detail)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_detail`[0m
+   [1m[94m--> [0msrc/motion_plan.rs:381:15
+    [1m[94m|[0m
+[1m[94m381[0m [1m[94m|[0m         #[cfg(ring_detail)] crate::metrics::detail_end(2, point);
+    [1m[94m|[0m               [1m[33m^^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_detail)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_detail)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+   [1m[94m--> [0msrc/motion_plan.rs:404:15
+    [1m[94m|[0m
+[1m[94m404[0m [1m[94m|[0m         #[cfg(ring_probe)] let whole_plan = crate::metrics::probe_stamp();
+    [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+   [1m[94m--> [0msrc/motion_plan.rs:408:15
+    [1m[94m|[0m
+[1m[94m408[0m [1m[94m|[0m         #[cfg(ring_probe)] let phase = crate::metrics::probe_stamp();
+    [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+   [1m[94m--> [0msrc/motion_plan.rs:421:15
+    [1m[94m|[0m
+[1m[94m421[0m [1m[94m|[0m         #[cfg(ring_probe)] crate::metrics::probe_end(2, phase);
+    [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+   [1m[94m--> [0msrc/motion_plan.rs:425:15
+    [1m[94m|[0m
+[1m[94m425[0m [1m[94m|[0m         #[cfg(ring_probe)] let phase = crate::metrics::probe_stamp();
+    [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+   [1m[94m--> [0msrc/motion_plan.rs:559:11
+    [1m[94m|[0m
+[1m[94m559[0m [1m[94m|[0m     #[cfg(ring_probe)] {
+    [1m[94m|[0m           [1m[33m^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+   [1m[94m--> [0msrc/motion_plan.rs:453:15
+    [1m[94m|[0m
+[1m[94m453[0m [1m[94m|[0m         #[cfg(ring_probe)] crate::metrics::probe_end(3, phase);
+    [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+   [1m[94m--> [0msrc/motion_plan.rs:457:15
+    [1m[94m|[0m
+[1m[94m457[0m [1m[94m|[0m         #[cfg(ring_probe)] let phase = crate::metrics::probe_stamp();
+    [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+   [1m[94m--> [0msrc/motion_plan.rs:469:15
+    [1m[94m|[0m
+[1m[94m469[0m [1m[94m|[0m         #[cfg(ring_probe)] crate::metrics::probe_end(4, phase);
+    [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+   [1m[94m--> [0msrc/motion_plan.rs:473:15
+    [1m[94m|[0m
+[1m[94m473[0m [1m[94m|[0m         #[cfg(ring_probe)] let phase = crate::metrics::probe_stamp();
+    [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+   [1m[94m--> [0msrc/motion_plan.rs:492:15
+    [1m[94m|[0m
+[1m[94m492[0m [1m[94m|[0m         #[cfg(ring_probe)] crate::metrics::probe_end(5, phase);
+    [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+   [1m[94m--> [0msrc/motion_plan.rs:496:15
+    [1m[94m|[0m
+[1m[94m496[0m [1m[94m|[0m         #[cfg(ring_probe)] let phase = crate::metrics::probe_stamp();
+    [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+   [1m[94m--> [0msrc/motion_plan.rs:507:15
+    [1m[94m|[0m
+[1m[94m507[0m [1m[94m|[0m         #[cfg(ring_probe)] crate::metrics::probe_end(6, phase);
+    [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+   [1m[94m--> [0msrc/motion_plan.rs:511:15
+    [1m[94m|[0m
+[1m[94m511[0m [1m[94m|[0m         #[cfg(ring_probe)] let phase = crate::metrics::probe_stamp();
+    [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+   [1m[94m--> [0msrc/motion_plan.rs:549:15
+    [1m[94m|[0m
+[1m[94m549[0m [1m[94m|[0m         #[cfg(ring_probe)] crate::metrics::probe_end(7, phase);
+    [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+    [1m[94m--> [0msrc/simulation.rs:1849:15
+     [1m[94m|[0m
+[1m[94m1849[0m [1m[94m|[0m         #[cfg(ring_probe)] let phase = crate::metrics::probe_stamp();
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+     [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+              [lints.rust]
+              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+     [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+     [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+    [1m[94m--> [0msrc/simulation.rs:1853:15
+     [1m[94m|[0m
+[1m[94m1853[0m [1m[94m|[0m         #[cfg(ring_probe)] crate::metrics::probe_end(1, phase);
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+     [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+              [lints.rust]
+              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+     [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+     [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+    [1m[94m--> [0msrc/simulation.rs:1860:15
+     [1m[94m|[0m
+[1m[94m1860[0m [1m[94m|[0m         #[cfg(ring_probe)] let caller = crate::metrics::probe_stamp();
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+     [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+              [lints.rust]
+              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+     [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+     [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+    [1m[94m--> [0msrc/simulation.rs:1924:15
+     [1m[94m|[0m
+[1m[94m1924[0m [1m[94m|[0m         #[cfg(ring_probe)] crate::metrics::probe_end(9, caller);
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+     [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+              [lints.rust]
+              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+     [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+     [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+    [1m[94m--> [0msrc/simulation.rs:1928:15
+     [1m[94m|[0m
+[1m[94m1928[0m [1m[94m|[0m         #[cfg(ring_probe)] let phase = crate::metrics::probe_stamp();
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+     [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+              [lints.rust]
+              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+     [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+     [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+    [1m[94m--> [0msrc/simulation.rs:1993:15
+     [1m[94m|[0m
+[1m[94m1993[0m [1m[94m|[0m         #[cfg(ring_probe)] crate::metrics::probe_end(10, phase);
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+     [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+              [lints.rust]
+              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+     [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+     [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+    [1m[94m--> [0msrc/simulation.rs:2000:15
+     [1m[94m|[0m
+[1m[94m2000[0m [1m[94m|[0m         #[cfg(ring_probe)] let phase = crate::metrics::probe_stamp();
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+     [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+              [lints.rust]
+              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+     [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+     [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+    [1m[94m--> [0msrc/simulation.rs:2088:15
+     [1m[94m|[0m
+[1m[94m2088[0m [1m[94m|[0m         #[cfg(ring_probe)] let phase = crate::metrics::probe_stamp();
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+     [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+              [lints.rust]
+              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+     [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+     [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+    [1m[94m--> [0msrc/simulation.rs:2092:15
+     [1m[94m|[0m
+[1m[94m2092[0m [1m[94m|[0m         #[cfg(ring_probe)] crate::metrics::probe_end(13, phase);
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+     [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+              [lints.rust]
+              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+     [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+     [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+    [1m[94m--> [0msrc/simulation.rs:2099:15
+     [1m[94m|[0m
+[1m[94m2099[0m [1m[94m|[0m         #[cfg(ring_probe)] let phase = crate::metrics::probe_stamp();
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+     [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+              [lints.rust]
+              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+     [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+     [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+    [1m[94m--> [0msrc/simulation.rs:2106:15
+     [1m[94m|[0m
+[1m[94m2106[0m [1m[94m|[0m         #[cfg(ring_probe)] crate::metrics::probe_end(14, phase);
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+     [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+              [lints.rust]
+              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+     [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+     [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_detail`[0m
+    [1m[94m--> [0msrc/simulation.rs:1937:15
+     [1m[94m|[0m
+[1m[94m1937[0m [1m[94m|[0m         #[cfg(ring_detail)] let point = crate::metrics::detail_start(number);
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+     [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+              [lints.rust]
+              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_detail)'] }
+     [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_detail)");` to the top of the `build.rs`
+     [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_detail`[0m
+    [1m[94m--> [0msrc/simulation.rs:1951:15
+     [1m[94m|[0m
+[1m[94m1951[0m [1m[94m|[0m         #[cfg(ring_detail)] crate::metrics::detail_end(3, point);
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+     [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+              [lints.rust]
+              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_detail)'] }
+     [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_detail)");` to the top of the `build.rs`
+     [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_detail`[0m
+    [1m[94m--> [0msrc/simulation.rs:1955:15
+     [1m[94m|[0m
+[1m[94m1955[0m [1m[94m|[0m         #[cfg(ring_detail)] let point = crate::metrics::detail_start(number);
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+     [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+              [lints.rust]
+              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_detail)'] }
+     [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_detail)");` to the top of the `build.rs`
+     [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_detail`[0m
+    [1m[94m--> [0msrc/simulation.rs:1959:15
+     [1m[94m|[0m
+[1m[94m1959[0m [1m[94m|[0m         #[cfg(ring_detail)] crate::metrics::detail_end(4, point);
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+     [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+              [lints.rust]
+              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_detail)'] }
+     [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_detail)");` to the top of the `build.rs`
+     [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_detail`[0m
+    [1m[94m--> [0msrc/simulation.rs:1963:15
+     [1m[94m|[0m
+[1m[94m1963[0m [1m[94m|[0m         #[cfg(ring_detail)] let point = crate::metrics::detail_start(number);
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+     [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+              [lints.rust]
+              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_detail)'] }
+     [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_detail)");` to the top of the `build.rs`
+     [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_detail`[0m
+    [1m[94m--> [0msrc/simulation.rs:1984:15
+     [1m[94m|[0m
+[1m[94m1984[0m [1m[94m|[0m         #[cfg(ring_detail)] crate::metrics::detail_end(5, point);
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+     [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+              [lints.rust]
+              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_detail)'] }
+     [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_detail)");` to the top of the `build.rs`
+     [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+    [1m[94m--> [0msrc/simulation.rs:2033:15
+     [1m[94m|[0m
+[1m[94m2033[0m [1m[94m|[0m         #[cfg(ring_probe)] crate::metrics::probe_end(11, phase);
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+     [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+              [lints.rust]
+              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+     [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+     [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+    [1m[94m--> [0msrc/simulation.rs:2037:15
+     [1m[94m|[0m
+[1m[94m2037[0m [1m[94m|[0m         #[cfg(ring_probe)] let producer = crate::metrics::probe_stamp();
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+     [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+              [lints.rust]
+              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+     [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+     [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+    [1m[94m--> [0msrc/simulation.rs:2076:15
+     [1m[94m|[0m
+[1m[94m2076[0m [1m[94m|[0m         #[cfg(ring_probe)] crate::metrics::probe_end(12, producer);
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+     [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+              [lints.rust]
+              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+     [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+     [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+    [1m[94m--> [0msrc/simulation.rs:2179:15
+     [1m[94m|[0m
+[1m[94m2179[0m [1m[94m|[0m         #[cfg(ring_probe)] crate::metrics::probe_reset();
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+     [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+              [lints.rust]
+              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+     [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+     [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+    [1m[94m--> [0msrc/simulation.rs:2180:15
+     [1m[94m|[0m
+[1m[94m2180[0m [1m[94m|[0m         #[cfg(ring_probe)] let probe_total = crate::metrics::probe_stamp();
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+     [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+              [lints.rust]
+              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+     [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+     [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+    [1m[94m--> [0msrc/simulation.rs:2212:15
+     [1m[94m|[0m
+[1m[94m2212[0m [1m[94m|[0m         #[cfg(ring_probe)] let execute_probe = crate::metrics::probe_stamp();
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+     [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+              [lints.rust]
+              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+     [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+     [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+    [1m[94m--> [0msrc/simulation.rs:2235:15
+     [1m[94m|[0m
+[1m[94m2235[0m [1m[94m|[0m         #[cfg(ring_probe)] crate::metrics::probe_end(15, execute_probe);
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+     [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+              [lints.rust]
+              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+     [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+     [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+    [1m[94m--> [0msrc/simulation.rs:2250:15
+     [1m[94m|[0m
+[1m[94m2250[0m [1m[94m|[0m         #[cfg(ring_probe)] let phase = crate::metrics::probe_stamp();
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+     [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+              [lints.rust]
+              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+     [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+     [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+    [1m[94m--> [0msrc/simulation.rs:2265:15
+     [1m[94m|[0m
+[1m[94m2265[0m [1m[94m|[0m         #[cfg(ring_probe)] crate::metrics::probe_end(16, phase);
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+     [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+              [lints.rust]
+              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+     [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+     [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+    [1m[94m--> [0msrc/simulation.rs:2282:15
+     [1m[94m|[0m
+[1m[94m2282[0m [1m[94m|[0m         #[cfg(ring_probe)] let phase = crate::metrics::probe_stamp();
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+     [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+              [lints.rust]
+              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+     [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+     [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+    [1m[94m--> [0msrc/simulation.rs:2291:15
+     [1m[94m|[0m
+[1m[94m2291[0m [1m[94m|[0m         #[cfg(ring_probe)] crate::metrics::probe_end(17, phase);
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+     [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+              [lints.rust]
+              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+     [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+     [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `ring_probe`[0m
+    [1m[94m--> [0msrc/simulation.rs:2295:15
+     [1m[94m|[0m
+[1m[94m2295[0m [1m[94m|[0m         #[cfg(ring_probe)] crate::metrics::probe_end(0, probe_total);
+     [1m[94m|[0m               [1m[33m^^^^^^^^^^[0m
+     [1m[94m|[0m
+     [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+     [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+              [lints.rust]
+              unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ring_probe)'] }
+     [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(ring_probe)");` to the top of the `build.rs`
+     [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m: `rust_conveyor` (lib) generated 62 warnings
+[1m[92m    Finished[0m ]8;;https://doc.rust-lang.org/cargo/reference/profiles.html#default-profiles\`release` profile [optimized + debuginfo]]8;;\ target(s) in 15.58s

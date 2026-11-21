@@ -1,0 +1,72 @@
+{
+  "date": "2026-11-21",
+  "commit": "1bf269a7cbd7212607037589bc2c7d240626353d",
+  "hardware": "Apple M4 Pro, macOS 26.5.1, rustc 1.98.1",
+  "segments": 8192,
+  "resident_items": 32768,
+  "target_ticks_per_second": 60,
+  "groups": {
+    "K0": {
+      "n": 18750,
+      "wall_ms": 4.689870720000001,
+      "thread_cpu_ms": 4.668898970133332,
+      "wall_fraction_of_60hz_percent": 28.139224320000007,
+      "cpu_fraction_of_60hz_percent": 28.013393820799998,
+      "inverse_mean_wall_ticks_per_second": 213.2254937722462,
+      "logical_segment_tick_equivalents_per_second": 1746743.244982241,
+      "resident_item_tick_equivalents_per_second": 6986972.979928964,
+      "wall_ns_per_logical_segment_tick": 572.4939843750001,
+      "wall_ns_per_resident_item_tick": 143.12349609375002
+    },
+    "K4097plus": {
+      "n": 626,
+      "wall_ms": 8.027239616613418,
+      "thread_cpu_ms": 8.00266536741214,
+      "wall_fraction_of_60hz_percent": 48.163437699680514,
+      "cpu_fraction_of_60hz_percent": 48.015992204472845,
+      "inverse_mean_wall_ticks_per_second": 124.57582528499209,
+      "logical_segment_tick_equivalents_per_second": 1020525.1607346552,
+      "resident_item_tick_equivalents_per_second": 4082100.642938621,
+      "wall_ns_per_logical_segment_tick": 979.8876485123801,
+      "wall_ns_per_resident_item_tick": 244.97191212809503
+    },
+    "all": {
+      "n": 20000,
+      "wall_ms": 4.7984005,
+      "thread_cpu_ms": 4.7772431682,
+      "wall_fraction_of_60hz_percent": 28.790403000000005,
+      "cpu_fraction_of_60hz_percent": 28.663459009200004,
+      "inverse_mean_wall_ticks_per_second": 208.4027792177831,
+      "logical_segment_tick_equivalents_per_second": 1707235.567352079,
+      "resident_item_tick_equivalents_per_second": 6828942.269408316,
+      "wall_ns_per_logical_segment_tick": 585.7422485351562,
+      "wall_ns_per_resident_item_tick": 146.43556213378906
+    }
+  },
+  "paired": {
+    "long_ring": {
+      "before_mean_ms": 9.656520179600001,
+      "after_mean_ms": 5.101664614900001,
+      "throughput_ratio": 1.8928175230094544,
+      "time_reduction_percent": 47.16870549623472
+    },
+    "long_ring_reverse": {
+      "before_mean_ms": 9.330634334,
+      "after_mean_ms": 4.9332604156999995,
+      "throughput_ratio": 1.8913727530591025,
+      "time_reduction_percent": 47.12834905850251
+    }
+  },
+  "competitor_same_work_single_thread_results": {
+    "Factorio": null,
+    "Satisfactory": null,
+    "Dyson Sphere Program": null
+  },
+  "notes": [
+    "Derivatives of observed mean costs, not new benchmark measurements or physical conveyor throughput.",
+    "Resident-item tick equivalents do not imply one item update function call per resident item.",
+    "No extrapolation to one million objects; cache effects and topology are unmeasured at that scale.",
+    "This fixture directly creates abstract ordinary segments and bypasses production centerline merging.",
+    "Production centerline segments route to branch_plan; these ordinary-planner timings cannot be substituted for product-map timings."
+  ]
+}

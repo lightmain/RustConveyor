@@ -1,0 +1,123 @@
+original all n 10000 over 28 frame_mean/p50/p99/max [5.1017, 4.9319, 8.7645, 17.7121] cpu_mean 0.0
+original K0 n 9375 over 22 frame_mean/p50/p99/max [4.987, 4.909, 6.6857, 15.8754] cpu_mean 0.0
+original K4097plus n 313 over 6 frame_mean/p50/p99/max [8.4881, 8.3835, 10.5764, 17.7121] cpu_mean 0.0
+original maxK n 1 over 0 frame_mean/p50/p99/max [8.0666, 8.0666, 8.0666, 8.0666] cpu_mean 0.0
+original_reverse all n 10000 over 48 frame_mean/p50/p99/max [4.9333, 4.6506, 8.8243, 22.6707] cpu_mean 0.0
+original_reverse K0 n 9375 over 37 frame_mean/p50/p99/max [4.823, 4.6282, 7.446, 22.6707] cpu_mean 0.0
+original_reverse K4097plus n 313 over 11 frame_mean/p50/p99/max [8.2291, 7.9722, 12.4607, 14.4368] cpu_mean 0.0
+original_reverse maxK n 1 over 0 frame_mean/p50/p99/max [7.6173, 7.6173, 7.6173, 7.6173] cpu_mean 0.0
+clean1 all n 10000 over 16 frame_mean/p50/p99/max [5.039, 4.8807, 8.5849, 22.0484] cpu_mean 0.0
+clean1 K0 n 9375 over 11 frame_mean/p50/p99/max [4.9247, 4.8603, 6.4788, 22.0484] cpu_mean 0.0
+clean1 K4097plus n 313 over 5 frame_mean/p50/p99/max [8.3907, 8.3066, 10.9857, 15.5205] cpu_mean 0.0
+clean1 maxK n 1 over 0 frame_mean/p50/p99/max [8.345, 8.345, 8.345, 8.345] cpu_mean 0.0
+coarse1 all n 10000 over 19 frame_mean/p50/p99/max [4.8321, 4.645, 8.2204, 12.7062] cpu_mean 4.8156
+coarse1 K0 n 9375 over 15 frame_mean/p50/p99/max [4.7221, 4.6306, 6.1117, 12.7062] cpu_mean 4.706
+coarse1 K4097plus n 313 over 3 frame_mean/p50/p99/max [8.0855, 7.9889, 9.6623, 12.0428] cpu_mean 8.0678
+coarse1 maxK n 1 over 0 frame_mean/p50/p99/max [9.0861, 9.0861, 9.0861, 9.0861] cpu_mean 9.0395
+detail all n 10000 over 18 frame_mean/p50/p99/max [4.9473, 4.765, 8.3526, 14.5555] cpu_mean 4.932
+detail K0 n 9375 over 13 frame_mean/p50/p99/max [4.8394, 4.752, 6.3997, 14.5555] cpu_mean 4.824
+detail K4097plus n 313 over 4 frame_mean/p50/p99/max [8.2114, 8.1382, 10.1981, 12.3315] cpu_mean 8.1994
+detail maxK n 1 over 0 frame_mean/p50/p99/max [8.7076, 8.7076, 8.7076, 8.7076] cpu_mean 8.6863
+coarse2 all n 10000 over 27 frame_mean/p50/p99/max [4.7649, 4.552, 8.1446, 30.2196] cpu_mean 4.7389
+coarse2 K0 n 9375 over 22 frame_mean/p50/p99/max [4.6578, 4.5391, 6.6057, 30.2196] cpu_mean 4.6318
+coarse2 K4097plus n 313 over 4 frame_mean/p50/p99/max [7.9682, 7.8513, 10.3663, 16.9065] cpu_mean 7.9375
+coarse2 maxK n 1 over 0 frame_mean/p50/p99/max [7.8762, 7.8762, 7.8762, 7.8762] cpu_mean 7.8765
+clean2 all n 10000 over 14 frame_mean/p50/p99/max [4.6915, 4.5027, 8.0628, 11.5247] cpu_mean 0.0
+clean2 K0 n 9375 over 11 frame_mean/p50/p99/max [4.5852, 4.4897, 6.0218, 11.5247] cpu_mean 0.0
+clean2 K4097plus n 313 over 2 frame_mean/p50/p99/max [7.8649, 7.7938, 9.9205, 11.158] cpu_mean 0.0
+clean2 maxK n 1 over 0 frame_mean/p50/p99/max [7.7938, 7.7938, 7.7938, 7.7938] cpu_mean 0.0
+
+BREAKDOWN coarse1 K0
+total 4.7221 4.706
+holds 0.2317 0.2312
+cache 0.6157 0.6134
+init 0.0369 0.0368
+candidates 0.0003 0.0003
+propagate 2.1212 2.1141
+fallback 0.0084 0.0084
+objects 0.0665 0.0663
+planner 2.8626 2.8525
+caller 0.0056 0.0056
+motion 1.0163 1.0127
+transfers 0.0076 0.0076
+producer_scan 0.2344 0.2339
+collect_stats 0.1302 0.1301
+sync 0.2156 0.2153
+execute_release 4.7206 4.7045
+tx_finalize 0.0003 0.0003
+finish_counts 0.0001 0.0001
+planner_release 0.0137 0.0131
+execute_cleanup 0.0165 0.0158
+unassigned 0.001 0.001
+
+BREAKDOWN coarse1 maxK
+total 9.087 9.0395
+holds 0.265 0.2587
+cache 0.591 0.5915
+init 0.04 0.0399
+candidates 0.001 0.0006
+propagate 2.914 2.894
+fallback 0.008 0.0083
+objects 0.067 0.0669
+planner 3.636 3.6157
+caller 0.006 0.0058
+motion 2.475 2.4551
+transfers 1.955 1.9554
+producer_scan 0.236 0.2358
+collect_stats 0.137 0.137
+sync 0.217 0.2165
+execute_release 9.084 9.0362
+tx_finalize 0.002 0.0013
+finish_counts 0.0 0.0004
+planner_release 0.015 0.0145
+execute_cleanup 0.157 0.1561
+unassigned 0.001 0.0017
+OVERRUN coarse1 18 / 19 CPU>10 1
+
+BREAKDOWN coarse2 K0
+total 4.6577 4.6318
+holds 0.2326 0.2291
+cache 0.6123 0.609
+init 0.0362 0.0361
+candidates 0.0003 0.0003
+propagate 2.1001 2.0898
+fallback 0.008 0.008
+objects 0.0654 0.0653
+planner 2.8358 2.8216
+caller 0.0055 0.0055
+motion 0.9851 0.9811
+transfers 0.0073 0.0073
+producer_scan 0.2314 0.2302
+collect_stats 0.1278 0.126
+sync 0.214 0.2133
+execute_release 4.6563 4.6305
+tx_finalize 0.0003 0.0003
+finish_counts 0.0001 0.0001
+planner_release 0.0136 0.013
+execute_cleanup 0.0169 0.0163
+unassigned 0.001 0.0009
+
+BREAKDOWN coarse2 maxK
+total 7.876 7.8765
+holds 0.21 0.2096
+cache 0.542 0.542
+init 0.038 0.0377
+candidates 0.001 0.0004
+propagate 2.62 2.6199
+fallback 0.006 0.0068
+objects 0.059 0.0598
+planner 3.28 3.2801
+caller 0.005 0.0055
+motion 1.984 1.9835
+transfers 1.617 1.617
+producer_scan 0.24 0.2404
+collect_stats 0.13 0.13
+sync 0.22 0.2203
+execute_release 7.875 7.8747
+tx_finalize 0.001 0.0007
+finish_counts 0.0 0.0001
+planner_release 0.014 0.0136
+execute_cleanup 0.189 0.1883
+unassigned 0.0 0.0011
+OVERRUN coarse2 23 / 27 CPU>10 4
+COMPARISON {"original": {"compared_frames": 10000, "compared_fields": 56, "mismatch_count": 0, "examples": []}, "original_reverse": {"compared_frames": 10000, "compared_fields": 56, "mismatch_count": 0, "examples": []}, "clean1": {"compared_frames": 10000, "compared_fields": 56, "mismatch_count": 0, "examples": []}, "coarse1": {"compared_frames": 10000, "compared_fields": 56, "mismatch_count": 0, "examples": []}, "detail": {"compared_frames": 10000, "compared_fields": 56, "mismatch_count": 0, "examples": []}, "coarse2": {"compared_frames": 10000, "compared_fields": 56, "mismatch_count": 0, "examples": []}, "clean2": {"compared_frames": 10000, "compared_fields": 56, "mismatch_count": 0, "examples": []}, "states": {"clean1": {"sha256": "40a56eaeb67784880f9c2f883bc8de5dbad2bdb08480338a4196fe8b39431758", "bytes": 22089186}, "coarse1": {"sha256": "40a56eaeb67784880f9c2f883bc8de5dbad2bdb08480338a4196fe8b39431758", "bytes": 22089186}, "detail": {"sha256": "40a56eaeb67784880f9c2f883bc8de5dbad2bdb08480338a4196fe8b39431758", "bytes": 22089186}, "coarse2": {"sha256": "40a56eaeb67784880f9c2f883bc8de5dbad2bdb08480338a4196fe8b39431758", "bytes": 22089186}, "clean2": {"sha256": "40a56eaeb67784880f9c2f883bc8de5dbad2bdb08480338a4196fe8b39431758", "bytes": 22089186}}, "all_states_identical": true}

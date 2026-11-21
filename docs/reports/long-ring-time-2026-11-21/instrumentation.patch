@@ -1,0 +1,529 @@
+--- a/src/metrics.rs
++++ b/src/metrics.rs
+@@ -15,6 +15,10 @@
+     record_ns: u64,
+     loop_total_ns: u64,
+     finalize_ns: u64,
++    // #region debug-point A,B,C:buffered evidence
++    #[cfg(ring_probe)]
++    probe: Probe,
++    // #endregion
+ }
+ 
+ pub struct Recorder<W: Write> {
+@@ -34,6 +38,10 @@
+             ));
+         }
+         write!(writer, "{HEADER}")?;
++        // #region debug-point A,B,C:CSV evidence header
++        #[cfg(ring_probe)]
++        write!(writer, ",{}", PROBE_HEADER)?;
++        // #endregion
+         writeln!(writer)?;
+         Ok(Self {
+             writer,
+@@ -66,6 +74,10 @@
+             record_ns: 0,
+             loop_total_ns: 0,
+             finalize_ns: 0,
++            // #region debug-point A,B,C:buffered evidence
++            #[cfg(ring_probe)]
++            probe: PROBE.with(|p| *p.borrow()),
++            // #endregion
+         });
+         let record_ns = nanos(record_start);
+         let record = &mut self.records[index];
+@@ -162,6 +174,12 @@
+                 ",{},{},{},{}",
+                 p.cache_rebuilds, p.candidate_checks, p.candidate_updates, p.cache_bytes
+             )?;
++            // #region debug-point A,B,C:CSV evidence after measurement
++            #[cfg(ring_probe)]
++            for v in r.probe.wall.into_iter().chain(r.probe.cpu).chain(r.probe.detail).chain(r.probe.samples) {
++                write!(self.writer, ",{v}")?;
++            }
++            // #endregion
+             writeln!(self.writer)?;
+         }
+         self.writer.flush()?;
+@@ -185,3 +203,44 @@
+ pub fn nanos(t: Instant) -> u64 {
+     t.elapsed().as_nanos().min(u64::MAX as u128) as u64
+ }
++
++// #region debug-point A,B,C:in-memory measurement state
++#[cfg(ring_probe)]
++const PROBE_HEADER: &str = "total_wall_ns,holds_wall_ns,cache_wall_ns,init_wall_ns,candidates_wall_ns,propagate_wall_ns,fallback_wall_ns,objects_wall_ns,planner_wall_ns,caller_wall_ns,motion_wall_ns,transfers_wall_ns,producer_scan_wall_ns,collect_stats_wall_ns,sync_wall_ns,execute_release_wall_ns,tx_finalize_wall_ns,finish_counts_wall_ns,total_cpu_ns,holds_cpu_ns,cache_cpu_ns,init_cpu_ns,candidates_cpu_ns,propagate_cpu_ns,fallback_cpu_ns,objects_cpu_ns,planner_cpu_ns,caller_cpu_ns,motion_cpu_ns,transfers_cpu_ns,producer_scan_cpu_ns,collect_stats_cpu_ns,sync_cpu_ns,execute_release_cpu_ns,tx_finalize_cpu_ns,finish_counts_cpu_ns,permit_sample_ns,predict_core_sample_ns,finalize_sample_ns,apply_motion_sample_ns,owner_sample_ns,dirty_sample_ns,permit_samples,predict_core_samples,finalize_samples,apply_motion_samples,owner_samples,dirty_samples";
++#[cfg(ring_probe)]
++#[derive(Clone, Copy, Default)]
++struct Probe {
++    wall: [u64; 18],
++    cpu: [u64; 18],
++    detail: [u64; 6],
++    samples: [u64; 6],
++}
++#[cfg(ring_probe)]
++std::thread_local! {
++    static PROBE: std::cell::RefCell<Probe> = std::cell::RefCell::new(Probe::default());
++}
++#[cfg(ring_probe)]
++unsafe extern "C" { fn clock_gettime_nsec_np(clock_id: i32) -> u64; }
++#[cfg(ring_probe)]
++pub(crate) fn probe_stamp() -> (u64, u64) {
++    unsafe { (clock_gettime_nsec_np(6), clock_gettime_nsec_np(16)) }
++}
++#[cfg(ring_probe)]
++pub(crate) fn probe_end(i: usize, t: (u64, u64)) {
++    let e = probe_stamp();
++    PROBE.with(|p| { let mut p = p.borrow_mut(); p.wall[i] += e.0 - t.0; p.cpu[i] += e.1 - t.1; });
++}
++#[cfg(ring_probe)]
++pub(crate) fn probe_reset() { PROBE.with(|p| *p.borrow_mut() = Probe::default()); }
++#[cfg(ring_detail)]
++pub(crate) fn detail_start(i: usize) -> Option<Instant> {
++    (i & 15 == 0).then(Instant::now)
++}
++#[cfg(ring_detail)]
++pub(crate) fn detail_end(i: usize, t: Option<Instant>) {
++    if let Some(t) = t {
++        let n = nanos(t);
++        PROBE.with(|p| { let mut p = p.borrow_mut(); p.detail[i] += n; p.samples[i] += 1; });
++    }
++}
++// #endregion
+--- a/src/motion_plan.rs
++++ b/src/motion_plan.rs
+@@ -153,7 +153,19 @@
+         movement_start: Option<&mut Option<Distance>>,
+     ) -> Result<Motion, Error> {
+         self.work.predictions += 1;
++
++        // #region debug-point A,B:point
++        #[cfg(ring_detail)] let point = crate::metrics::detail_start(i);
++        // #endregion
+         let permit = self.permit(i)?;
++        // #region debug-point A,B:point
++        #[cfg(ring_detail)] crate::metrics::detail_end(0, point);
++        // #endregion
++
++        // #region debug-point A,B:point
++        #[cfg(ring_detail)] let point = crate::metrics::detail_start(i);
++        // #endregion
++
+         let o = self.sim.segment_view(self.ids[i])?;
+         let mut motion = segment::predict_with_start(
+             o.queue,
+@@ -164,6 +176,10 @@
+             &mut self.work,
+             movement_start,
+         )?;
++
++        // #region debug-point A,B:point
++        #[cfg(ring_detail)] crate::metrics::detail_end(1, point);
++        // #endregion
+         for event in &mut motion.departures {
+             event.target = o.output;
+         }
+@@ -299,6 +315,10 @@
+         Ok(())
+     }
+     fn finalize(&mut self, i: usize, motion: Motion) -> Result<(), Error> {
++        // #region debug-point A,B:point
++        #[cfg(ring_detail)] let point = crate::metrics::detail_start(i);
++        // #endregion
++
+         let o = self.sim.segment_view(self.ids[i])?;
+         let frontier = if let Some(tail) = &motion.tail {
+             tail.shifted(Distance::new(o.metric_length()))
+@@ -356,6 +376,10 @@
+                 }
+             }
+         }
++
++        // #region debug-point A,B:point
++        #[cfg(ring_detail)] crate::metrics::detail_end(2, point);
++        // #endregion
+         Ok(())
+     }
+     fn drain(&mut self) -> Result<(), Error> {
+@@ -375,6 +399,14 @@
+     fault: Option<Fault>,
+     work: &mut PlanningWork,
+ ) -> Result<FramePlan, Error> {
++
++        // #region debug-point A,B,C:whole_plan
++        #[cfg(ring_probe)] let whole_plan = crate::metrics::probe_stamp();
++        // #endregion
++
++        // #region debug-point A,B,C:phase
++        #[cfg(ring_probe)] let phase = crate::metrics::probe_stamp();
++        // #endregion
+     let mut cache_work = PlanningWork::default();
+     let topology = sim
+         .planning_cache
+@@ -384,6 +416,14 @@
+         *work = cache_work;
+         return crate::branch_plan::plan(sim, fault, work);
+     }
++
++        // #region debug-point A,B,C:phase
++        #[cfg(ring_probe)] crate::metrics::probe_end(2, phase);
++        // #endregion
++
++        // #region debug-point A,B,C:phase
++        #[cfg(ring_probe)] let phase = crate::metrics::probe_stamp();
++        // #endregion
+     let count = topology.ids.len();
+     let mut planner = Planner {
+         slots: topology.slots.clone(),
+@@ -408,6 +448,14 @@
+             planner.work.enqueues += 1;
+         }
+         planner.drain()?;
++
++        // #region debug-point A,B,C:phase
++        #[cfg(ring_probe)] crate::metrics::probe_end(3, phase);
++        // #endregion
++
++        // #region debug-point A,B,C:phase
++        #[cfg(ring_probe)] let phase = crate::metrics::probe_stamp();
++        // #endregion
+         let seeds = sim.planning_cache.borrow().candidates();
+         planner.work.scratch_bytes = planner.ids.capacity() * std::mem::size_of::<SegmentId>()
+             + planner.motions.capacity() * std::mem::size_of::<Option<Motion>>()
+@@ -416,6 +464,14 @@
+             + (planner.winners.capacity() + planner.producers.capacity())
+                 * std::mem::size_of::<Option<usize>>()
+             + seeds.capacity() * std::mem::size_of::<usize>();
++
++        // #region debug-point A,B,C:phase
++        #[cfg(ring_probe)] crate::metrics::probe_end(4, phase);
++        // #endregion
++
++        // #region debug-point A,B,C:phase
++        #[cfg(ring_probe)] let phase = crate::metrics::probe_stamp();
++        // #endregion
+         for i in seeds {
+             if planner.motions[i].is_some() {
+                 continue;
+@@ -431,6 +487,14 @@
+             }
+             planner.drain()?;
+         }
++
++        // #region debug-point A,B,C:phase
++        #[cfg(ring_probe)] crate::metrics::probe_end(5, phase);
++        // #endregion
++
++        // #region debug-point A,B,C:phase
++        #[cfg(ring_probe)] let phase = crate::metrics::probe_stamp();
++        // #endregion
+         for i in 0..count {
+             if planner.motions[i].is_none() {
+                 let prediction = planner.prediction(i)?;
+@@ -438,6 +502,14 @@
+                 planner.drain()?;
+             }
+         }
++
++        // #region debug-point A,B,C:phase
++        #[cfg(ring_probe)] crate::metrics::probe_end(6, phase);
++        // #endregion
++
++        // #region debug-point A,B,C:phase
++        #[cfg(ring_probe)] let phase = crate::metrics::probe_stamp();
++        // #endregion
+         planner.work.scratch_bytes += planner.ready.capacity() * std::mem::size_of::<usize>();
+         let objects: Vec<PlannedObject> = planner
+             .ids
+@@ -472,6 +544,10 @@
+                 }
+             }
+         }
++
++        // #region debug-point A,B,C:phase
++        #[cfg(ring_probe)] crate::metrics::probe_end(7, phase);
++        // #endregion
+         Ok(FramePlan {
+             objects,
+             work: planner.work,
+@@ -479,5 +555,11 @@
+         })
+     })();
+     *work = planner.work;
++    // #region debug-point A:existing planner destruction
++    #[cfg(ring_probe)] {
++        drop(planner);
++        crate::metrics::probe_end(8, whole_plan);
++    }
++    // #endregion
+     result
+ }
+--- a/src/simulation.rs
++++ b/src/simulation.rs
+@@ -1844,10 +1844,22 @@
+         }
+         tx.editing = false;
+         let t = Instant::now();
++
++        // #region debug-point A,B,C:phase
++        #[cfg(ring_probe)] let phase = crate::metrics::probe_stamp();
++        // #endregion
+         self.prepare_center_holds(tx)?;
++        // #region debug-point A,B,C:phase
++        #[cfg(ring_probe)] crate::metrics::probe_end(1, phase);
++        // #endregion
++
+         let result = motion_plan::plan(self, fault, &mut frame.planning);
+         frame.boundary_plan_ns = elapsed(t);
+         let plan = result?;
++        // #region debug-point A,B,C:caller
++        #[cfg(ring_probe)] let caller = crate::metrics::probe_stamp();
++        // #endregion
++
+         frame.diagnostics = plan.diagnostics.clone();
+         if self.capture {
+             for planned in &plan.objects {
+@@ -1907,11 +1919,23 @@
+         frame.planning = plan.work;
+         frame.boundary_plan_ns = elapsed(t);
+         let t = Instant::now();
++
++        // #region debug-point A,B,C:caller
++        #[cfg(ring_probe)] crate::metrics::probe_end(9, caller);
++        // #endregion
++
++        // #region debug-point A,B,C:phase
++        #[cfg(ring_probe)] let phase = crate::metrics::probe_stamp();
++        // #endregion
+         let mut motion_result = Ok(());
+         for (number, planned) in plan.objects.iter().enumerate() {
+             let id = planned.id;
+             let o = self.objects.get_mut(&id).unwrap();
+             tx.save(id, o);
++
++        // #region debug-point A,B:point
++        #[cfg(ring_detail)] let point = crate::metrics::detail_start(number);
++        // #endregion
+             if let Err(e) = apply_motion(
+                 &mut o.queue,
+                 &planned.motion,
+@@ -1922,7 +1946,23 @@
+                 motion_result = Err(e);
+                 break;
+             }
++
++        // #region debug-point A,B:point
++        #[cfg(ring_detail)] crate::metrics::detail_end(3, point);
++        // #endregion
++
++        // #region debug-point A,B:point
++        #[cfg(ring_detail)] let point = crate::metrics::detail_start(number);
++        // #endregion
+             o.queue.set_owner(id, &mut tx.nodes);
++        // #region debug-point A,B:point
++        #[cfg(ring_detail)] crate::metrics::detail_end(4, point);
++        // #endregion
++
++        // #region debug-point A,B:point
++        #[cfg(ring_detail)] let point = crate::metrics::detail_start(number);
++        // #endregion
++
+             if !planned.motion.departures.is_empty()
+                 || planned.motion.anchor.as_ref().is_some_and(|p| {
+                     p.curve
+@@ -1939,14 +1979,26 @@
+             {
+                 self.planning_cache.get_mut().changed(id);
+             }
++
++        // #region debug-point A,B:point
++        #[cfg(ring_detail)] crate::metrics::detail_end(5, point);
++        // #endregion
+             if fault == Some(Fault::AfterMotion(number + 1)) {
+                 motion_result = Err(Error::Injected);
+                 break;
+             }
+         }
++
++        // #region debug-point A,B,C:phase
++        #[cfg(ring_probe)] crate::metrics::probe_end(10, phase);
++        // #endregion
+         frame.motion_ns = elapsed(t);
+         motion_result?;
+         let t = Instant::now();
++
++        // #region debug-point A,B,C:phase
++        #[cfg(ring_probe)] let phase = crate::metrics::probe_stamp();
++        // #endregion
+         let result = (|| {
+             for planned in &plan.objects {
+                 for event in &planned.motion.departures {
+@@ -1976,6 +2028,14 @@
+                     }
+                 }
+             }
++
++        // #region debug-point A,B,C:phase
++        #[cfg(ring_probe)] crate::metrics::probe_end(11, phase);
++        // #endregion
++
++        // #region debug-point A,B,C:producer
++        #[cfg(ring_probe)] let producer = crate::metrics::probe_stamp();
++        // #endregion
+             for planned in &plan.objects {
+                 let id = planned.id;
+                 let o = self.object(id)?;
+@@ -2011,6 +2071,10 @@
+                     self.scalars.stats.produced += 1;
+                 }
+             }
++
++        // #region debug-point A,B,C:producer
++        #[cfg(ring_probe)] crate::metrics::probe_end(12, producer);
++        // #endregion
+             Ok(())
+         })();
+         frame.boundary_commit_ns = elapsed(t);
+@@ -2019,12 +2083,28 @@
+             return Err(Error::Injected);
+         }
+         let t = Instant::now();
++
++        // #region debug-point A,B,C:phase
++        #[cfg(ring_probe)] let phase = crate::metrics::probe_stamp();
++        // #endregion
+         let result = self.collect_stats();
++        // #region debug-point A,B,C:phase
++        #[cfg(ring_probe)] crate::metrics::probe_end(13, phase);
++        // #endregion
++
+         frame.stats_ns = elapsed(t);
+         result?;
++
++        // #region debug-point A,B,C:phase
++        #[cfg(ring_probe)] let phase = crate::metrics::probe_stamp();
++        // #endregion
+         for &id in &plan.objects.iter().map(|p| p.id).collect::<Vec<_>>() {
+             self.sync_junction(id, Some(tx))?;
+         }
++
++        // #region debug-point A,B,C:phase
++        #[cfg(ring_probe)] crate::metrics::probe_end(14, phase);
++        // #endregion
+         if fault == Some(Fault::FinalCheck) {
+             return Err(Error::Injected);
+         }
+@@ -2095,6 +2175,10 @@
+         motion: bool,
+         fault: Option<Fault>,
+     ) -> Result<Frame, Error> {
++        // #region debug-point C:whole transaction wall/thread CPU
++        #[cfg(ring_probe)] crate::metrics::probe_reset();
++        #[cfg(ring_probe)] let probe_total = crate::metrics::probe_stamp();
++        // #endregion
+         let total = Instant::now();
+         let reads_before = crate::item_queue::read_work();
+         let geometry_before = crate::item_queue::geometry_read_work();
+@@ -2123,6 +2207,10 @@
+             ..Frame::default()
+         };
+         let execute_start = Instant::now();
++
++        // #region debug-point A,B,C:execute_probe
++        #[cfg(ring_probe)] let execute_probe = crate::metrics::probe_stamp();
++        // #endregion
+         let result = (|| {
+             if let Some(delta) = delta {
+                 let t = Instant::now();
+@@ -2142,6 +2230,10 @@
+                 Ok(())
+             }
+         })();
++
++        // #region debug-point A,B,C:execute_probe
++        #[cfg(ring_probe)] crate::metrics::probe_end(15, execute_probe);
++        // #endregion
+         frame.topology_neighbors = tx.neighbors;
+         // execute's local scheduling containers have now been destroyed on
+         // both success and error. Account for cleanup and timing scaffolding.
+@@ -2153,6 +2245,10 @@
+         frame.stats_ns += elapsed(execute_start).saturating_sub(measured_steps);
+         frame.edit_work.map_writes = tx.map_writes;
+         let t = Instant::now();
++
++        // #region debug-point A,B,C:phase
++        #[cfg(ring_probe)] let phase = crate::metrics::probe_stamp();
++        // #endregion
+         let mutated = tx.changed
+             || tx.map_writes > 0
+             || tx.nodes.changed()
+@@ -2164,6 +2260,10 @@
+         frame.work = tx.nodes.commit();
+         frame.geometry = tx.geometry.commit();
+         frame.geometry += tx.lines.commit();
++
++        // #region debug-point A,B,C:phase
++        #[cfg(ring_probe)] crate::metrics::probe_end(16, phase);
++        // #endregion
+         frame.stats_ns += elapsed(t);
+         if let Err(error) = result {
+             if mutated || error == Error::Injected {
+@@ -2177,12 +2277,24 @@
+             self.last_attempt = Some(frame);
+             Err(error)
+         } else {
++
++        // #region debug-point A,B,C:phase
++        #[cfg(ring_probe)] let phase = crate::metrics::probe_stamp();
++        // #endregion
+             frame.success = true;
+             frame.stats = self.stats();
+             finish_counts(&mut frame, reads_before, allocation_before);
+             geometry_counts(&mut frame, geometry_before);
+             frame.frame_total_ns = elapsed(total);
++
++        // #region debug-point A,B,C:phase
++        #[cfg(ring_probe)] crate::metrics::probe_end(17, phase);
++        // #endregion
+             self.last_attempt = Some(frame.clone());
++        // #region debug-point A,B,C:probe_total
++        #[cfg(ring_probe)] crate::metrics::probe_end(0, probe_total);
++        // #endregion
++
+             Ok(frame)
+         }
+     }
+--- a/examples/trajectory_leaf_retest.rs
++++ b/examples/trajectory_leaf_retest.rs
+@@ -133,11 +133,30 @@
+             }
+             _ => return Err("unknown case".into()),
+         };
++        let mut states = args.get(4).map(|p| File::create_new(p)).transpose()?;
+         for attempt in 0..frames {
+             let start = Instant::now();
+             let f = sim.step(None, None)?;
+             assert_eq!(f.stats.items, f.before.items);
+             recorder.record(label, 0, attempt, f, start)?;
++            // #region debug-point A,B:outside timed frame state verification
++            if let Some(states) = &mut states {
++                if [0,1,7,8,15,463,6252,8191,9124,9367,9999].contains(&attempt) {
++                    use std::io::Write;
++                    writeln!(states, "attempt={attempt},stats={:?}", sim.stats())?;
++                    for id in sim.active_ids() {
++                        let o = sim.object(id)?;
++                        write!(states, "{:?},{:?},{:?},{:?}", id, o.key, o.inputs, o.output)?;
++                        for i in 0..o.queue.len() {
++                            let (item, distance) = o.queue.at(i)?;
++                            write!(states, ",{:?}:{:016x}", item, distance.to_bits())?;
++                        }
++                        writeln!(states)?;
++                    }
++                    sim.validate()?;
++                }
++            }
++            // #endregion
+         }
+         sim.validate()?;
+     }

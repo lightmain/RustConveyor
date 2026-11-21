@@ -1,0 +1,67 @@
+[
+  {
+    "label": "clean1",
+    "command": [
+      "/tmp/rust-conveyor-long-ring-time/clean",
+      "long_ring",
+      "/tmp/rust-conveyor-long-ring-time/clean1.csv",
+      "10000",
+      "/tmp/rust-conveyor-long-ring-time/clean1.states"
+    ],
+    "started": "2026-11-21T12:15:04.462090+08:00",
+    "seconds": 68.80456579197198,
+    "exit_code": 0
+  },
+  {
+    "label": "coarse1",
+    "command": [
+      "/tmp/rust-conveyor-long-ring-time/coarse",
+      "long_ring",
+      "/tmp/rust-conveyor-long-ring-time/coarse1.csv",
+      "10000",
+      "/tmp/rust-conveyor-long-ring-time/coarse1.states"
+    ],
+    "started": "2026-11-21T12:16:13.269745+08:00",
+    "seconds": 65.78292158304248,
+    "exit_code": 0
+  },
+  {
+    "label": "detail",
+    "command": [
+      "/tmp/rust-conveyor-long-ring-time/detail",
+      "long_ring",
+      "/tmp/rust-conveyor-long-ring-time/detail.csv",
+      "10000",
+      "/tmp/rust-conveyor-long-ring-time/detail.states"
+    ],
+    "started": "2026-11-21T12:17:19.056857+08:00",
+    "seconds": 67.08437537495047,
+    "exit_code": 0
+  },
+  {
+    "label": "coarse2",
+    "command": [
+      "/tmp/rust-conveyor-long-ring-time/coarse",
+      "long_ring",
+      "/tmp/rust-conveyor-long-ring-time/coarse2.csv",
+      "10000",
+      "/tmp/rust-conveyor-long-ring-time/coarse2.states"
+    ],
+    "started": "2026-11-21T12:18:26.150736+08:00",
+    "seconds": 64.10415341705084,
+    "exit_code": 0
+  },
+  {
+    "label": "clean2",
+    "command": [
+      "/tmp/rust-conveyor-long-ring-time/clean",
+      "long_ring",
+      "/tmp/rust-conveyor-long-ring-time/clean2.csv",
+      "10000",
+      "/tmp/rust-conveyor-long-ring-time/clean2.states"
+    ],
+    "started": "2026-11-21T12:19:30.259856+08:00",
+    "seconds": 63.3456777499523,
+    "exit_code": 0
+  }
+]
