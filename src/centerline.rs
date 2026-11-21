@@ -472,15 +472,16 @@ impl Simulator {
         Ok((segment, position))
     }
 
-    pub(crate) fn center_input_allowed(&self, target: SegmentId, source: SegmentId) -> bool {
-        self.object(target)
-            .unwrap()
-            .node_hold
-            .is_some_and(|(item, _)| {
-                self.index
-                    .locate(item)
-                    .is_ok_and(|(owner, _)| owner == source)
-            })
+    pub(crate) fn center_input_allowed(
+        &self,
+        hold: Option<(ItemId, usize)>,
+        source: SegmentId,
+    ) -> bool {
+        hold.is_some_and(|(item, _)| {
+            self.index
+                .locate(item)
+                .is_ok_and(|(owner, _)| owner == source)
+        })
     }
 
     pub(super) fn prepare_center_holds(&mut self, tx: &mut Transaction) -> Result<(), Error> {

@@ -1,0 +1,22 @@
+
+thread 'main' (33741327) panicked at examples/query_retest.rs:173:79:
+called `Result::unwrap_err()` on an `Ok` value: Frame { stats: Stats { frame: 301, blocks: 7, items: 32, segments: 6, junctions: 0, objects: 6, storage_blocks: 6, height: 1, initial: 0, produced: 52, consumed: 16, transferred: 28, removed: 4 }, work: Work { read_nodes: 153, read_blocks: 46, read_items: 115, visited_nodes: 78, visited_blocks: 20, visited_items: 68, lazy_covers: 0, moved_items: 10, undo_entries: 0, undo_released: 0, undo_restored: 0, allocated_nodes: 2, released_nodes: 2, numerical_repairs: 0, pushes: 0, pops: 4 }, geometry: Work { read_nodes: 212, read_blocks: 10, read_items: 14, visited_nodes: 24, visited_blocks: 6, visited_items: 12, lazy_covers: 0, moved_items: 3, undo_entries: 0, undo_released: 0, undo_restored: 0, allocated_nodes: 2, released_nodes: 0, numerical_repairs: 0, pushes: 0, pops: 0 }, planning: PlanningWork { outlet_probes: 6, candidates: 2, requests: 0, tentative_accepts: 0, tentative_replacements: 0, rejections: 0, retries: 0, competition_batches: 4, dependency_edges: 2, graph_visits: 54, conservative_components: 0, predictions: 6, trajectory_released: 0, trajectory_bytes: 0, trajectory_buffers: 0, trajectory_buffers_released: 0, max_trajectory_intervals: 1, scratch_bytes: 2248, seed_predictions: 0, seeds: 0, finalizations: 6, notifications: 2, enqueues: 6, dequeues: 6, reservations: 0, trajectory_nodes: 0, trajectory_queries: 4, query_depth: 0, boundary_queries: 6, cache_rebuilds: 1, candidate_checks: 0, candidate_updates: 0, cache_bytes: 1172 }, edit: None, centerline_edit: Some(CenterlineChangeSet { changed_cells: [CellId(8)], created_arms: [], removed_arms: [ArmId(18), ArmId(17)], retired_segments: [SegmentId(18)], created_segments: [SegmentId(19)], removed_items: 4 }), edit_work: EditWork { commands: 1, arms: 2, splits: 2, joins: 0, boundaries: 2, port_writes: 4, self_edge_checks: 0, guards_created: 0, guards_removed: 0, map_writes: 7, map_restored: 0, map_released: 0 }, success: true, error: None, edit_ns: 11125, boundary_plan_ns: 3833, motion_ns: 375, boundary_commit_ns: 41, stats_ns: 918, rollback_ns: 0, frame_total_ns: 16750, before: Stats { frame: 300, blocks: 8, items: 36, segments: 6, junctions: 0, objects: 6, storage_blocks: 6, height: 1, initial: 0, produced: 52, consumed: 16, transferred: 28, removed: 0 }, topology_neighbors: 3, diagnostics: [], reservations: [] }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+        0.01 real         0.00 user         0.00 sys
+            11829248  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                1133  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   4  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                  17  involuntary context switches
+           151637397  instructions retired
+            48672231  cycles elapsed
+             4620648  peak memory footprint

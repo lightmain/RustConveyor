@@ -408,6 +408,8 @@ pub struct Simulator {
     heights: BTreeMap<usize, usize>,
     failure: Option<Error>,
     pub(crate) planning_cache: std::cell::RefCell<crate::planning_cache::Cache>,
+    pub(crate) planning_buffers: std::rc::Rc<std::cell::RefCell<crate::motion_plan::Buffers>>,
+    pub(crate) departure_pool: crate::segment::DeparturePool,
 }
 impl Simulator {
     pub fn new(config: Config) -> Result<Self, Error> {
@@ -428,6 +430,10 @@ impl Simulator {
             heights: BTreeMap::new(),
             failure: None,
             planning_cache: std::cell::RefCell::new(crate::planning_cache::Cache::default()),
+            planning_buffers: std::rc::Rc::new(std::cell::RefCell::new(
+                crate::motion_plan::Buffers::default(),
+            )),
+            departure_pool: crate::segment::DeparturePool::default(),
         })
     }
     pub fn config(&self) -> Config {
@@ -1899,11 +1905,7 @@ impl Simulator {
         if fault == Some(Fault::AfterPlan) {
             return Err(Error::Injected);
         }
-        let winners: BTreeMap<_, _> = plan
-            .objects
-            .iter()
-            .filter_map(|p| p.winner.map(|slot| (p.id, slot)))
-            .collect();
+        let ports = self.planning_cache.borrow().ports();
         frame.planning = plan.work;
         frame.boundary_plan_ns = elapsed(t);
         let t = Instant::now();
@@ -1937,7 +1939,7 @@ impl Simulator {
                         .is_gt()
                 })
             {
-                self.planning_cache.get_mut().changed(id);
+                self.planning_cache.get_mut().changed_slot(planned.slot);
             }
             if fault == Some(Fault::AfterMotion(number + 1)) {
                 motion_result = Err(Error::Injected);
@@ -1963,7 +1965,9 @@ impl Simulator {
                             o.queue.push_compensated(item, distance, &mut tx.nodes)?;
                             o.queue.set_owner(segment, &mut tx.nodes);
                             self.planning_cache.get_mut().changed(segment);
-                            if let Some(&slot) = winners.get(&segment) {
+                            let target_slot = ports[planned.slot].outputs[event.output_slot]
+                                .ok_or(Error::Invariant)?;
+                            if let Some(slot) = plan.objects[target_slot].winner {
                                 o.priority = (slot + 1) % o.input_count();
                             }
                             self.scalars.stats.transferred += 1;
@@ -2022,8 +2026,8 @@ impl Simulator {
         let result = self.collect_stats();
         frame.stats_ns = elapsed(t);
         result?;
-        for &id in &plan.objects.iter().map(|p| p.id).collect::<Vec<_>>() {
-            self.sync_junction(id, Some(tx))?;
+        for planned in &plan.objects {
+            self.sync_junction(planned.id, Some(tx))?;
         }
         if fault == Some(Fault::FinalCheck) {
             return Err(Error::Injected);

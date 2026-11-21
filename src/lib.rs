@@ -6,6 +6,7 @@ mod branch_plan;
 pub mod centerline_delta;
 mod distance;
 pub mod grid;
+mod inline_vec;
 pub mod item_queue;
 pub mod junction;
 pub mod line_path;

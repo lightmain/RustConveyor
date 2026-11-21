@@ -1,0 +1,258 @@
+--- a/src/branch_plan.rs	2026-11-21 14:59:32
++++ b/src/branch_plan.rs	2026-11-21 17:56:16
+@@ -312,6 +312,11 @@
+     }
+ 
+     fn batch(&mut self, members: &[usize]) -> Result<(), Error> {
++        // #region debug-point B C: only the large cohort gets detailed clocks
++        let tail_detail = members.len() > 1;
++        let mut tail_t = std::time::Instant::now();
++        let tail_q = self.work.trajectory_queries;
++        // #endregion
+         self.work.competition_batches += 1;
+         let mut candidates = Vec::with_capacity(members.len());
+         let mut targets = BTreeSet::new();
+@@ -336,6 +341,13 @@
+             }
+             candidates.push(list);
+         }
++        // #region debug-point C
++        if tail_detail {
++            self.work.tail_big_candidate_ns += tail_t.elapsed().as_nanos() as u64;
++            self.work.tail_big_candidate_queries += self.work.trajectory_queries - tail_q;
++            tail_t = std::time::Instant::now();
++        }
++        // #endregion
+         let mut held: BTreeMap<usize, (Option<usize>, usize, Distance)> = BTreeMap::new();
+         for &target in &targets {
+             let o = self.views[target];
+@@ -477,7 +489,14 @@
+                 queue.push_back(local);
+                 self.work.enqueues += 1;
+             }
++        }
++        // #region debug-point B
++        if tail_detail {
++            self.work.tail_big_arbitrate_ns += tail_t.elapsed().as_nanos() as u64;
++            tail_t = std::time::Instant::now();
+         }
++        let tail_q = self.work.trajectory_queries;
++        // #endregion
+         let batch_bytes = candidates.capacity() * std::mem::size_of::<Vec<Candidate>>()
+             + candidates
+                 .iter()
+@@ -542,6 +561,13 @@
+             }
+             motions.push(motion);
+         }
++        // #region debug-point C
++        if tail_detail {
++            self.work.tail_big_predict_ns += tail_t.elapsed().as_nanos() as u64;
++            self.work.tail_big_predict_queries += self.work.trajectory_queries - tail_q;
++            tail_t = std::time::Instant::now();
++        }
++        // #endregion
+         // Handoff is planned before any frontier is published. Only the next
+         // reserved entrance follows the crossing item's remaining trajectory;
+         // the previous entrance's follower stays at the waiting line.
+@@ -622,7 +648,13 @@
+                     self.work.predictions += 1;
+                 }
+             }
++        }
++        // #region debug-point C
++        if tail_detail {
++            self.work.tail_big_handoff_ns += tail_t.elapsed().as_nanos() as u64;
++            tail_t = std::time::Instant::now();
+         }
++        // #endregion
+         if self.fault == Some(Fault::AfterReservation)
+             && (motions.iter().any(|m| !m.departures.is_empty())
+                 || held.values().any(|v| v.0.is_none()))
+@@ -640,6 +672,16 @@
+                 }
+             }
+         }
++        // #region debug-point C: include temporary container destruction
++        if tail_detail {
++            self.work.tail_big_publish_ns += tail_t.elapsed().as_nanos() as u64;
++            tail_t = std::time::Instant::now();
++        }
++        drop(candidates); drop(targets); drop(held); drop(next); drop(selected); drop(queue);
++        if tail_detail {
++            self.work.tail_big_cleanup_ns += tail_t.elapsed().as_nanos() as u64;
++        }
++        // #endregion
+         Ok(())
+     }
+ 
+@@ -778,6 +820,9 @@
+     topology: Rc<Topology>,
+     views: Vec<SegmentView<'a>>,
+ ) -> Result<FramePlan, Error> {
++    // #region debug-point B C
++    let tail_graph_t = std::time::Instant::now();
++    // #endregion
+     let old = sim.planning_cache.borrow().branch.clone();
+     let (graph, visits) = if let Some(graph) = old {
+         (graph, 0)
+@@ -787,6 +832,12 @@
+         let visits = graph.visits;
+         (graph, visits)
+     };
++    // #region debug-point B
++    work.tail_graph_ns = tail_graph_t.elapsed().as_nanos() as u64;
++    work.tail_groups = graph.groups.len() as u64;
++    work.tail_largest_group = graph.groups.iter().map(|g| g.len()).max().unwrap_or(0) as u64;
++    work.tail_components = graph.components.len() as u64;
++    // #endregion
+     let count = graph.ids.len();
+     let groups = &graph.groups;
+     let edges = &graph.edges;
+@@ -830,12 +881,21 @@
+         while let Some(component) = ready.pop_front() {
+             let cyclic = components[component].len() > 1
+                 || components[component].iter().any(|&g| edges[g].contains(&g));
++            // #region debug-point B
++            p.work.tail_cyclic += u64::from(cyclic);
++            // #endregion
+             if cyclic {
+                 p.work.conservative_components += 1;
+                 p.work.seeds += 1;
+             }
+             for &group in &components[component] {
++                // #region debug-point B C: complete large/singleton batch time
++                let tail_t = std::time::Instant::now();
+                 p.batch(&groups[group])?;
++                let tail_ns = tail_t.elapsed().as_nanos() as u64;
++                if groups[group].len() > 1 { p.work.tail_big_ns += tail_ns; }
++                else { p.work.tail_single_ns += tail_ns; }
++                // #endregion
+                 // A merge with only direct producers has no source cohort.
+                 for &i in &groups[group] {
+                     let o = p.views[i];
+--- a/src/motion_plan.rs	2026-11-21 14:57:53
++++ b/src/motion_plan.rs	2026-11-21 17:56:16
+@@ -12,6 +12,31 @@
+ 
+ #[derive(Clone, Copy, Debug, Default)]
+ pub struct PlanningWork {
++    // #region debug-point A B C: frame-local phase measurements
++    pub tail_big_candidate_ns: u64,
++    pub tail_big_arbitrate_ns: u64,
++    pub tail_big_predict_ns: u64,
++    pub tail_big_handoff_ns: u64,
++    pub tail_big_publish_ns: u64,
++    pub tail_big_cleanup_ns: u64,
++    pub tail_big_ns: u64,
++    pub tail_single_ns: u64,
++    pub tail_graph_ns: u64,
++    pub tail_groups: u64,
++    pub tail_largest_group: u64,
++    pub tail_components: u64,
++    pub tail_cyclic: u64,
++    pub tail_motion_depart_ns: u64,
++    pub tail_motion_other_ns: u64,
++    pub tail_commit_depart_ns: u64,
++    pub tail_commit_produce_ns: u64,
++    pub tail_collect_ns: u64,
++    pub tail_drop_ns: u64,
++    pub tail_journal_ns: u64,
++    pub tail_big_candidate_queries: u64,
++    pub tail_big_predict_queries: u64,
++    // #endregion
++
+     pub outlet_probes: u64,
+     pub candidates: u64,
+     pub requests: u64,
+--- a/src/simulation.rs	2026-11-21 14:57:53
++++ b/src/simulation.rs	2026-11-21 17:56:16
+@@ -1912,6 +1912,10 @@
+             let id = planned.id;
+             let o = self.objects.get_mut(&id).unwrap();
+             tx.save(id, o);
++            // #region debug-point A: sample one in 128 logical slots
++            let tail_sample = planned.slot % 128 == 0;
++            let tail_t = tail_sample.then(Instant::now);
++            // #endregion
+             if let Err(e) = apply_motion(
+                 &mut o.queue,
+                 &planned.motion,
+@@ -1922,6 +1926,12 @@
+                 motion_result = Err(e);
+                 break;
+             }
++            // #region debug-point A
++            if let Some(t) = tail_t {
++                if planned.motion.departures.is_empty() { frame.planning.tail_motion_other_ns += elapsed(t); }
++                else { frame.planning.tail_motion_depart_ns += elapsed(t); }
++            }
++            // #endregion
+             o.queue.set_owner(id, &mut tx.nodes);
+             if !planned.motion.departures.is_empty()
+                 || planned.motion.anchor.as_ref().is_some_and(|p| {
+@@ -1948,6 +1958,9 @@
+         motion_result?;
+         let t = Instant::now();
+         let result = (|| {
++            // #region debug-point A
++            let tail_t = Instant::now();
++            // #endregion
+             for planned in &plan.objects {
+                 for event in &planned.motion.departures {
+                     let item = event.item;
+@@ -1976,6 +1989,10 @@
+                     }
+                 }
+             }
++            // #region debug-point A
++            frame.planning.tail_commit_depart_ns = elapsed(tail_t);
++            let tail_t = Instant::now();
++            // #endregion
+             for planned in &plan.objects {
+                 let id = planned.id;
+                 let o = self.object(id)?;
+@@ -2011,6 +2028,9 @@
+                     self.scalars.stats.produced += 1;
+                 }
+             }
++            // #region debug-point A
++            frame.planning.tail_commit_produce_ns = elapsed(tail_t);
++            // #endregion
+             Ok(())
+         })();
+         frame.boundary_commit_ns = elapsed(t);
+@@ -2021,6 +2041,9 @@
+         let t = Instant::now();
+         let result = self.collect_stats();
+         frame.stats_ns = elapsed(t);
++        // #region debug-point A
++        frame.planning.tail_collect_ns = frame.stats_ns;
++        // #endregion
+         result?;
+         for &id in &plan.objects.iter().map(|p| p.id).collect::<Vec<_>>() {
+             self.sync_junction(id, Some(tx))?;
+@@ -2150,7 +2173,10 @@
+             + frame.motion_ns
+             + frame.boundary_commit_ns
+             + frame.stats_ns;
+-        frame.stats_ns += elapsed(execute_start).saturating_sub(measured_steps);
++        // #region debug-point A C
++        frame.planning.tail_drop_ns = elapsed(execute_start).saturating_sub(measured_steps);
++        frame.stats_ns += frame.planning.tail_drop_ns;
++        // #endregion
+         frame.edit_work.map_writes = tx.map_writes;
+         let t = Instant::now();
+         let mutated = tx.changed
+@@ -2164,7 +2190,10 @@
+         frame.work = tx.nodes.commit();
+         frame.geometry = tx.geometry.commit();
+         frame.geometry += tx.lines.commit();
+-        frame.stats_ns += elapsed(t);
++        // #region debug-point A
++        frame.planning.tail_journal_ns = elapsed(t);
++        frame.stats_ns += frame.planning.tail_journal_ns;
++        // #endregion
+         if let Err(error) = result {
+             if mutated || error == Error::Injected {
+                 self.failure = Some(error.clone());

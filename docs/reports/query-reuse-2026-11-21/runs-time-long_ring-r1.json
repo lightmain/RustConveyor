@@ -1,0 +1,32 @@
+[
+  {
+    "label": "before",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-query-reuse/before/timing",
+      "time",
+      "long_ring",
+      "/tmp/rust-conveyor-query-reuse/time-long_ring-r1-before.csv",
+      "10000"
+    ],
+    "started": "2026-11-21T15:03:41.605868+08:00",
+    "seconds": 50.52917033305857,
+    "exit_code": 0
+  },
+  {
+    "label": "after",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-query-reuse/after/timing",
+      "time",
+      "long_ring",
+      "/tmp/rust-conveyor-query-reuse/time-long_ring-r1-after.csv",
+      "10000"
+    ],
+    "started": "2026-11-21T15:04:32.135669+08:00",
+    "seconds": 35.47795174992643,
+    "exit_code": 0
+  }
+]

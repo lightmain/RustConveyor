@@ -1,0 +1,19 @@
+DONE check centerline_dynamic frames=1000
+        0.02 real         0.02 user         0.00 sys
+            11911168  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                1135  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   4  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                  15  involuntary context switches
+           429857194  instructions retired
+           102158018  cycles elapsed
+             4784488  peak memory footprint

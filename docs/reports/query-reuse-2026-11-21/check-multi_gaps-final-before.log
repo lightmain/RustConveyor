@@ -1,0 +1,19 @@
+DONE check multi_gaps frames=256
+        5.88 real         5.81 user         0.03 sys
+            57163776  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                3899  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   4  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                2406  involuntary context switches
+         81194494029  instructions retired
+         19166651633  cycles elapsed
+            50151856  peak memory footprint

@@ -1,0 +1,19 @@
+DONE time cohort frames=1000
+        6.82 real         6.69 user         0.09 sys
+            56197120  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                3839  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   4  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                3787  involuntary context switches
+        103869889515  instructions retired
+         26647867382  cycles elapsed
+            41451928  peak memory footprint

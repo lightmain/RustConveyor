@@ -1,0 +1,518 @@
+[
+  {
+    "kind": "clean_time",
+    "repeat": 1,
+    "label": "before",
+    "case": "cohort",
+    "frames": 2000,
+    "seconds": 10.415619134902954,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-before/release/examples/query_retest",
+      "time",
+      "cohort",
+      "/tmp/rust-conveyor-buffer-reuse/data/time-r1-before-cohort.csv",
+      "2000"
+    ]
+  },
+  {
+    "kind": "clean_time",
+    "repeat": 1,
+    "label": "after",
+    "case": "cohort",
+    "frames": 2000,
+    "seconds": 9.310737133026123,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-after/release/examples/query_retest",
+      "time",
+      "cohort",
+      "/tmp/rust-conveyor-buffer-reuse/data/time-r1-after-cohort.csv",
+      "2000"
+    ]
+  },
+  {
+    "kind": "clean_time",
+    "repeat": 1,
+    "label": "before",
+    "case": "centerline_merges",
+    "frames": 2000,
+    "seconds": 4.208736896514893,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-before/release/examples/query_retest",
+      "time",
+      "centerline_merges",
+      "/tmp/rust-conveyor-buffer-reuse/data/time-r1-before-centerline_merges.csv",
+      "2000"
+    ]
+  },
+  {
+    "kind": "clean_time",
+    "repeat": 1,
+    "label": "after",
+    "case": "centerline_merges",
+    "frames": 2000,
+    "seconds": 3.7826058864593506,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-after/release/examples/query_retest",
+      "time",
+      "centerline_merges",
+      "/tmp/rust-conveyor-buffer-reuse/data/time-r1-after-centerline_merges.csv",
+      "2000"
+    ]
+  },
+  {
+    "kind": "clean_time",
+    "repeat": 1,
+    "label": "before",
+    "case": "long_ring",
+    "frames": 2000,
+    "seconds": 7.606514930725098,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-before/release/examples/query_retest",
+      "time",
+      "long_ring",
+      "/tmp/rust-conveyor-buffer-reuse/data/time-r1-before-long_ring.csv",
+      "2000"
+    ]
+  },
+  {
+    "kind": "clean_time",
+    "repeat": 1,
+    "label": "after",
+    "case": "long_ring",
+    "frames": 2000,
+    "seconds": 7.6115148067474365,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-after/release/examples/query_retest",
+      "time",
+      "long_ring",
+      "/tmp/rust-conveyor-buffer-reuse/data/time-r1-after-long_ring.csv",
+      "2000"
+    ]
+  },
+  {
+    "kind": "clean_time",
+    "repeat": 1,
+    "label": "before",
+    "case": "centerline_long_ring",
+    "frames": 2000,
+    "seconds": 0.1775810718536377,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-before/release/examples/query_retest",
+      "time",
+      "centerline_long_ring",
+      "/tmp/rust-conveyor-buffer-reuse/data/time-r1-before-centerline_long_ring.csv",
+      "2000"
+    ]
+  },
+  {
+    "kind": "clean_time",
+    "repeat": 1,
+    "label": "after",
+    "case": "centerline_long_ring",
+    "frames": 2000,
+    "seconds": 0.17631983757019043,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-after/release/examples/query_retest",
+      "time",
+      "centerline_long_ring",
+      "/tmp/rust-conveyor-buffer-reuse/data/time-r1-after-centerline_long_ring.csv",
+      "2000"
+    ]
+  },
+  {
+    "kind": "clean_time",
+    "repeat": 1,
+    "label": "before",
+    "case": "segments_empty",
+    "frames": 2000,
+    "seconds": 1.734010934829712,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-before/release/examples/query_retest",
+      "time",
+      "segments_empty",
+      "/tmp/rust-conveyor-buffer-reuse/data/time-r1-before-segments_empty.csv",
+      "2000"
+    ]
+  },
+  {
+    "kind": "clean_time",
+    "repeat": 1,
+    "label": "after",
+    "case": "segments_empty",
+    "frames": 2000,
+    "seconds": 1.705185890197754,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-after/release/examples/query_retest",
+      "time",
+      "segments_empty",
+      "/tmp/rust-conveyor-buffer-reuse/data/time-r1-after-segments_empty.csv",
+      "2000"
+    ]
+  },
+  {
+    "kind": "clean_time",
+    "repeat": 1,
+    "label": "before",
+    "case": "segments_stable",
+    "frames": 2000,
+    "seconds": 11.932942152023315,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-before/release/examples/query_retest",
+      "time",
+      "segments_stable",
+      "/tmp/rust-conveyor-buffer-reuse/data/time-r1-before-segments_stable.csv",
+      "2000"
+    ]
+  },
+  {
+    "kind": "clean_time",
+    "repeat": 1,
+    "label": "after",
+    "case": "segments_stable",
+    "frames": 2000,
+    "seconds": 12.448791980743408,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-after/release/examples/query_retest",
+      "time",
+      "segments_stable",
+      "/tmp/rust-conveyor-buffer-reuse/data/time-r1-after-segments_stable.csv",
+      "2000"
+    ]
+  },
+  {
+    "kind": "clean_time",
+    "repeat": 2,
+    "label": "after",
+    "case": "cohort",
+    "frames": 2000,
+    "seconds": 9.351521968841553,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-after/release/examples/query_retest",
+      "time",
+      "cohort",
+      "/tmp/rust-conveyor-buffer-reuse/data/time-r2-after-cohort.csv",
+      "2000"
+    ]
+  },
+  {
+    "kind": "clean_time",
+    "repeat": 2,
+    "label": "before",
+    "case": "cohort",
+    "frames": 2000,
+    "seconds": 10.652157068252563,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-before/release/examples/query_retest",
+      "time",
+      "cohort",
+      "/tmp/rust-conveyor-buffer-reuse/data/time-r2-before-cohort.csv",
+      "2000"
+    ]
+  },
+  {
+    "kind": "clean_time",
+    "repeat": 2,
+    "label": "after",
+    "case": "centerline_merges",
+    "frames": 2000,
+    "seconds": 3.8016300201416016,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-after/release/examples/query_retest",
+      "time",
+      "centerline_merges",
+      "/tmp/rust-conveyor-buffer-reuse/data/time-r2-after-centerline_merges.csv",
+      "2000"
+    ]
+  },
+  {
+    "kind": "clean_time",
+    "repeat": 2,
+    "label": "before",
+    "case": "centerline_merges",
+    "frames": 2000,
+    "seconds": 4.239244222640991,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-before/release/examples/query_retest",
+      "time",
+      "centerline_merges",
+      "/tmp/rust-conveyor-buffer-reuse/data/time-r2-before-centerline_merges.csv",
+      "2000"
+    ]
+  },
+  {
+    "kind": "clean_time",
+    "repeat": 2,
+    "label": "after",
+    "case": "long_ring",
+    "frames": 2000,
+    "seconds": 7.573553800582886,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-after/release/examples/query_retest",
+      "time",
+      "long_ring",
+      "/tmp/rust-conveyor-buffer-reuse/data/time-r2-after-long_ring.csv",
+      "2000"
+    ]
+  },
+  {
+    "kind": "clean_time",
+    "repeat": 2,
+    "label": "before",
+    "case": "long_ring",
+    "frames": 2000,
+    "seconds": 7.49026894569397,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-before/release/examples/query_retest",
+      "time",
+      "long_ring",
+      "/tmp/rust-conveyor-buffer-reuse/data/time-r2-before-long_ring.csv",
+      "2000"
+    ]
+  },
+  {
+    "kind": "clean_time",
+    "repeat": 2,
+    "label": "after",
+    "case": "centerline_long_ring",
+    "frames": 2000,
+    "seconds": 0.17881083488464355,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-after/release/examples/query_retest",
+      "time",
+      "centerline_long_ring",
+      "/tmp/rust-conveyor-buffer-reuse/data/time-r2-after-centerline_long_ring.csv",
+      "2000"
+    ]
+  },
+  {
+    "kind": "clean_time",
+    "repeat": 2,
+    "label": "before",
+    "case": "centerline_long_ring",
+    "frames": 2000,
+    "seconds": 0.18480706214904785,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-before/release/examples/query_retest",
+      "time",
+      "centerline_long_ring",
+      "/tmp/rust-conveyor-buffer-reuse/data/time-r2-before-centerline_long_ring.csv",
+      "2000"
+    ]
+  },
+  {
+    "kind": "clean_time",
+    "repeat": 2,
+    "label": "after",
+    "case": "segments_empty",
+    "frames": 2000,
+    "seconds": 1.6961390972137451,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-after/release/examples/query_retest",
+      "time",
+      "segments_empty",
+      "/tmp/rust-conveyor-buffer-reuse/data/time-r2-after-segments_empty.csv",
+      "2000"
+    ]
+  },
+  {
+    "kind": "clean_time",
+    "repeat": 2,
+    "label": "before",
+    "case": "segments_empty",
+    "frames": 2000,
+    "seconds": 1.730423927307129,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-before/release/examples/query_retest",
+      "time",
+      "segments_empty",
+      "/tmp/rust-conveyor-buffer-reuse/data/time-r2-before-segments_empty.csv",
+      "2000"
+    ]
+  },
+  {
+    "kind": "clean_time",
+    "repeat": 2,
+    "label": "after",
+    "case": "segments_stable",
+    "frames": 2000,
+    "seconds": 12.510899066925049,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-after/release/examples/query_retest",
+      "time",
+      "segments_stable",
+      "/tmp/rust-conveyor-buffer-reuse/data/time-r2-after-segments_stable.csv",
+      "2000"
+    ]
+  },
+  {
+    "kind": "clean_time",
+    "repeat": 2,
+    "label": "before",
+    "case": "segments_stable",
+    "frames": 2000,
+    "seconds": 11.935594081878662,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-before/release/examples/query_retest",
+      "time",
+      "segments_stable",
+      "/tmp/rust-conveyor-buffer-reuse/data/time-r2-before-segments_stable.csv",
+      "2000"
+    ]
+  },
+  {
+    "kind": "untimed_alloc",
+    "label": "before",
+    "case": "cohort",
+    "frames": 400,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-before-alloc/release/examples/query_retest",
+      "count",
+      "cohort",
+      "/tmp/rust-conveyor-buffer-reuse/data/alloc-before-cohort.txt",
+      "400"
+    ]
+  },
+  {
+    "kind": "untimed_alloc",
+    "label": "after",
+    "case": "cohort",
+    "frames": 400,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-after-alloc/release/examples/query_retest",
+      "count",
+      "cohort",
+      "/tmp/rust-conveyor-buffer-reuse/data/alloc-after-cohort.txt",
+      "400"
+    ]
+  },
+  {
+    "kind": "untimed_alloc",
+    "label": "before",
+    "case": "centerline_merges",
+    "frames": 400,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-before-alloc/release/examples/query_retest",
+      "count",
+      "centerline_merges",
+      "/tmp/rust-conveyor-buffer-reuse/data/alloc-before-centerline_merges.txt",
+      "400"
+    ]
+  },
+  {
+    "kind": "untimed_alloc",
+    "label": "after",
+    "case": "centerline_merges",
+    "frames": 400,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-after-alloc/release/examples/query_retest",
+      "count",
+      "centerline_merges",
+      "/tmp/rust-conveyor-buffer-reuse/data/alloc-after-centerline_merges.txt",
+      "400"
+    ]
+  },
+  {
+    "kind": "untimed_alloc",
+    "label": "before",
+    "case": "long_ring",
+    "frames": 400,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-before-alloc/release/examples/query_retest",
+      "count",
+      "long_ring",
+      "/tmp/rust-conveyor-buffer-reuse/data/alloc-before-long_ring.txt",
+      "400"
+    ]
+  },
+  {
+    "kind": "untimed_alloc",
+    "label": "after",
+    "case": "long_ring",
+    "frames": 400,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-after-alloc/release/examples/query_retest",
+      "count",
+      "long_ring",
+      "/tmp/rust-conveyor-buffer-reuse/data/alloc-after-long_ring.txt",
+      "400"
+    ]
+  },
+  {
+    "kind": "untimed_alloc",
+    "label": "before",
+    "case": "centerline_long_ring",
+    "frames": 400,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-before-alloc/release/examples/query_retest",
+      "count",
+      "centerline_long_ring",
+      "/tmp/rust-conveyor-buffer-reuse/data/alloc-before-centerline_long_ring.txt",
+      "400"
+    ]
+  },
+  {
+    "kind": "untimed_alloc",
+    "label": "after",
+    "case": "centerline_long_ring",
+    "frames": 400,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-after-alloc/release/examples/query_retest",
+      "count",
+      "centerline_long_ring",
+      "/tmp/rust-conveyor-buffer-reuse/data/alloc-after-centerline_long_ring.txt",
+      "400"
+    ]
+  },
+  {
+    "kind": "untimed_alloc",
+    "label": "before",
+    "case": "segments_empty",
+    "frames": 400,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-before-alloc/release/examples/query_retest",
+      "count",
+      "segments_empty",
+      "/tmp/rust-conveyor-buffer-reuse/data/alloc-before-segments_empty.txt",
+      "400"
+    ]
+  },
+  {
+    "kind": "untimed_alloc",
+    "label": "after",
+    "case": "segments_empty",
+    "frames": 400,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-after-alloc/release/examples/query_retest",
+      "count",
+      "segments_empty",
+      "/tmp/rust-conveyor-buffer-reuse/data/alloc-after-segments_empty.txt",
+      "400"
+    ]
+  },
+  {
+    "kind": "untimed_alloc",
+    "label": "before",
+    "case": "segments_stable",
+    "frames": 400,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-before-alloc/release/examples/query_retest",
+      "count",
+      "segments_stable",
+      "/tmp/rust-conveyor-buffer-reuse/data/alloc-before-segments_stable.txt",
+      "400"
+    ]
+  },
+  {
+    "kind": "untimed_alloc",
+    "label": "after",
+    "case": "segments_stable",
+    "frames": 400,
+    "command": [
+      "/tmp/rust-conveyor-buffer-reuse/target-after-alloc/release/examples/query_retest",
+      "count",
+      "segments_stable",
+      "/tmp/rust-conveyor-buffer-reuse/data/alloc-after-segments_stable.txt",
+      "400"
+    ]
+  }
+]

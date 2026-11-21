@@ -1,0 +1,9 @@
+ M src/branch_plan.rs
+ M src/centerline.rs
+ M src/motion_plan.rs
+ M src/planning_cache.rs
+ M src/simulation.rs
+?? docs/reports/2026-11-21-cohort-tail.md
+?? docs/reports/2026-11-21-query-reuse-retest.md
+?? docs/reports/cohort-tail-2026-11-21/
+?? docs/reports/query-reuse-2026-11-21/

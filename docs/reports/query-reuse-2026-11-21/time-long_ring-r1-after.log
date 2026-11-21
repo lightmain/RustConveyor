@@ -1,0 +1,19 @@
+DONE time long_ring frames=10000
+       35.45 real        34.87 user         0.40 sys
+            62914560  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                4247  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   4  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+               18962  involuntary context switches
+        461647594423  instructions retired
+        144732476313  cycles elapsed
+            41632152  peak memory footprint

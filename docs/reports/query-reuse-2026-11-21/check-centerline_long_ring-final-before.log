@@ -1,0 +1,19 @@
+DONE check centerline_long_ring frames=256
+       14.38 real        14.24 user         0.08 sys
+            22216704  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                1778  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   4  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                5614  involuntary context switches
+        141179945365  instructions retired
+         50441991922  cycles elapsed
+            15139224  peak memory footprint

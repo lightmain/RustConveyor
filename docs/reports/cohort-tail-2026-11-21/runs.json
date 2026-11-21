@@ -1,0 +1,58 @@
+[
+  {
+    "label": "clean",
+    "repeat": 1,
+    "start": 1795255023530401000,
+    "end": 1795255030119762000,
+    "returncode": 0,
+    "command": [
+      "/tmp/rust-conveyor-cohort-tail/target/clean/release/examples/query_retest",
+      "time",
+      "cohort",
+      "/tmp/rust-conveyor-cohort-tail/time-clean-r1.csv",
+      "1000"
+    ]
+  },
+  {
+    "label": "probe",
+    "repeat": 1,
+    "start": 1795255030120314000,
+    "end": 1795255036491102000,
+    "returncode": 0,
+    "command": [
+      "/tmp/rust-conveyor-cohort-tail/target/probe/release/examples/query_retest",
+      "time",
+      "cohort",
+      "/tmp/rust-conveyor-cohort-tail/time-probe-r1.csv",
+      "1000"
+    ]
+  },
+  {
+    "label": "probe",
+    "repeat": 2,
+    "start": 1795255036492417000,
+    "end": 1795255042505163000,
+    "returncode": 0,
+    "command": [
+      "/tmp/rust-conveyor-cohort-tail/target/probe/release/examples/query_retest",
+      "time",
+      "cohort",
+      "/tmp/rust-conveyor-cohort-tail/time-probe-r2.csv",
+      "1000"
+    ]
+  },
+  {
+    "label": "clean",
+    "repeat": 2,
+    "start": 1795255042506300000,
+    "end": 1795255048433878000,
+    "returncode": 0,
+    "command": [
+      "/tmp/rust-conveyor-cohort-tail/target/clean/release/examples/query_retest",
+      "time",
+      "cohort",
+      "/tmp/rust-conveyor-cohort-tail/time-clean-r2.csv",
+      "1000"
+    ]
+  }
+]

@@ -1,0 +1,51 @@
+[
+  {
+    "case": "cohort",
+    "frames": 1000,
+    "state_diagnostics_and_nonmemory_work_equal": true
+  },
+  {
+    "case": "centerline_dynamic",
+    "frames": 1000,
+    "state_diagnostics_and_nonmemory_work_equal": true
+  },
+  {
+    "case": "candidate_changes",
+    "frames": 1000,
+    "state_diagnostics_and_nonmemory_work_equal": true
+  },
+  {
+    "case": "zero_speed",
+    "frames": 1000,
+    "state_diagnostics_and_nonmemory_work_equal": true
+  },
+  {
+    "case": "multi_gaps",
+    "frames": 1000,
+    "state_diagnostics_and_nonmemory_work_equal": true
+  },
+  {
+    "case": "centerline_merges",
+    "frames": 1000,
+    "state_diagnostics_and_nonmemory_work_equal": true
+  },
+  {
+    "case": "long_ring",
+    "frames": 1000,
+    "state_diagnostics_and_nonmemory_work_equal": true
+  },
+  {
+    "case": "centerline_long_ring",
+    "frames": 1000,
+    "state_diagnostics_and_nonmemory_work_equal": true
+  },
+  {
+    "case": "centerline_empty_ring",
+    "frames": 300,
+    "state_diagnostics_and_nonmemory_work_equal": true
+  },
+  {
+    "conditional_faults": 8,
+    "failure_tick_partial_state_and_diagnostics_equal": true
+  }
+]

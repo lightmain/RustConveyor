@@ -1,0 +1,31 @@
+[1m[92m   Compiling[0m rust_conveyor v0.1.1 (/private/tmp/rust-conveyor-cohort-tail/probe)
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `query_probe`[0m
+   [1m[94m--> [0mexamples/query_retest.rs:239:19
+    [1m[94m|[0m
+[1m[94m239[0m [1m[94m|[0m             #[cfg(query_probe)]
+    [1m[94m|[0m                   [1m[33m^^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: expected names are: `docsrs`, `feature`, and `test` and 32 more
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(query_probe)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(query_probe)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    [1m[94m= [0m[1mnote[0m: `#[warn(unexpected_cfgs)]` on by default
+
+[1m[33mwarning[0m[1m: unexpected `cfg` condition name: `query_probe`[0m
+   [1m[94m--> [0mexamples/query_retest.rs:247:19
+    [1m[94m|[0m
+[1m[94m247[0m [1m[94m|[0m             #[cfg(query_probe)]
+    [1m[94m|[0m                   [1m[33m^^^^^^^^^^^[0m
+    [1m[94m|[0m
+    [1m[94m= [0m[1mhelp[0m: consider using a Cargo feature instead
+    [1m[94m= [0m[1mhelp[0m: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(query_probe)'] }
+    [1m[94m= [0m[1mhelp[0m: or consider adding `println!("cargo::rustc-check-cfg=cfg(query_probe)");` to the top of the `build.rs`
+    [1m[94m= [0m[1mnote[0m: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+[1m[33mwarning[0m: `rust_conveyor` (example "query_retest") generated 2 warnings
+[1m[92m    Finished[0m ]8;;https://doc.rust-lang.org/cargo/reference/profiles.html#default-profiles\`release` profile [optimized + debuginfo]]8;;\ target(s) in 14.06s

@@ -1,0 +1,17 @@
+[
+  {
+    "label": "before",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/tmp/rust-conveyor-query-reuse/before/timing",
+      "failure",
+      "centerline_dynamic",
+      "/tmp/rust-conveyor-query-reuse/failure-centerline_dynamic-repaired-before.csv",
+      "0"
+    ],
+    "started": "2026-11-21T15:03:09.522327+08:00",
+    "seconds": 0.4786360840080306,
+    "exit_code": 0
+  }
+]

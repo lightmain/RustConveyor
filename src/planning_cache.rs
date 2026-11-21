@@ -2,7 +2,8 @@
 use crate::item_queue::Distance;
 use crate::motion_plan::PlanningWork;
 use crate::ports::{EntryPolicy, Output};
-use crate::simulation::Simulator;
+use crate::segment_view::SegmentView;
+use crate::simulation::{Config, Simulator};
 use crate::{Error, SegmentId};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::rc::Rc;
@@ -10,11 +11,27 @@ use std::rc::Rc;
 pub(crate) struct Topology {
     pub ids: Rc<Vec<SegmentId>>,
     pub slots: Rc<BTreeMap<SegmentId, usize>>,
+    pub ports: Rc<Vec<PortSlots>>,
     pub terminals: Vec<usize>,
     pub branch: bool,
     residual: Vec<bool>,
     upstream: Vec<Vec<usize>>,
     bytes: usize,
+}
+
+/// Port order is retained, including free and producer ports. These indexes
+/// stay valid until the same topology invalidation that retires ids/slots.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct PortSlots {
+    pub inputs: [Option<usize>; 3],
+    pub outputs: [Option<usize>; 3],
+}
+
+/// Borrowed queue views live only through the read-only planning phase.
+/// Build fresh views after edits and center holds, before applying any motion.
+pub(crate) struct FrameViews<'a> {
+    pub topology: Rc<Topology>,
+    pub objects: Vec<SegmentView<'a>>,
 }
 
 #[derive(Default)]
@@ -35,6 +52,14 @@ impl Cache {
             return;
         }
         let Some(&i) = t.slots.get(&id) else { return };
+        self.changed_slot(i);
+    }
+    /// Motions already carry their index in the current cached topology.
+    pub fn changed_slot(&mut self, i: usize) {
+        let Some(t) = &self.topology else { return };
+        if t.branch {
+            return;
+        }
         let mut mark = |i: usize| {
             if t.residual[i] && !self.marked[i] {
                 self.marked[i] = true;
@@ -50,17 +75,18 @@ impl Cache {
             }
         }
     }
-    pub fn prepare(
+    pub fn prepare<'a>(
         &mut self,
-        sim: &Simulator,
+        sim: &'a Simulator,
         work: &mut PlanningWork,
-    ) -> Result<Rc<Topology>, Error> {
+    ) -> Result<FrameViews<'a>, Error> {
         if self.topology.is_none() {
             let ids: Rc<Vec<_>> = Rc::new(sim.logical_ids().collect());
             let slots: Rc<BTreeMap<_, _>> =
                 Rc::new(ids.iter().enumerate().map(|(i, &id)| (id, i)).collect());
             let mut terminals = Vec::new();
             let mut upstream = vec![Vec::new(); ids.len()];
+            let mut ports = vec![PortSlots::default(); ids.len()];
             let mut branch = false;
             for (i, &id) in ids.iter().enumerate() {
                 let o = sim.segment_view(id)?;
@@ -68,9 +94,17 @@ impl Cache {
                 if !matches!(o.output, Output::Downstream { .. }) {
                     terminals.push(i);
                 }
-                for input in o.inputs {
+                for (slot, input) in o.inputs.iter().enumerate() {
                     if let Some((source, _)) = input.source() {
-                        upstream[i].push(*slots.get(&source).ok_or(Error::Invariant)?);
+                        let source = *slots.get(&source).ok_or(Error::Invariant)?;
+                        ports[i].inputs[slot] = Some(source);
+                        upstream[i].push(source);
+                    }
+                }
+                for slot in 0..o.output_count() {
+                    if let Output::Downstream { segment, .. } = o.output_at(slot)? {
+                        ports[i].outputs[slot] =
+                            Some(*slots.get(&segment).ok_or(Error::Invariant)?);
                     }
                 }
             }
@@ -91,6 +125,7 @@ impl Cache {
             }
             let bytes = ids.capacity() * std::mem::size_of::<SegmentId>()
                 + slots.len() * std::mem::size_of::<(SegmentId, usize)>()
+                + ports.capacity() * std::mem::size_of::<PortSlots>()
                 + terminals.capacity() * std::mem::size_of::<usize>()
                 + residual.capacity() * std::mem::size_of::<bool>()
                 + upstream.capacity() * std::mem::size_of::<Vec<usize>>()
@@ -101,6 +136,7 @@ impl Cache {
             self.topology = Some(Rc::new(Topology {
                 ids,
                 slots,
+                ports: Rc::new(ports),
                 terminals,
                 branch,
                 residual,
@@ -110,10 +146,15 @@ impl Cache {
             work.cache_rebuilds += 1;
         }
         let t = self.topology.as_ref().unwrap().clone();
+        let views: Vec<_> = t
+            .ids
+            .iter()
+            .map(|&id| sim.segment_view(id))
+            .collect::<Result<_, _>>()?;
         for i in self.dirty.drain(..) {
             self.marked[i] = false;
             work.candidate_checks += 1;
-            let candidate = eligible(sim, t.ids[i])?;
+            let candidate = eligible_views(sim.config(), &t.ports, &views, i)?;
             let changed = if candidate {
                 self.candidates.insert(i)
             } else {
@@ -124,22 +165,34 @@ impl Cache {
         work.cache_bytes = t.bytes
             + (self.candidates.len() + self.dirty.capacity()) * std::mem::size_of::<usize>()
             + self.marked.capacity() * std::mem::size_of::<bool>();
-        Ok(t)
+        Ok(FrameViews {
+            topology: t,
+            objects: views,
+        })
     }
-    pub fn candidates(&self) -> Vec<usize> {
-        self.candidates.iter().copied().collect()
+    pub fn candidates(&self, output: &mut Vec<usize>) {
+        output.clear();
+        output.extend(self.candidates.iter().copied());
+    }
+    pub fn ports(&self) -> Rc<Vec<PortSlots>> {
+        self.topology.as_ref().unwrap().ports.clone()
     }
 }
 
 /// After terminal propagation, every unresolved source has an unresolved
 /// downstream. Its first prediction therefore sees a stationary frontier.
 /// With no delayed downstream movement, a movable tail starts at time zero.
-fn eligible(sim: &Simulator, id: SegmentId) -> Result<bool, Error> {
-    let o = sim.segment_view(id)?;
+fn eligible_views(
+    config: Config,
+    ports: &[PortSlots],
+    views: &[SegmentView<'_>],
+    i: usize,
+) -> Result<bool, Error> {
+    let o = views[i];
     if o.queue.is_empty() {
         return Ok(true);
     }
-    if sim.config().speed == 0.0 {
+    if config.speed == 0.0 {
         return Ok(false);
     }
     let zero = Distance::default();
@@ -148,17 +201,18 @@ fn eligible(sim: &Simulator, id: SegmentId) -> Result<bool, Error> {
     }
     let head = o.queue.head_compensated().ok_or(Error::Invariant)?;
     Ok(match o.output {
-        Output::Downstream { segment, .. } => {
-            let down = sim.segment_view(segment)?;
+        Output::Downstream { .. } => {
+            let target = ports[i].outputs[0].ok_or(Error::Invariant)?;
+            let down = views[target];
             if down.entry != EntryPolicy::Single {
                 head.cmp(zero).is_gt()
             } else {
                 let mut start = down.queue.remaining_distance(down.metric_length());
                 if down.queue.is_empty() {
-                    start = Distance::new(down.metric_length())
-                        .combine(Distance::new(sim.config().minimum));
-                    if let Output::Downstream { segment, .. } = down.output {
-                        let next = sim.segment_view(segment)?;
+                    start =
+                        Distance::new(down.metric_length()).combine(Distance::new(config.minimum));
+                    if let Some(next) = ports[target].outputs[0] {
+                        let next = views[next];
                         if next.entry == EntryPolicy::Single {
                             start = Distance::new(down.metric_length()).combine(
                                 if next.queue.is_empty() {
@@ -172,7 +226,7 @@ fn eligible(sim: &Simulator, id: SegmentId) -> Result<bool, Error> {
                 }
                 start
                     .minus(zero.minus(head))
-                    .minus(Distance::new(sim.config().minimum))
+                    .minus(Distance::new(config.minimum))
                     .cmp(zero)
                     .is_gt()
             }
@@ -191,6 +245,16 @@ mod tests {
     use crate::motion_plan::{Curve, Position};
     use crate::segment::{self, Permit};
     use crate::simulation::Config;
+
+    fn eligible(sim: &Simulator, id: SegmentId) -> Result<bool, Error> {
+        let frame = Cache::default().prepare(sim, &mut PlanningWork::default())?;
+        eligible_views(
+            sim.config(),
+            &frame.topology.ports,
+            &frame.objects,
+            frame.topology.slots[&id],
+        )
+    }
 
     #[test]
     fn candidate_condition_matches_complete_static_prediction() {

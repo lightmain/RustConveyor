@@ -1,11 +1,13 @@
 //! Frame-local boundary planning with direct stop/move interval trajectories.
 use crate::item_queue::Distance;
+use crate::planning_cache::PortSlots;
 use crate::ports::{EntryPolicy, Input, Output};
 use crate::segment::{self, Motion, Permit};
+use crate::segment_view::SegmentView;
 use crate::simulation::{Fault, Simulator};
 pub(crate) use crate::trajectory::Curve;
 use crate::{Error, SegmentId};
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::VecDeque;
 use std::rc::Rc;
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -71,6 +73,7 @@ impl Position {
 
 pub(crate) struct PlannedObject {
     pub id: SegmentId,
+    pub slot: usize,
     pub motion: Motion,
     pub producer_slot: Option<usize>,
     pub winner: Option<usize>,
@@ -79,11 +82,58 @@ pub(crate) struct FramePlan {
     pub objects: Vec<PlannedObject>,
     pub work: PlanningWork,
     pub diagnostics: Vec<crate::simulation::Diagnostic>,
+    pub(crate) recycle: Rc<std::cell::RefCell<Buffers>>,
+}
+impl Drop for FramePlan {
+    fn drop(&mut self) {
+        self.objects.clear();
+        self.recycle.borrow_mut().objects = std::mem::take(&mut self.objects);
+    }
+}
+
+/// Non-borrowed frame storage. Curves and motions are dropped before retention.
+#[derive(Default)]
+pub(crate) struct Buffers {
+    pub motions: Vec<Option<Motion>>,
+    pub frontiers: Vec<Option<Position>>,
+    pub gates: Vec<Option<Curve>>,
+    pub winners: Vec<Option<usize>>,
+    pub producers: Vec<Option<usize>>,
+    pub ready: VecDeque<usize>,
+    pub pending: Vec<usize>,
+    pub seeds: Vec<usize>,
+    pub objects: Vec<PlannedObject>,
+    pub batch: crate::branch_plan::BatchBuffers,
+}
+impl Buffers {
+    /// Retained entries are already empty; initialize only newly grown slots.
+    pub fn prepare(&mut self, count: usize) {
+        self.motions.resize_with(count, || None);
+        self.frontiers.resize_with(count, || None);
+        self.winners.resize(count, None);
+        self.producers.resize(count, None);
+    }
+    pub fn clear(&mut self, complete: bool) {
+        // Successful plans clear each slot while extracting its final object.
+        if !complete {
+            self.motions.fill(None);
+            self.frontiers.fill(None);
+            self.gates.fill(None);
+            self.winners.fill(None);
+            self.producers.fill(None);
+        }
+        self.ready.clear();
+        self.pending.clear();
+        self.seeds.clear();
+        self.objects.clear();
+        self.batch.clear();
+    }
 }
 struct Planner<'a> {
     sim: &'a Simulator,
     ids: Rc<Vec<SegmentId>>,
-    slots: Rc<BTreeMap<SegmentId, usize>>,
+    ports: Rc<Vec<PortSlots>>,
+    views: Vec<SegmentView<'a>>,
     motions: Vec<Option<Motion>>,
     frontiers: Vec<Option<Position>>,
     gates: Vec<Option<Curve>>,
@@ -100,12 +150,12 @@ struct Planner<'a> {
 impl<'a> Planner<'a> {
     fn static_frontier(&mut self, i: usize) -> Result<Position, Error> {
         self.work.boundary_queries += 1;
-        let o = self.sim.segment_view(self.ids[i])?;
+        let o = self.views[i];
         let mut start = o.queue.remaining_distance(o.metric_length());
         if o.queue.is_empty() {
             start = Distance::new(o.metric_length()).combine(self.minimum);
-            if let Output::Downstream { segment, .. } = o.output {
-                let down = self.sim.segment_view(segment)?;
+            if let Some(down) = self.ports[i].outputs[0] {
+                let down = self.views[down];
                 if down.entry == EntryPolicy::Single {
                     // Safety horizon <= minimum+Δ < two shortest lengths.
                     // One adjacent boundary suffices; never follow an empty chain.
@@ -123,16 +173,16 @@ impl<'a> Planner<'a> {
         })
     }
     fn permit(&mut self, i: usize) -> Result<Permit, Error> {
-        let o = self.sim.segment_view(self.ids[i])?;
+        let o = self.views[i];
         Ok(match o.output {
             Output::Free | Output::Consumer { enabled: false, .. } => Permit::Closed,
             Output::Consumer {
                 enabled: true,
                 quota,
             } => Permit::Consumer(quota),
-            Output::Downstream { segment, .. } => {
-                let down = self.slots[&segment];
-                if self.sim.segment_view(segment)?.entry.is_merge() {
+            Output::Downstream { .. } => {
+                let down = self.ports[i].outputs[0].ok_or(Error::Invariant)?;
+                if self.views[down].entry.is_merge() {
                     Permit::Gate(self.gates[i].clone())
                 } else {
                     let frontier = match self.frontiers[down].clone() {
@@ -154,8 +204,8 @@ impl<'a> Planner<'a> {
     ) -> Result<Motion, Error> {
         self.work.predictions += 1;
         let permit = self.permit(i)?;
-        let o = self.sim.segment_view(self.ids[i])?;
-        let mut motion = segment::predict_with_start(
+        let o = self.views[i];
+        let mut motion = segment::predict_with_start_pooled(
             o.queue,
             self.duration,
             self.minimum,
@@ -163,6 +213,7 @@ impl<'a> Planner<'a> {
             2,
             &mut self.work,
             movement_start,
+            &self.sim.departure_pool,
         )?;
         for event in &mut motion.departures {
             event.target = o.output;
@@ -174,7 +225,7 @@ impl<'a> Planner<'a> {
         node: usize,
         slot: usize,
     ) -> Result<Option<(Distance, bool, Option<Curve>)>, Error> {
-        let o = self.sim.segment_view(self.ids[node])?;
+        let o = self.views[node];
         let frontier = self.frontiers[node]
             .as_ref()
             .ok_or(Error::Invariant)?
@@ -187,9 +238,9 @@ impl<'a> Planner<'a> {
                     Ok(None)
                 }
             }
-            Input::Upstream(source) => {
-                let i = self.slots[&source];
-                let Some(head) = self.sim.segment_view(source)?.queue.head_compensated() else {
+            Input::Upstream(_) => {
+                let i = self.ports[node].inputs[slot].ok_or(Error::Invariant)?;
+                let Some(head) = self.views[i].queue.head_compensated() else {
                     return Ok(None);
                 };
                 self.work.boundary_queries += 1;
@@ -229,7 +280,7 @@ impl<'a> Planner<'a> {
     }
     fn arbitrate(&mut self, node: usize) -> Result<(), Error> {
         // All candidates are evaluated before any quota or space is consumed.
-        let o = self.sim.segment_view(self.ids[node])?;
+        let o = self.views[node];
         let count = o.input_count();
         let priority = o.priority;
         let mut candidates: [Option<(Distance, bool, Option<Curve>)>; 3] =
@@ -260,14 +311,14 @@ impl<'a> Planner<'a> {
         self.work.reservations += 1;
         let candidate = candidates[slot].take().unwrap();
         self.winners[node] = Some(slot);
-        match self.sim.segment_view(self.ids[node])?.inputs[slot] {
+        match o.inputs[slot] {
             Input::Producer { .. } => self.producers[node] = Some(slot),
-            Input::Upstream(source) => {
-                let i = self.slots[&source];
+            Input::Upstream(_) => {
+                let i = self.ports[node].inputs[slot].ok_or(Error::Invariant)?;
                 self.gates[i] = candidate.2;
                 if let Some(motion) = &mut self.motions[i] {
                     let profile = motion.anchor.as_ref().ok_or(Error::Invariant)?.clone();
-                    let queue = self.sim.segment_view(source)?.queue;
+                    let queue = self.views[i].queue;
                     let anchor = if queue.len() > 1 {
                         self.work.boundary_queries += 1;
                         let distance = queue.prefix_compensated(2)?;
@@ -281,14 +332,17 @@ impl<'a> Planner<'a> {
                     } else {
                         None
                     };
-                    motion.departures.push(segment::Departure {
-                        item: queue.at(0)?.0,
-                        time: candidate.0,
-                        profile,
-                        output_slot: 0,
-                        target: self.sim.segment_view(source)?.output,
-                        attempt: 1,
-                    });
+                    motion.departures.push(
+                        segment::Departure {
+                            item: queue.at(0)?.0,
+                            time: candidate.0,
+                            profile,
+                            output_slot: 0,
+                            target: self.views[i].output,
+                            attempt: 1,
+                        },
+                        &self.sim.departure_pool,
+                    )?;
                     // Keep every published movement; only the application
                     // anchor changes to the initial second item's trajectory.
                     motion.anchor = anchor;
@@ -299,15 +353,12 @@ impl<'a> Planner<'a> {
         Ok(())
     }
     fn finalize(&mut self, i: usize, motion: Motion) -> Result<(), Error> {
-        let o = self.sim.segment_view(self.ids[i])?;
+        let o = self.views[i];
         let frontier = if let Some(tail) = &motion.tail {
             tail.shifted(Distance::new(o.metric_length()))
         } else {
-            match o.output {
-                Output::Downstream { segment, .. }
-                    if self.sim.segment_view(segment)?.entry == EntryPolicy::Single =>
-                {
-                    let down = self.slots[&segment];
+            match self.ports[i].outputs[0] {
+                Some(down) if self.views[down].entry == EntryPolicy::Single => {
                     let frontier = match self.frontiers[down].clone() {
                         Some(frontier) => frontier,
                         None => self.static_frontier(down)?,
@@ -336,8 +387,7 @@ impl<'a> Planner<'a> {
                 return Err(Error::Injected);
             }
         }
-        if let Output::Downstream { segment, .. } = o.output {
-            let target = self.slots[&segment];
+        if let Some(target) = self.ports[i].outputs[0] {
             for event in &self.motions[i].as_ref().unwrap().departures {
                 self.work.reservations += 1;
                 self.frontiers[target] = Some(event.profile.clone());
@@ -346,14 +396,11 @@ impl<'a> Planner<'a> {
                 }
             }
         }
-        for input in o.inputs {
-            if let Input::Upstream(source) = input {
-                self.work.notifications += 1;
-                let source = self.slots[&source];
-                if self.motions[source].is_none() {
-                    self.ready.push_back(source);
-                    self.work.enqueues += 1;
-                }
+        for source in self.ports[i].inputs.into_iter().flatten() {
+            self.work.notifications += 1;
+            if self.motions[source].is_none() {
+                self.ready.push_back(source);
+                self.work.enqueues += 1;
             }
         }
         Ok(())
@@ -376,25 +423,31 @@ pub(crate) fn plan(
     work: &mut PlanningWork,
 ) -> Result<FramePlan, Error> {
     let mut cache_work = PlanningWork::default();
-    let topology = sim
+    let frame_views = sim
         .planning_cache
         .borrow_mut()
         .prepare(sim, &mut cache_work)?;
+    let topology = frame_views.topology;
     if topology.branch {
         *work = cache_work;
-        return crate::branch_plan::plan(sim, fault, work);
+        return crate::branch_plan::plan(sim, fault, work, topology, frame_views.objects);
     }
     let count = topology.ids.len();
+    let mut buffers = std::mem::take(&mut *sim.planning_buffers.borrow_mut());
+    buffers.prepare(count);
+    buffers.gates.resize_with(count, || None);
+    sim.planning_cache.borrow().candidates(&mut buffers.seeds);
     let mut planner = Planner {
-        slots: topology.slots.clone(),
+        ports: topology.ports.clone(),
+        views: frame_views.objects,
         sim,
         ids: topology.ids.clone(),
-        motions: vec![None; count],
-        frontiers: vec![None; count],
-        gates: vec![None; count],
-        winners: vec![None; count],
-        producers: vec![None; count],
-        ready: VecDeque::new(),
+        motions: std::mem::take(&mut buffers.motions),
+        frontiers: std::mem::take(&mut buffers.frontiers),
+        gates: std::mem::take(&mut buffers.gates),
+        winners: std::mem::take(&mut buffers.winners),
+        producers: std::mem::take(&mut buffers.producers),
+        ready: std::mem::take(&mut buffers.ready),
         duration: Distance::new(sim.config().speed * sim.config().dt),
         minimum: Distance::new(sim.config().minimum),
         work: cache_work,
@@ -408,15 +461,17 @@ pub(crate) fn plan(
             planner.work.enqueues += 1;
         }
         planner.drain()?;
-        let seeds = sim.planning_cache.borrow().candidates();
         planner.work.scratch_bytes = planner.ids.capacity() * std::mem::size_of::<SegmentId>()
+            + planner.views.capacity() * std::mem::size_of::<SegmentView<'_>>()
             + planner.motions.capacity() * std::mem::size_of::<Option<Motion>>()
             + planner.frontiers.capacity() * std::mem::size_of::<Option<Position>>()
             + planner.gates.capacity() * std::mem::size_of::<Option<Curve>>()
             + (planner.winners.capacity() + planner.producers.capacity())
                 * std::mem::size_of::<Option<usize>>()
-            + seeds.capacity() * std::mem::size_of::<usize>();
-        for i in seeds {
+            + buffers.seeds.capacity() * std::mem::size_of::<usize>();
+        planner.work.scratch_bytes +=
+            buffers.batch.bytes() + buffers.pending.capacity() * std::mem::size_of::<usize>();
+        for &i in &buffers.seeds {
             if planner.motions[i].is_some() {
                 continue;
             }
@@ -439,19 +494,24 @@ pub(crate) fn plan(
             }
         }
         planner.work.scratch_bytes += planner.ready.capacity() * std::mem::size_of::<usize>();
-        let objects: Vec<PlannedObject> = planner
-            .ids
-            .iter()
-            .enumerate()
-            .map(|(i, &id)| PlannedObject {
-                id,
-                motion: planner.motions[i].take().unwrap(),
-                producer_slot: planner.producers[i],
-                winner: planner.winners[i],
-            })
-            .collect();
+        buffers
+            .objects
+            .extend(planner.ids.iter().enumerate().map(|(i, &id)| {
+                planner.frontiers[i] = None;
+                planner.gates[i] = None;
+                PlannedObject {
+                    id,
+                    slot: i,
+                    motion: planner.motions[i].take().unwrap(),
+                    producer_slot: planner.producers[i].take(),
+                    winner: planner.winners[i].take(),
+                }
+            }));
+        planner.work.scratch_bytes +=
+            buffers.objects.capacity() * std::mem::size_of::<PlannedObject>();
+        planner.work.scratch_bytes += sim.departure_pool.bytes();
         if sim.diagnostics_enabled() {
-            for object in &objects {
+            for object in &buffers.objects {
                 for event in &object.motion.departures {
                     let to = match event.target {
                         Output::Downstream { segment, .. } => Some(segment),
@@ -473,11 +533,20 @@ pub(crate) fn plan(
             }
         }
         Ok(FramePlan {
-            objects,
+            objects: std::mem::take(&mut buffers.objects),
             work: planner.work,
             diagnostics: std::mem::take(&mut planner.diagnostics),
+            recycle: sim.planning_buffers.clone(),
         })
     })();
     *work = planner.work;
+    buffers.motions = planner.motions;
+    buffers.frontiers = planner.frontiers;
+    buffers.gates = planner.gates;
+    buffers.winners = planner.winners;
+    buffers.producers = planner.producers;
+    buffers.ready = planner.ready;
+    buffers.clear(result.is_ok());
+    *sim.planning_buffers.borrow_mut() = buffers;
     result
 }

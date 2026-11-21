@@ -1,0 +1,218 @@
+--- a/src/branch_plan.rs	2026-11-21 17:56:16
++++ b/src/branch_plan.rs	2026-11-21 18:00:55
+@@ -314,6 +314,7 @@
+     fn batch(&mut self, members: &[usize]) -> Result<(), Error> {
+         // #region debug-point B C: only the large cohort gets detailed clocks
+         let tail_detail = members.len() > 1;
++        let mut tail_a = crate::metrics::tail_alloc_snapshot();
+         let mut tail_t = std::time::Instant::now();
+         let tail_q = self.work.trajectory_queries;
+         // #endregion
+@@ -344,6 +345,13 @@
+         // #region debug-point C
+         if tail_detail {
+             self.work.tail_big_candidate_ns += tail_t.elapsed().as_nanos() as u64;
++            // #region debug-point C
++            let a = crate::metrics::tail_alloc_snapshot();
++            self.work.tail_big_candidate_allocs += a[0]-tail_a[0];
++            self.work.tail_big_candidate_alloc_bytes += a[1]-tail_a[1];
++            self.work.tail_big_candidate_frees += a[2]-tail_a[2];
++            tail_a = a;
++            // #endregion
+             self.work.tail_big_candidate_queries += self.work.trajectory_queries - tail_q;
+             tail_t = std::time::Instant::now();
+         }
+@@ -493,6 +501,13 @@
+         // #region debug-point B
+         if tail_detail {
+             self.work.tail_big_arbitrate_ns += tail_t.elapsed().as_nanos() as u64;
++            // #region debug-point C
++            let a = crate::metrics::tail_alloc_snapshot();
++            self.work.tail_big_arbitrate_allocs += a[0]-tail_a[0];
++            self.work.tail_big_arbitrate_alloc_bytes += a[1]-tail_a[1];
++            self.work.tail_big_arbitrate_frees += a[2]-tail_a[2];
++            tail_a = a;
++            // #endregion
+             tail_t = std::time::Instant::now();
+         }
+         let tail_q = self.work.trajectory_queries;
+@@ -564,6 +579,13 @@
+         // #region debug-point C
+         if tail_detail {
+             self.work.tail_big_predict_ns += tail_t.elapsed().as_nanos() as u64;
++            // #region debug-point C
++            let a = crate::metrics::tail_alloc_snapshot();
++            self.work.tail_big_predict_allocs += a[0]-tail_a[0];
++            self.work.tail_big_predict_alloc_bytes += a[1]-tail_a[1];
++            self.work.tail_big_predict_frees += a[2]-tail_a[2];
++            tail_a = a;
++            // #endregion
+             self.work.tail_big_predict_queries += self.work.trajectory_queries - tail_q;
+             tail_t = std::time::Instant::now();
+         }
+@@ -652,6 +674,13 @@
+         // #region debug-point C
+         if tail_detail {
+             self.work.tail_big_handoff_ns += tail_t.elapsed().as_nanos() as u64;
++            // #region debug-point C
++            let a = crate::metrics::tail_alloc_snapshot();
++            self.work.tail_big_handoff_allocs += a[0]-tail_a[0];
++            self.work.tail_big_handoff_alloc_bytes += a[1]-tail_a[1];
++            self.work.tail_big_handoff_frees += a[2]-tail_a[2];
++            tail_a = a;
++            // #endregion
+             tail_t = std::time::Instant::now();
+         }
+         // #endregion
+@@ -675,11 +704,25 @@
+         // #region debug-point C: include temporary container destruction
+         if tail_detail {
+             self.work.tail_big_publish_ns += tail_t.elapsed().as_nanos() as u64;
++            // #region debug-point C
++            let a = crate::metrics::tail_alloc_snapshot();
++            self.work.tail_big_publish_allocs += a[0]-tail_a[0];
++            self.work.tail_big_publish_alloc_bytes += a[1]-tail_a[1];
++            self.work.tail_big_publish_frees += a[2]-tail_a[2];
++            tail_a = a;
++            // #endregion
+             tail_t = std::time::Instant::now();
+         }
+         drop(candidates); drop(targets); drop(held); drop(next); drop(selected); drop(queue);
+         if tail_detail {
+             self.work.tail_big_cleanup_ns += tail_t.elapsed().as_nanos() as u64;
++            // #region debug-point C
++            let a = crate::metrics::tail_alloc_snapshot();
++            self.work.tail_big_cleanup_allocs += a[0]-tail_a[0];
++            self.work.tail_big_cleanup_alloc_bytes += a[1]-tail_a[1];
++            self.work.tail_big_cleanup_frees += a[2]-tail_a[2];
++            tail_a = a;
++            // #endregion
+         }
+         // #endregion
+         Ok(())
+@@ -890,11 +933,18 @@
+             }
+             for &group in &components[component] {
+                 // #region debug-point B C: complete large/singleton batch time
++                let tail_a = crate::metrics::tail_alloc_snapshot();
+                 let tail_t = std::time::Instant::now();
+                 p.batch(&groups[group])?;
+                 let tail_ns = tail_t.elapsed().as_nanos() as u64;
+                 if groups[group].len() > 1 { p.work.tail_big_ns += tail_ns; }
+-                else { p.work.tail_single_ns += tail_ns; }
++                else {
++                    p.work.tail_single_ns += tail_ns;
++                    let a = crate::metrics::tail_alloc_snapshot();
++                    p.work.tail_single_allocs += a[0]-tail_a[0];
++                    p.work.tail_single_alloc_bytes += a[1]-tail_a[1];
++                    p.work.tail_single_frees += a[2]-tail_a[2];
++                }
+                 // #endregion
+                 // A merge with only direct producers has no source cohort.
+                 for &i in &groups[group] {
+--- a/src/motion_plan.rs	2026-11-21 17:56:16
++++ b/src/motion_plan.rs	2026-11-21 18:00:55
+@@ -12,6 +12,36 @@
+ 
+ #[derive(Clone, Copy, Debug, Default)]
+ pub struct PlanningWork {
++    // #region debug-point C: all singleton batches
++    pub tail_single_allocs: u64,
++    pub tail_single_alloc_bytes: u64,
++    pub tail_single_frees: u64,
++    // #endregion
++
++    // #region debug-point C: untimed allocation counts
++    pub tail_frame_allocs: u64,
++    pub tail_frame_alloc_bytes: u64,
++    pub tail_frame_frees: u64,
++    pub tail_frame_reallocs: u64,
++    pub tail_big_candidate_allocs: u64,
++    pub tail_big_candidate_alloc_bytes: u64,
++    pub tail_big_candidate_frees: u64,
++    pub tail_big_arbitrate_allocs: u64,
++    pub tail_big_arbitrate_alloc_bytes: u64,
++    pub tail_big_arbitrate_frees: u64,
++    pub tail_big_predict_allocs: u64,
++    pub tail_big_predict_alloc_bytes: u64,
++    pub tail_big_predict_frees: u64,
++    pub tail_big_handoff_allocs: u64,
++    pub tail_big_handoff_alloc_bytes: u64,
++    pub tail_big_handoff_frees: u64,
++    pub tail_big_publish_allocs: u64,
++    pub tail_big_publish_alloc_bytes: u64,
++    pub tail_big_publish_frees: u64,
++    pub tail_big_cleanup_allocs: u64,
++    pub tail_big_cleanup_alloc_bytes: u64,
++    pub tail_big_cleanup_frees: u64,
++    // #endregion
+     // #region debug-point A B C: frame-local phase measurements
+     pub tail_big_candidate_ns: u64,
+     pub tail_big_arbitrate_ns: u64,
+--- a/src/metrics.rs	2026-11-21 05:30:13
++++ b/src/metrics.rs	2026-11-21 17:57:55
+@@ -185,3 +185,47 @@
+ pub fn nanos(t: Instant) -> u64 {
+     t.elapsed().as_nanos().min(u64::MAX as u128) as u64
+ }
++
++
++// #region debug-point C: enabled only in the separate allocation replay copy.
++thread_local! {
++    static TAIL_ALLOCS: std::cell::Cell<[u64; 4]> = const { std::cell::Cell::new([0; 4]) };
++    static TAIL_ENABLED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
++}
++struct TailAllocator;
++#[global_allocator]
++static TAIL_ALLOCATOR: TailAllocator = TailAllocator;
++fn tail_count(index: usize, bytes: usize) {
++    if TAIL_ENABLED.try_with(|v| v.get()).unwrap_or(false) {
++        let _ = TAIL_ALLOCS.try_with(|v| {
++            let mut counts = v.get();
++            counts[index] += 1;
++            if index == 0 || index == 3 { counts[1] += bytes as u64; }
++            v.set(counts);
++        });
++    }
++}
++unsafe impl std::alloc::GlobalAlloc for TailAllocator {
++    unsafe fn alloc(&self, layout: std::alloc::Layout) -> *mut u8 {
++        tail_count(0, layout.size());
++        unsafe { std::alloc::System.alloc(layout) }
++    }
++    unsafe fn alloc_zeroed(&self, layout: std::alloc::Layout) -> *mut u8 {
++        tail_count(0, layout.size());
++        unsafe { std::alloc::System.alloc_zeroed(layout) }
++    }
++    unsafe fn dealloc(&self, ptr: *mut u8, layout: std::alloc::Layout) {
++        tail_count(2, 0);
++        unsafe { std::alloc::System.dealloc(ptr, layout) }
++    }
++    unsafe fn realloc(&self, ptr: *mut u8, layout: std::alloc::Layout, new_size: usize) -> *mut u8 {
++        tail_count(3, new_size);
++        unsafe { std::alloc::System.realloc(ptr, layout, new_size) }
++    }
++}
++pub fn tail_alloc_reset() {
++    TAIL_ALLOCS.with(|v| v.set([0; 4]));
++    TAIL_ENABLED.with(|v| v.set(true));
++}
++pub fn tail_alloc_snapshot() -> [u64; 4] { TAIL_ALLOCS.with(|v| v.get()) }
++// #endregion
+--- a/examples/query_retest.rs	2026-11-21 17:56:16
++++ b/examples/query_retest.rs	2026-11-21 17:57:55
+@@ -213,7 +213,13 @@
+             let start = Instant::now();
+             let wall = unsafe { clock_gettime_nsec_np(6) };
+             let cpu = unsafe { clock_gettime_nsec_np(16) };
+-            let f = step(&mut sim, name, tick, None)?;
++            rust_conveyor::metrics::tail_alloc_reset();
++            let mut f = step(&mut sim, name, tick, None)?;
++            let a = rust_conveyor::metrics::tail_alloc_snapshot();
++            f.planning.tail_frame_allocs = a[0];
++            f.planning.tail_frame_alloc_bytes = a[1];
++            f.planning.tail_frame_frees = a[2];
++            f.planning.tail_frame_reallocs = a[3];
+             clocks.push((unsafe { clock_gettime_nsec_np(6) } - wall,
+                          unsafe { clock_gettime_nsec_np(16) } - cpu));
+             work.push(f.planning);

@@ -3,8 +3,10 @@
 //! A cohort freezes candidates before proposing, and publishes only winners.
 use crate::item_queue::Distance;
 use crate::motion_plan::{Curve, FramePlan, PlannedObject, PlanningWork, Position};
+use crate::planning_cache::{PortSlots, Topology};
 use crate::ports::{EntryPolicy, ExitPolicy, Input, Output};
 use crate::segment::{self, Motion, Permit};
+use crate::segment_view::SegmentView;
 use crate::simulation::{DepartureId, Diagnostic, Fault, RequestState, Simulator};
 use crate::{Error, SegmentId};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -14,8 +16,40 @@ use std::rc::Rc;
 struct Candidate {
     outlet: usize,
     target: Output,
+    downstream: Option<usize>,
     time: Distance,
     permit: Permit,
+}
+type Candidates = crate::inline_vec::InlineVec<Candidate, 3>;
+type Held = (Option<usize>, usize, Distance);
+
+#[derive(Default)]
+pub(crate) struct BatchBuffers {
+    candidates: Vec<Candidates>,
+    next: Vec<usize>,
+    selected: Vec<Option<usize>>,
+    queue: VecDeque<usize>,
+    held: Vec<Option<Held>>,
+    motions: Vec<Motion>,
+}
+impl BatchBuffers {
+    pub fn clear(&mut self) {
+        self.candidates.clear();
+        self.next.clear();
+        self.selected.clear();
+        self.queue.clear();
+        // Every batch resets its target slots before using them. Held entries
+        // contain only scalar indexes and need no frame-end lifetime cleanup.
+        self.motions.clear();
+    }
+    pub(crate) fn bytes(&self) -> usize {
+        self.candidates.capacity() * std::mem::size_of::<Candidates>()
+            + self.next.capacity() * std::mem::size_of::<usize>()
+            + self.selected.capacity() * std::mem::size_of::<Option<usize>>()
+            + self.queue.capacity() * std::mem::size_of::<usize>()
+            + self.held.capacity() * std::mem::size_of::<Option<Held>>()
+            + self.motions.capacity() * std::mem::size_of::<Motion>()
+    }
 }
 
 fn root(parent: &mut [usize], mut i: usize, visits: &mut u64) -> usize {
@@ -100,7 +134,8 @@ fn components(edges: &[Vec<usize>], visits: &mut u64) -> (Vec<usize>, Vec<Vec<us
 struct Planner<'a> {
     sim: &'a Simulator,
     ids: Rc<Vec<SegmentId>>,
-    slots: Rc<BTreeMap<SegmentId, usize>>,
+    ports: Rc<Vec<PortSlots>>,
+    views: Vec<SegmentView<'a>>,
     frontiers: Vec<Option<Position>>,
     motions: Vec<Option<Motion>>,
     producers: Vec<Option<usize>>,
@@ -111,6 +146,7 @@ struct Planner<'a> {
     diagnostics: Vec<Diagnostic>,
     fault: Option<Fault>,
     base_scratch: usize,
+    batch_buffers: BatchBuffers,
 }
 
 impl Planner<'_> {
@@ -126,7 +162,7 @@ impl Planner<'_> {
             self.diagnostics.push(Diagnostic::Request {
                 id: DepartureId {
                     frame: self.sim.stats().frame + 1,
-                    source: self.sim.segment_view(self.ids[i]).unwrap().key,
+                    source: self.views[i].key,
                     ordinal,
                 },
                 attempt,
@@ -136,7 +172,7 @@ impl Planner<'_> {
         }
     }
     fn static_frontier(&mut self, i: usize) -> Result<Position, Error> {
-        let o = self.sim.segment_view(self.ids[i])?;
+        let o = self.views[i];
         self.work.boundary_queries += 1;
         Ok(Position {
             start: if o.queue.is_empty() {
@@ -155,9 +191,14 @@ impl Planner<'_> {
         }
     }
 
-    fn candidates(&mut self, i: usize) -> Result<Vec<Candidate>, Error> {
-        let o = self.sim.segment_view(self.ids[i])?;
-        let mut result = Vec::new();
+    fn input_allowed(&self, target: usize, source: usize) -> bool {
+        self.sim
+            .center_input_allowed(self.views[target].node_reservation(), self.ids[source])
+    }
+
+    fn candidates(&mut self, i: usize) -> Result<Candidates, Error> {
+        let o = self.views[i];
+        let mut result = Candidates::default();
         let head = o.queue.head_compensated();
         for outlet in 0..o.output_count() {
             self.work.outlet_probes += 1;
@@ -174,15 +215,13 @@ impl Planner<'_> {
                     }
                     (head, Permit::Consumer(quota))
                 }
-                Output::Downstream { segment, .. } => {
-                    let down = self.slots[&segment];
+                Output::Downstream { .. } => {
+                    let down = self.ports[i].outputs[outlet].ok_or(Error::Invariant)?;
                     let frontier = self.frontier(down)?;
-                    let junction =
-                        o.exit.is_split() || self.sim.segment_view(segment)?.entry.is_merge();
+                    let entry = self.views[down].entry;
+                    let junction = o.exit.is_split() || entry.is_merge();
                     if o.is_centerline() && junction {
-                        if self.sim.segment_view(segment)?.entry.is_merge()
-                            && !self.sim.center_input_allowed(segment, self.ids[i])
-                        {
+                        if entry.is_merge() && !self.input_allowed(down, i) {
                             continue;
                         }
                         let Some(head) = head else { continue };
@@ -197,9 +236,7 @@ impl Planner<'_> {
                         }
                         let time = curve.arrival(head, &mut self.work).unwrap_or(head);
                         (time, Permit::Transparent(frontier))
-                    } else if o.exit == ExitPolicy::Single
-                        && self.sim.segment_view(segment)?.entry == EntryPolicy::Single
-                    {
+                    } else if o.exit == ExitPolicy::Single && entry == EntryPolicy::Single {
                         // A transparent seam constrains movement even if the
                         // head cannot leave during this particular frame.
                         (head.unwrap_or(self.duration), Permit::Transparent(frontier))
@@ -231,9 +268,10 @@ impl Planner<'_> {
             result.push(Candidate {
                 outlet,
                 target,
+                downstream: self.ports[i].outputs[outlet],
                 time,
                 permit,
-            });
+            })?;
             self.work.candidates += 1;
         }
         let count = o.output_count();
@@ -248,20 +286,20 @@ impl Planner<'_> {
     }
 
     fn center_fallback(&mut self, i: usize) -> Result<Permit, Error> {
-        let o = self.sim.segment_view(self.ids[i])?;
+        let o = self.views[i];
         if !o.is_centerline() {
             return Ok(Permit::Closed);
         }
         let mut best: Option<Position> = None;
         let mut junction = o.exit.is_split();
         for outlet in 0..o.output_count() {
-            if let Output::Downstream { segment, .. } = o.output_at(outlet)? {
-                let merge = self.sim.segment_view(segment)?.entry.is_merge();
+            if let Some(down) = self.ports[i].outputs[outlet] {
+                let merge = self.views[down].entry.is_merge();
                 junction |= merge;
-                if merge && !self.sim.center_input_allowed(segment, self.ids[i]) {
+                if merge && !self.input_allowed(down, i) {
                     continue;
                 }
-                let frontier = self.frontier(self.slots[&segment])?;
+                let frontier = self.frontier(down)?;
                 if best
                     .as_ref()
                     .is_none_or(|p| frontier.end().cmp(p.end()).is_gt())
@@ -280,17 +318,14 @@ impl Planner<'_> {
     }
 
     fn publish(&mut self, i: usize, motion: Motion) -> Result<(), Error> {
-        let o = self.sim.segment_view(self.ids[i])?;
+        let o = self.views[i];
         let frontier = if let Some(tail) = &motion.tail {
             tail.shifted(Distance::new(o.metric_length()))
         } else if o.exit == ExitPolicy::Single {
-            match o.output {
-                Output::Downstream { segment, .. }
-                    if self.sim.segment_view(segment)?.entry == EntryPolicy::Single =>
-                {
-                    self.frontier(self.slots[&segment])?
-                        .shifted(Distance::new(o.metric_length()))
-                }
+            match self.ports[i].outputs[0] {
+                Some(down) if self.views[down].entry == EntryPolicy::Single => self
+                    .frontier(down)?
+                    .shifted(Distance::new(o.metric_length())),
                 _ => self.static_frontier(i)?,
             }
         } else {
@@ -308,45 +343,59 @@ impl Planner<'_> {
         Ok(())
     }
 
-    fn batch(&mut self, members: &[usize]) -> Result<(), Error> {
+    fn batch(&mut self, group: usize, graph: &Graph) -> Result<(), Error> {
+        let mut buffers = std::mem::take(&mut self.batch_buffers);
+        let result = self.batch_with(group, graph, &mut buffers);
+        self.work.scratch_bytes = self
+            .work
+            .scratch_bytes
+            .max(self.base_scratch + buffers.bytes());
+        buffers.candidates.clear();
+        buffers.motions.clear();
+        self.batch_buffers = buffers;
+        result
+    }
+
+    fn batch_with(
+        &mut self,
+        group: usize,
+        graph: &Graph,
+        buffers: &mut BatchBuffers,
+    ) -> Result<(), Error> {
+        let members = &graph.groups[group];
+        let targets = &graph.targets[group];
+        let BatchBuffers {
+            candidates,
+            next,
+            selected,
+            queue,
+            held,
+            motions,
+        } = buffers;
         self.work.competition_batches += 1;
-        let mut candidates = Vec::with_capacity(members.len());
-        let mut targets = BTreeSet::new();
+        candidates.reserve(members.len());
+        motions.reserve(members.len());
+        held.resize(graph.ids.len(), None);
+        for &target in targets {
+            held[target] = None;
+        }
         for &i in members {
             let list = self.candidates(i)?;
-            for candidate in &list {
-                if let Output::Downstream { segment, .. } = candidate.target
-                    && self.sim.segment_view(segment)?.entry.is_merge()
-                {
-                    targets.insert(self.slots[&segment]);
-                }
-            }
-            // Even if an upstream is empty or blocked, a direct producer
-            // still competes in the same cohort rather than being forgotten.
-            let o = self.sim.segment_view(self.ids[i])?;
-            for output in 0..o.output_count() {
-                if let Output::Downstream { segment, .. } = o.output_at(output)?
-                    && self.sim.segment_view(segment)?.entry.is_merge()
-                {
-                    targets.insert(self.slots[&segment]);
-                }
-            }
             candidates.push(list);
         }
-        let mut held: BTreeMap<usize, (Option<usize>, usize, Distance)> = BTreeMap::new();
-        for &target in &targets {
-            let o = self.sim.segment_view(self.ids[target])?;
+        for &target in targets {
+            let o = self.views[target];
             let frontier = self.frontier(target)?;
             if frontier.end().cmp(self.minimum).is_lt() {
                 continue;
             }
             for slot in 0..o.input_count() {
                 if matches!(o.inputs[slot], Input::Producer { enabled: true, .. }) {
-                    let old = held.get(&target);
+                    let old = held[target].as_ref();
                     if old.is_none_or(|(_, old_slot, time)| {
                         self.preferred(target, slot, self.duration, *old_slot, *time)
                     }) {
-                        held.insert(target, (None, slot, self.duration));
+                        held[target] = Some((None, slot, self.duration));
                     }
                     self.work.candidates += 1;
                     self.work.requests += 1;
@@ -367,9 +416,12 @@ impl Planner<'_> {
                 }
             }
         }
-        let mut next = vec![0; members.len()];
-        let mut selected = vec![None; members.len()];
-        let mut queue: VecDeque<_> = (0..members.len()).collect();
+        next.clear();
+        next.resize(members.len(), 0);
+        selected.clear();
+        selected.resize(members.len(), None);
+        queue.clear();
+        queue.extend(0..members.len());
         self.work.enqueues += queue.len() as u64;
         while let Some(local) = queue.pop_front() {
             self.work.dequeues += 1;
@@ -383,9 +435,7 @@ impl Planner<'_> {
             }
             let candidate = &candidates[local][choice];
             if matches!(candidate.permit, Permit::Transparent(_))
-                && self
-                    .sim
-                    .segment_view(self.ids[members[local]])?
+                && self.views[members[local]]
                     .queue
                     .head_compensated()
                     .is_none_or(|head| head.cmp(self.duration).is_gt())
@@ -405,7 +455,7 @@ impl Planner<'_> {
             if self.fault == Some(Fault::AfterRequest) {
                 return Err(Error::Injected);
             }
-            let Output::Downstream { segment, input } = candidate.target else {
+            let Output::Downstream { input, .. } = candidate.target else {
                 selected[local] = Some(choice);
                 self.work.tentative_accepts += 1;
                 self.request(
@@ -417,8 +467,8 @@ impl Planner<'_> {
                 );
                 continue;
             };
-            let target = self.slots[&segment];
-            if !self.sim.segment_view(segment)?.entry.is_merge() {
+            let target = candidate.downstream.ok_or(Error::Invariant)?;
+            if !self.views[target].entry.is_merge() {
                 selected[local] = Some(choice);
                 self.work.tentative_accepts += 1;
                 self.request(
@@ -430,7 +480,7 @@ impl Planner<'_> {
                 );
                 continue;
             }
-            let previous = held.get(&target).copied();
+            let previous = held[target];
             if previous.is_none_or(|(_, slot, time)| {
                 self.preferred(target, input, candidate.time, slot, time)
             }) {
@@ -454,7 +504,7 @@ impl Planner<'_> {
                         return Err(Error::Injected);
                     }
                 }
-                held.insert(target, (Some(local), input, candidate.time));
+                held[target] = Some((Some(local), input, candidate.time));
                 selected[local] = Some(choice);
                 self.work.tentative_accepts += 1;
                 self.request(
@@ -477,31 +527,20 @@ impl Planner<'_> {
                 self.work.enqueues += 1;
             }
         }
-        let batch_bytes = candidates.capacity() * std::mem::size_of::<Vec<Candidate>>()
-            + candidates
-                .iter()
-                .map(|v| v.capacity() * std::mem::size_of::<Candidate>())
-                .sum::<usize>()
-            + next.capacity() * std::mem::size_of::<usize>()
-            + selected.capacity() * std::mem::size_of::<Option<usize>>()
-            + queue.capacity() * std::mem::size_of::<usize>()
-            + held.len() * std::mem::size_of::<(usize, (Option<usize>, usize, Distance))>()
-            + targets.len() * std::mem::size_of::<usize>()
-            + members.len()
-                * (std::mem::size_of::<Motion>() + std::mem::size_of::<(usize, usize)>());
-        self.work.scratch_bytes = self.work.scratch_bytes.max(self.base_scratch + batch_bytes);
         // All proposals and replacement notifications are drained before
         // changing any frontier, admission quota, or source motion.
-        for (&target, &(source, slot, _)) in &held {
+        for &target in targets {
+            let Some((source, slot, _)) = held[target] else {
+                continue;
+            };
             self.winners[target] = Some(slot);
             if source.is_none() {
                 self.producers[target] = Some(slot);
                 self.work.reservations += 1;
             }
         }
-        let mut motions = Vec::with_capacity(members.len());
         for (local, &i) in members.iter().enumerate() {
-            let o = self.sim.segment_view(self.ids[i])?;
+            let o = self.views[i];
             let candidate = selected[local].map(|choice| &candidates[local][choice]);
             let permit = if let Some(c) = candidate {
                 c.permit.clone()
@@ -511,11 +550,11 @@ impl Planner<'_> {
             let junction_output = o.is_centerline()
                 && (o.exit.is_split()
                     || (0..o.output_count()).any(|slot| {
-                        matches!(o.output_at(slot), Ok(Output::Downstream { segment, .. })
-                        if self.sim.segment_view(segment).unwrap().entry.is_merge())
+                        self.ports[i].outputs[slot]
+                            .is_some_and(|down| self.views[down].entry.is_merge())
                     }));
             self.work.predictions += 1;
-            let mut motion = segment::predict(
+            let mut motion = segment::predict_pooled(
                 o.queue,
                 self.duration,
                 self.minimum,
@@ -526,6 +565,7 @@ impl Planner<'_> {
                     2
                 },
                 &mut self.work,
+                &self.sim.departure_pool,
             )?;
             for event in &mut motion.departures {
                 let c = candidate.ok_or(Error::Invariant)?;
@@ -545,17 +585,12 @@ impl Planner<'_> {
         // reserved entrance follows the crossing item's remaining trajectory;
         // the previous entrance's follower stays at the waiting line.
         {
-            let local_of: BTreeMap<_, _> = members
-                .iter()
-                .enumerate()
-                .map(|(local, &i)| (i, local))
-                .collect();
-            for &target in &targets {
-                let down = self.sim.segment_view(self.ids[target])?;
+            for &target in targets {
+                let down = self.views[target];
                 if !down.is_centerline() {
                     continue;
                 }
-                let Some(&(Some(winner), slot, _)) = held.get(&target) else {
+                let Some((Some(winner), slot, _)) = held[target] else {
                     continue;
                 };
                 let Some(event) = motions[winner].departures.first().cloned() else {
@@ -567,9 +602,12 @@ impl Planner<'_> {
                 }
                 let next_slot = crate::ports::select_merge_input(
                     (0..down.input_count()).filter_map(|input| {
-                        let (source, _) = down.inputs[input].source()?;
-                        let &local = local_of.get(&self.slots[&source])?;
-                        let up = self.sim.segment_view(source).ok()?;
+                        let source = self.ports[target].inputs[input]?;
+                        if graph.group_of[source] != group {
+                            return None;
+                        }
+                        let local = graph.local_of[source];
+                        let up = self.views[source];
                         let distance = if local == winner {
                             if up.queue.len() < 2 {
                                 return None;
@@ -596,27 +634,29 @@ impl Planner<'_> {
                 let Permit::Transparent(frontier) = &candidate.permit else {
                     continue;
                 };
-                let mut motion = segment::predict(
-                    self.sim.segment_view(self.ids[members[winner]])?.queue,
+                let mut motion = segment::predict_pooled(
+                    self.views[members[winner]].queue,
                     self.duration,
                     self.minimum,
                     Permit::Junction(frontier.clone()),
                     1,
                     &mut self.work,
+                    &self.sim.departure_pool,
                 )?;
                 self.work.predictions += 1;
-                motion.departures = motions[winner].departures.clone();
+                motion.departures = std::mem::take(&mut motions[winner].departures);
                 motions[winner] = motion;
                 if let Some(input) = next_slot {
-                    let (source, _) = down.inputs[input].source().unwrap();
-                    let local = local_of[&self.slots[&source]];
-                    motions[local] = segment::predict(
-                        self.sim.segment_view(source)?.queue,
+                    let source = self.ports[target].inputs[input].ok_or(Error::Invariant)?;
+                    let local = graph.local_of[source];
+                    motions[local] = segment::predict_pooled(
+                        self.views[source].queue,
                         self.duration,
                         self.minimum,
                         Permit::Approach(event.profile),
                         0,
                         &mut self.work,
+                        &self.sim.departure_pool,
                     )?;
                     self.work.predictions += 1;
                 }
@@ -624,17 +664,19 @@ impl Planner<'_> {
         }
         if self.fault == Some(Fault::AfterReservation)
             && (motions.iter().any(|m| !m.departures.is_empty())
-                || held.values().any(|v| v.0.is_none()))
+                || targets
+                    .iter()
+                    .any(|&target| held[target].is_some_and(|v| v.0.is_none())))
         {
             return Err(Error::Injected);
         }
-        for (&i, motion) in members.iter().zip(motions) {
+        for (&i, motion) in members.iter().zip(motions.drain(..)) {
             self.publish(i, motion)?;
         }
         for &i in members {
             for event in &self.motions[i].as_ref().unwrap().departures {
-                if let Output::Downstream { segment, .. } = event.target {
-                    self.frontiers[self.slots[&segment]] = Some(event.profile.clone());
+                if let Some(down) = self.ports[i].outputs[event.output_slot] {
+                    self.frontiers[down] = Some(event.profile.clone());
                     self.work.notifications += 1;
                 }
             }
@@ -650,7 +692,7 @@ impl Planner<'_> {
         old: usize,
         old_time: Distance,
     ) -> bool {
-        let o = self.sim.segment_view(self.ids[target]).unwrap();
+        let o = self.views[target];
         time.cmp(old_time)
             .then_with(|| {
                 o.merge_priorities()
@@ -669,8 +711,11 @@ impl Planner<'_> {
 
 pub(crate) struct Graph {
     ids: Rc<Vec<SegmentId>>,
-    slots: Rc<BTreeMap<SegmentId, usize>>,
+    ports: Rc<Vec<PortSlots>>,
     groups: Vec<Vec<usize>>,
+    targets: Vec<Vec<usize>>,
+    group_of: Vec<usize>,
+    local_of: Vec<usize>,
     edges: Vec<Vec<usize>>,
     components: Vec<Vec<usize>>,
     dependents: Vec<Vec<usize>>,
@@ -678,29 +723,22 @@ pub(crate) struct Graph {
     bytes: usize,
     visits: u64,
 }
-fn build(sim: &Simulator) -> Result<Graph, Error> {
-    let mut cache_work = PlanningWork::default();
-    let topology = sim
-        .planning_cache
-        .borrow_mut()
-        .prepare(sim, &mut cache_work)?;
+fn build(topology: &Topology, views: &[SegmentView<'_>]) -> Graph {
     let ids = topology.ids.clone();
     let count = ids.len();
-    let slots = topology.slots.clone();
     let mut parent: Vec<_> = (0..count).collect();
     let mut sizes = vec![1usize; count];
     let mut graph_visits = 0;
-    for &id in ids.iter() {
+    for (i, o) in views.iter().enumerate() {
         graph_visits += 1;
-        let o = sim.segment_view(id)?;
         if !o.entry.is_merge() {
             continue;
         }
-        let sources: Vec<_> = o.inputs.iter().filter_map(|input| input.source()).collect();
-        if let Some(&(a, _)) = sources.first() {
-            for &(b, _) in &sources[1..] {
-                let mut a = root(&mut parent, slots[&a], &mut graph_visits);
-                let mut b = root(&mut parent, slots[&b], &mut graph_visits);
+        let sources: Vec<_> = topology.ports[i].inputs.into_iter().flatten().collect();
+        if let Some(&a) = sources.first() {
+            for &b in &sources[1..] {
+                let mut a = root(&mut parent, a, &mut graph_visits);
+                let mut b = root(&mut parent, b, &mut graph_visits);
                 if a != b {
                     if sizes[a] < sizes[b] {
                         std::mem::swap(&mut a, &mut b);
@@ -725,18 +763,33 @@ fn build(sim: &Simulator) -> Result<Graph, Error> {
         *group_slot = group;
     }
     let mut edges = vec![Vec::new(); groups.len()];
-    for (i, &id) in ids.iter().enumerate() {
-        let o = sim.segment_view(id)?;
+    let mut targets = vec![Vec::new(); groups.len()];
+    let mut local_of = vec![0; count];
+    for members in &groups {
+        for (local, &i) in members.iter().enumerate() {
+            local_of[i] = local;
+        }
+    }
+    for (i, o) in views.iter().enumerate() {
         for outlet in 0..o.output_count() {
             graph_visits += 1;
-            if let Output::Downstream { segment, .. } = o.output_at(outlet)? {
-                edges[group_of[i]].push(group_of[slots[&segment]]);
+            if let Some(down) = topology.ports[i].outputs[outlet] {
+                edges[group_of[i]].push(group_of[down]);
+                // Include empty/blocked sources so direct producers still
+                // compete in their cohort. Order matches the old BTreeSet.
+                if views[down].entry.is_merge() {
+                    targets[group_of[i]].push(down);
+                }
             }
         }
     }
     for neighbors in &mut edges {
         neighbors.sort_unstable();
         neighbors.dedup();
+    }
+    for list in &mut targets {
+        list.sort_unstable();
+        list.dedup();
     }
     let (component_of, components) = components(&edges, &mut graph_visits);
     let mut dependents = vec![Vec::new(); components.len()];
@@ -760,34 +813,41 @@ fn build(sim: &Simulator) -> Result<Graph, Error> {
                 .sum::<usize>()
     }
     // Allocated vector capacity and tree payload, not allocator/BTree overhead.
-    // ids/slots are shared with the topology cache and counted there.
+    // ids/ports are shared with the topology cache and counted there.
     let bytes = nested_bytes(&groups)
+        + nested_bytes(&targets)
         + nested_bytes(&edges)
         + nested_bytes(&components)
         + nested_bytes(&dependents)
-        + pending.capacity() * std::mem::size_of::<usize>();
-    Ok(Graph {
+        + (pending.capacity() + group_of.capacity() + local_of.capacity())
+            * std::mem::size_of::<usize>();
+    Graph {
         ids,
-        slots,
+        ports: topology.ports.clone(),
         groups,
+        targets,
+        group_of,
+        local_of,
         edges,
         components,
         dependents,
         pending,
         bytes,
         visits: graph_visits,
-    })
+    }
 }
-pub(crate) fn plan(
-    sim: &Simulator,
+pub(crate) fn plan<'a>(
+    sim: &'a Simulator,
     fault: Option<Fault>,
     work: &mut PlanningWork,
+    topology: Rc<Topology>,
+    views: Vec<SegmentView<'a>>,
 ) -> Result<FramePlan, Error> {
     let old = sim.planning_cache.borrow().branch.clone();
     let (graph, visits) = if let Some(graph) = old {
         (graph, 0)
     } else {
-        let graph = Rc::new(build(sim)?);
+        let graph = Rc::new(build(&topology, &views));
         sim.planning_cache.borrow_mut().branch = Some(graph.clone());
         let visits = graph.visits;
         (graph, visits)
@@ -797,20 +857,35 @@ pub(crate) fn plan(
     let edges = &graph.edges;
     let components = &graph.components;
     let dependents = &graph.dependents;
-    let mut pending = graph.pending.clone();
-    let base_scratch = count
-        * (std::mem::size_of::<Option<Position>>()
-            + std::mem::size_of::<Option<Motion>>()
-            + 2 * std::mem::size_of::<Option<usize>>())
-        + (pending.capacity() + components.len()) * std::mem::size_of::<usize>();
+    let mut buffers = std::mem::take(&mut *sim.planning_buffers.borrow_mut());
+    buffers.prepare(count);
+    buffers.pending.extend_from_slice(&graph.pending);
+    let mut pending = std::mem::take(&mut buffers.pending);
+    let mut ready = std::mem::take(&mut buffers.ready);
+    ready.extend(
+        pending
+            .iter()
+            .enumerate()
+            .filter_map(|(i, &n)| (n == 0).then_some(i)),
+    );
+    let ready_capacity = ready.capacity();
+    let base_scratch = views.capacity() * std::mem::size_of::<SegmentView<'_>>()
+        + buffers.frontiers.capacity() * std::mem::size_of::<Option<Position>>()
+        + buffers.motions.capacity() * std::mem::size_of::<Option<Motion>>()
+        + (buffers.producers.capacity() + buffers.winners.capacity())
+            * std::mem::size_of::<Option<usize>>()
+        + buffers.gates.capacity() * std::mem::size_of::<Option<Curve>>()
+        + buffers.seeds.capacity() * std::mem::size_of::<usize>()
+        + (pending.capacity() + ready.capacity()) * std::mem::size_of::<usize>();
     let mut p = Planner {
         sim,
         ids: graph.ids.clone(),
-        slots: graph.slots.clone(),
-        frontiers: vec![None; count],
-        motions: vec![None; count],
-        producers: vec![None; count],
-        winners: vec![None; count],
+        ports: graph.ports.clone(),
+        views,
+        frontiers: std::mem::take(&mut buffers.frontiers),
+        motions: std::mem::take(&mut buffers.motions),
+        producers: std::mem::take(&mut buffers.producers),
+        winners: std::mem::take(&mut buffers.winners),
         duration: Distance::new(sim.config().speed * sim.config().dt),
         minimum: Distance::new(sim.config().minimum),
         work: PlanningWork {
@@ -823,13 +898,9 @@ pub(crate) fn plan(
         diagnostics: Vec::new(),
         fault,
         base_scratch,
+        batch_buffers: std::mem::take(&mut buffers.batch),
     };
     let result = (|| {
-        let mut ready: VecDeque<_> = pending
-            .iter()
-            .enumerate()
-            .filter_map(|(i, &n)| (n == 0).then_some(i))
-            .collect();
         while let Some(component) = ready.pop_front() {
             let cyclic = components[component].len() > 1
                 || components[component].iter().any(|&g| edges[g].contains(&g));
@@ -838,10 +909,10 @@ pub(crate) fn plan(
                 p.work.seeds += 1;
             }
             for &group in &components[component] {
-                p.batch(&groups[group])?;
+                p.batch(group, &graph)?;
                 // A merge with only direct producers has no source cohort.
                 for &i in &groups[group] {
-                    let o = sim.segment_view(p.ids[i])?;
+                    let o = p.views[i];
                     if o.entry.is_merge() && o.inputs.iter().all(|input| input.source().is_none()) {
                         let frontier = p.frontier(i)?;
                         if !frontier.end().cmp(p.minimum).is_lt() {
@@ -888,9 +959,10 @@ pub(crate) fn plan(
                 }
             }
         }
-        let mut objects = Vec::with_capacity(count);
+        buffers.objects.reserve(count);
         for i in 0..count {
             let motion = p.motions[i].take().ok_or(Error::Invariant)?;
+            p.frontiers[i] = None;
             if sim.diagnostics_enabled() {
                 for event in &motion.departures {
                     p.diagnostics.push(Diagnostic::Transfer {
@@ -908,19 +980,33 @@ pub(crate) fn plan(
                     });
                 }
             }
-            objects.push(PlannedObject {
+            buffers.objects.push(PlannedObject {
                 id: p.ids[i],
+                slot: i,
                 motion,
-                producer_slot: p.producers[i],
-                winner: p.winners[i],
+                producer_slot: p.producers[i].take(),
+                winner: p.winners[i].take(),
             });
         }
+        p.work.scratch_bytes += buffers.objects.capacity() * std::mem::size_of::<PlannedObject>();
+        p.work.scratch_bytes += (ready.capacity() - ready_capacity) * std::mem::size_of::<usize>();
+        p.work.scratch_bytes += sim.departure_pool.bytes();
         Ok(FramePlan {
-            objects,
+            objects: std::mem::take(&mut buffers.objects),
             work: p.work,
             diagnostics: std::mem::take(&mut p.diagnostics),
+            recycle: sim.planning_buffers.clone(),
         })
     })();
     *work = p.work;
+    buffers.frontiers = p.frontiers;
+    buffers.motions = p.motions;
+    buffers.producers = p.producers;
+    buffers.winners = p.winners;
+    buffers.batch = p.batch_buffers;
+    buffers.pending = pending;
+    buffers.ready = ready;
+    buffers.clear(result.is_ok());
+    *sim.planning_buffers.borrow_mut() = buffers;
     result
 }

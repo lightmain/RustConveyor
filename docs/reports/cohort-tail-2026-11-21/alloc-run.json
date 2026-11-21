@@ -1,0 +1,11 @@
+{
+  "command": [
+    "/tmp/rust-conveyor-cohort-tail/target/alloc/release/examples/query_retest",
+    "time",
+    "cohort",
+    "/tmp/rust-conveyor-cohort-tail/alloc-observation.csv",
+    "400"
+  ],
+  "frames": 400,
+  "purpose": "allocation counts; excluded from performance results"
+}

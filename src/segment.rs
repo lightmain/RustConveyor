@@ -3,6 +3,8 @@ use crate::item_queue::{ItemQueue, Journal};
 use crate::motion_plan::{Curve, PlanningWork, Position};
 use crate::ports::Output;
 use crate::{Error, ItemId};
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 
 #[derive(Clone)]
 pub(crate) enum Permit {
@@ -25,26 +27,130 @@ pub(crate) struct Departure {
     pub target: Output,
     pub attempt: usize,
 }
+
+type EventBuffer = crate::inline_vec::InlineVec<Departure, 2>;
+
+#[derive(Default)]
+struct EventPool {
+    // Boxes keep active leases compact and avoid moving event storage on reuse.
+    #[allow(clippy::vec_box)]
+    available: RefCell<Vec<Box<EventBuffer>>>,
+    allocated: Cell<usize>,
+}
+#[derive(Clone, Default)]
+pub(crate) struct DeparturePool(Rc<EventPool>);
+impl DeparturePool {
+    fn acquire(&self) -> Box<EventBuffer> {
+        self.0.available.borrow_mut().pop().unwrap_or_else(|| {
+            self.0.allocated.set(self.0.allocated.get() + 1);
+            Box::default()
+        })
+    }
+    pub fn bytes(&self) -> usize {
+        std::mem::size_of::<EventPool>()
+            + self.0.allocated.get() * std::mem::size_of::<EventBuffer>()
+            + self.0.available.borrow().capacity() * std::mem::size_of::<Box<EventBuffer>>()
+    }
+}
+
+/// Empty motions carry no event allocation or pool reference. Each nonempty
+/// lease owns its events, drops their curves, and returns only the empty box.
+#[derive(Default)]
+pub(crate) struct Departures {
+    storage: Option<(Box<EventBuffer>, DeparturePool)>,
+}
+impl Departures {
+    pub fn push(&mut self, event: Departure, pool: &DeparturePool) -> Result<(), Error> {
+        let (buffer, _) = self
+            .storage
+            .get_or_insert_with(|| (pool.acquire(), pool.clone()));
+        buffer.push(event)
+    }
+    fn as_slice(&self) -> &[Option<Departure>] {
+        self.storage
+            .as_ref()
+            .map_or(&[], |(buffer, _)| buffer.as_slice())
+    }
+    fn as_mut_slice(&mut self) -> &mut [Option<Departure>] {
+        self.storage
+            .as_mut()
+            .map_or(&mut [], |(buffer, _)| buffer.as_mut_slice())
+    }
+    pub fn is_empty(&self) -> bool {
+        self.storage
+            .as_ref()
+            .is_none_or(|(buffer, _)| buffer.is_empty())
+    }
+    pub fn first(&self) -> Option<&Departure> {
+        self.storage.as_ref().and_then(|(buffer, _)| buffer.first())
+    }
+    pub fn iter(&self) -> std::iter::Flatten<std::slice::Iter<'_, Option<Departure>>> {
+        self.as_slice().iter().flatten()
+    }
+}
+impl Clone for Departures {
+    fn clone(&self) -> Self {
+        let storage = self.storage.as_ref().map(|(source, pool)| {
+            let mut buffer = pool.acquire();
+            buffer.clone_from(source);
+            (buffer, pool.clone())
+        });
+        Self { storage }
+    }
+}
+impl Drop for Departures {
+    fn drop(&mut self) {
+        if let Some((mut buffer, pool)) = self.storage.take() {
+            buffer.clear();
+            pool.0.available.borrow_mut().push(buffer);
+        }
+    }
+}
+impl<'a> IntoIterator for &'a Departures {
+    type Item = &'a Departure;
+    type IntoIter = std::iter::Flatten<std::slice::Iter<'a, Option<Departure>>>;
+    fn into_iter(self) -> Self::IntoIter {
+        self.iter()
+    }
+}
+impl<'a> IntoIterator for &'a mut Departures {
+    type Item = &'a mut Departure;
+    type IntoIter = std::iter::Flatten<std::slice::IterMut<'a, Option<Departure>>>;
+    fn into_iter(self) -> Self::IntoIter {
+        self.as_mut_slice().iter_mut().flatten()
+    }
+}
 #[derive(Clone, Default)]
 pub(crate) struct Motion {
-    pub departures: Vec<Departure>,
+    pub departures: Departures,
     pub anchor: Option<Position>,
     pub tail: Option<Position>,
 }
 
 /// Only the constant-size output window and a root/prefix excess are read.
 /// Δ<=minimum bounds departures by two, including both endpoint events.
-pub(crate) fn predict(
+pub(crate) fn predict_pooled(
     queue: &ItemQueue,
     duration: Distance,
     minimum: Distance,
     permit: Permit,
     output_limit: usize,
     work: &mut PlanningWork,
+    pool: &DeparturePool,
 ) -> Result<Motion, Error> {
-    predict_with_start(queue, duration, minimum, permit, output_limit, work, None)
+    predict_with_start_pooled(
+        queue,
+        duration,
+        minimum,
+        permit,
+        output_limit,
+        work,
+        None,
+        pool,
+    )
 }
 
+#[cfg(test)]
 pub(crate) fn predict_with_start(
     queue: &ItemQueue,
     duration: Distance,
@@ -52,7 +158,30 @@ pub(crate) fn predict_with_start(
     permit: Permit,
     output_limit: usize,
     work: &mut PlanningWork,
+    movement_start: Option<&mut Option<Distance>>,
+) -> Result<Motion, Error> {
+    predict_with_start_pooled(
+        queue,
+        duration,
+        minimum,
+        permit,
+        output_limit,
+        work,
+        movement_start,
+        &DeparturePool::default(),
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn predict_with_start_pooled(
+    queue: &ItemQueue,
+    duration: Distance,
+    minimum: Distance,
+    permit: Permit,
+    output_limit: usize,
+    work: &mut PlanningWork,
     mut movement_start: Option<&mut Option<Distance>>,
+    pool: &DeparturePool,
 ) -> Result<Motion, Error> {
     let mut plan = Motion::default();
     let mut previous: Option<Position> = None;
@@ -122,14 +251,17 @@ pub(crate) fn predict_with_start(
             if ordinal >= 2 {
                 return Err(Error::Invariant);
             }
-            plan.departures.push(Departure {
-                item: queue.at(ordinal)?.0,
-                time,
-                profile: profile.clone(),
-                output_slot: 0,
-                target: Output::Free,
-                attempt: 1,
-            });
+            plan.departures.push(
+                Departure {
+                    item: queue.at(ordinal)?.0,
+                    time,
+                    profile: profile.clone(),
+                    output_slot: 0,
+                    target: Output::Free,
+                    attempt: 1,
+                },
+                pool,
+            )?;
             previous = Some(profile);
             ordinal += 1;
         } else {

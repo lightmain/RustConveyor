@@ -1,0 +1,19 @@
+DONE time centerline_merges frames=10000
+       20.46 real        20.21 user         0.19 sys
+            38879232  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                2786  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   4  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                4350  involuntary context switches
+        334154180323  instructions retired
+         83867882326  cycles elapsed
+            31719832  peak memory footprint

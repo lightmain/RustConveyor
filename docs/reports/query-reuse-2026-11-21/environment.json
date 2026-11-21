@@ -1,0 +1,11 @@
+{
+  "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
+  "macos": "ProductName:\t\tmacOS\nProductVersion:\t\t26.5.1\nBuildVersion:\t\t25F80",
+  "cpu": "Apple M4 Pro",
+  "memory_bytes": 51539607552,
+  "logical_cpus": 14,
+  "warmup_frames": 120,
+  "date": "2026-11-21",
+  "timing_processes_parallel": false,
+  "timing_builds_instrumented": false
+}

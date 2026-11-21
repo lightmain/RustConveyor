@@ -1,0 +1,417 @@
+{
+  "steady_quiet": {
+    "n": 260,
+    "tail_single_allocs": 28672,
+    "tail_single_alloc_bytes": 1638400,
+    "tail_single_frees": 28672,
+    "tail_frame_allocs": 29745,
+    "tail_frame_alloc_bytes": 9329648,
+    "tail_frame_frees": 29745,
+    "tail_big_candidate_allocs": 682,
+    "tail_big_candidate_alloc_bytes": 178344,
+    "tail_big_candidate_frees": 0,
+    "tail_big_arbitrate_allocs": 3,
+    "tail_big_arbitrate_alloc_bytes": 131072,
+    "tail_big_arbitrate_frees": 0,
+    "tail_big_predict_allocs": 1,
+    "tail_big_predict_alloc_bytes": 557056,
+    "tail_big_predict_frees": 0,
+    "tail_big_handoff_allocs": 377,
+    "tail_big_handoff_alloc_bytes": 206240,
+    "tail_big_handoff_frees": 377,
+    "tail_big_publish_allocs": 0,
+    "tail_big_publish_alloc_bytes": 0,
+    "tail_big_publish_frees": 1,
+    "tail_big_cleanup_allocs": 0,
+    "tail_big_cleanup_alloc_bytes": 0,
+    "tail_big_cleanup_frees": 685,
+    "ranges": {
+      "tail_single_allocs": {
+        "min": 28672,
+        "max": 28672,
+        "distinct": 1
+      },
+      "tail_single_alloc_bytes": {
+        "min": 1638400,
+        "max": 1638400,
+        "distinct": 1
+      },
+      "tail_single_frees": {
+        "min": 28672,
+        "max": 28672,
+        "distinct": 1
+      },
+      "tail_frame_allocs": {
+        "min": 29745,
+        "max": 29745,
+        "distinct": 1
+      },
+      "tail_frame_alloc_bytes": {
+        "min": 9329648,
+        "max": 9329648,
+        "distinct": 1
+      },
+      "tail_frame_frees": {
+        "min": 29745,
+        "max": 29745,
+        "distinct": 1
+      },
+      "tail_big_candidate_allocs": {
+        "min": 682,
+        "max": 682,
+        "distinct": 1
+      },
+      "tail_big_candidate_alloc_bytes": {
+        "min": 178344,
+        "max": 178344,
+        "distinct": 1
+      },
+      "tail_big_candidate_frees": {
+        "min": 0,
+        "max": 0,
+        "distinct": 1
+      },
+      "tail_big_arbitrate_allocs": {
+        "min": 3,
+        "max": 3,
+        "distinct": 1
+      },
+      "tail_big_arbitrate_alloc_bytes": {
+        "min": 131072,
+        "max": 131072,
+        "distinct": 1
+      },
+      "tail_big_arbitrate_frees": {
+        "min": 0,
+        "max": 0,
+        "distinct": 1
+      },
+      "tail_big_predict_allocs": {
+        "min": 1,
+        "max": 1,
+        "distinct": 1
+      },
+      "tail_big_predict_alloc_bytes": {
+        "min": 557056,
+        "max": 557056,
+        "distinct": 1
+      },
+      "tail_big_predict_frees": {
+        "min": 0,
+        "max": 0,
+        "distinct": 1
+      },
+      "tail_big_handoff_allocs": {
+        "min": 377,
+        "max": 377,
+        "distinct": 1
+      },
+      "tail_big_handoff_alloc_bytes": {
+        "min": 206240,
+        "max": 206240,
+        "distinct": 1
+      },
+      "tail_big_handoff_frees": {
+        "min": 377,
+        "max": 377,
+        "distinct": 1
+      },
+      "tail_big_publish_allocs": {
+        "min": 0,
+        "max": 0,
+        "distinct": 1
+      },
+      "tail_big_publish_alloc_bytes": {
+        "min": 0,
+        "max": 0,
+        "distinct": 1
+      },
+      "tail_big_publish_frees": {
+        "min": 1,
+        "max": 1,
+        "distinct": 1
+      },
+      "tail_big_cleanup_allocs": {
+        "min": 0,
+        "max": 0,
+        "distinct": 1
+      },
+      "tail_big_cleanup_alloc_bytes": {
+        "min": 0,
+        "max": 0,
+        "distinct": 1
+      },
+      "tail_big_cleanup_frees": {
+        "min": 685,
+        "max": 685,
+        "distinct": 1
+      }
+    }
+  },
+  "steady_heavy": {
+    "n": 19,
+    "tail_single_allocs": 36864,
+    "tail_single_alloc_bytes": 5439488,
+    "tail_single_frees": 32768,
+    "tail_frame_allocs": 49233.47368421053,
+    "tail_frame_alloc_bytes": 17866073.263157893,
+    "tail_frame_frees": 49233.47368421053,
+    "tail_big_candidate_allocs": 4778,
+    "tail_big_candidate_alloc_bytes": 2144424,
+    "tail_big_candidate_frees": 0,
+    "tail_big_arbitrate_allocs": 684,
+    "tail_big_arbitrate_alloc_bytes": 510752,
+    "tail_big_arbitrate_frees": 0,
+    "tail_big_predict_allocs": 4097,
+    "tail_big_predict_alloc_bytes": 2392064,
+    "tail_big_predict_frees": 0,
+    "tail_big_handoff_allocs": 377,
+    "tail_big_handoff_alloc_bytes": 206240,
+    "tail_big_handoff_frees": 377,
+    "tail_big_publish_allocs": 0,
+    "tail_big_publish_alloc_bytes": 0,
+    "tail_big_publish_frees": 1,
+    "tail_big_cleanup_allocs": 0,
+    "tail_big_cleanup_alloc_bytes": 0,
+    "tail_big_cleanup_frees": 5462,
+    "ranges": {
+      "tail_single_allocs": {
+        "min": 36864,
+        "max": 36864,
+        "distinct": 1
+      },
+      "tail_single_alloc_bytes": {
+        "min": 5439488,
+        "max": 5439488,
+        "distinct": 1
+      },
+      "tail_single_frees": {
+        "min": 32768,
+        "max": 32768,
+        "distinct": 1
+      },
+      "tail_frame_allocs": {
+        "min": 49231,
+        "max": 49236,
+        "distinct": 6
+      },
+      "tail_frame_alloc_bytes": {
+        "min": 17865376,
+        "max": 17866816,
+        "distinct": 6
+      },
+      "tail_frame_frees": {
+        "min": 49232,
+        "max": 49236,
+        "distinct": 5
+      },
+      "tail_big_candidate_allocs": {
+        "min": 4778,
+        "max": 4778,
+        "distinct": 1
+      },
+      "tail_big_candidate_alloc_bytes": {
+        "min": 2144424,
+        "max": 2144424,
+        "distinct": 1
+      },
+      "tail_big_candidate_frees": {
+        "min": 0,
+        "max": 0,
+        "distinct": 1
+      },
+      "tail_big_arbitrate_allocs": {
+        "min": 684,
+        "max": 684,
+        "distinct": 1
+      },
+      "tail_big_arbitrate_alloc_bytes": {
+        "min": 510752,
+        "max": 510752,
+        "distinct": 1
+      },
+      "tail_big_arbitrate_frees": {
+        "min": 0,
+        "max": 0,
+        "distinct": 1
+      },
+      "tail_big_predict_allocs": {
+        "min": 4097,
+        "max": 4097,
+        "distinct": 1
+      },
+      "tail_big_predict_alloc_bytes": {
+        "min": 2392064,
+        "max": 2392064,
+        "distinct": 1
+      },
+      "tail_big_predict_frees": {
+        "min": 0,
+        "max": 0,
+        "distinct": 1
+      },
+      "tail_big_handoff_allocs": {
+        "min": 377,
+        "max": 377,
+        "distinct": 1
+      },
+      "tail_big_handoff_alloc_bytes": {
+        "min": 206240,
+        "max": 206240,
+        "distinct": 1
+      },
+      "tail_big_handoff_frees": {
+        "min": 377,
+        "max": 377,
+        "distinct": 1
+      },
+      "tail_big_publish_allocs": {
+        "min": 0,
+        "max": 0,
+        "distinct": 1
+      },
+      "tail_big_publish_alloc_bytes": {
+        "min": 0,
+        "max": 0,
+        "distinct": 1
+      },
+      "tail_big_publish_frees": {
+        "min": 1,
+        "max": 1,
+        "distinct": 1
+      },
+      "tail_big_cleanup_allocs": {
+        "min": 0,
+        "max": 0,
+        "distinct": 1
+      },
+      "tail_big_cleanup_alloc_bytes": {
+        "min": 0,
+        "max": 0,
+        "distinct": 1
+      },
+      "tail_big_cleanup_frees": {
+        "min": 5462,
+        "max": 5462,
+        "distinct": 1
+      }
+    }
+  },
+  "ordinary_work_match": {
+    "frames": 400,
+    "fields": [
+      "outlet_probes",
+      "candidates",
+      "requests",
+      "tentative_accepts",
+      "tentative_replacements",
+      "rejections",
+      "retries",
+      "competition_batches",
+      "dependency_edges",
+      "graph_visits",
+      "conservative_components",
+      "predictions",
+      "trajectory_released",
+      "trajectory_bytes",
+      "trajectory_buffers",
+      "trajectory_buffers_released",
+      "max_trajectory_intervals",
+      "scratch_bytes",
+      "seed_predictions",
+      "seeds",
+      "finalizations",
+      "notifications",
+      "enqueues",
+      "dequeues",
+      "reservations",
+      "trajectory_nodes",
+      "trajectory_queries",
+      "query_depth",
+      "boundary_queries",
+      "cache_rebuilds",
+      "candidate_checks",
+      "candidate_updates",
+      "cache_bytes"
+    ]
+  },
+  "synchronized_phase_check": {
+    "observed_attempts": 35,
+    "all_sources_equal": true,
+    "all_targets_equal": true,
+    "source_count": 4096,
+    "target_count": 4096
+  }
+}
+attempt,merge,items_per_queue,head_distance,count
+0,false,1,0.000000000000000000,4096
+0,true,0,empty,4096
+1,false,1,1.000000000000000000,4096
+1,true,1,0.983333333333333282,4096
+2,false,1,0.983333333333333282,4096
+2,true,1,0.966666666666666674,4096
+15,false,1,0.766666666666666718,4096
+15,true,1,0.750000000000000000,4096
+16,false,1,0.750000000000000000,4096
+16,true,1,0.733333333333333393,4096
+17,false,2,0.733333333333333393,4096
+17,true,1,0.716666666666666674,4096
+30,false,2,0.516666666666666718,4096
+30,true,1,0.500000000000000000,4096
+31,false,2,0.500000000000000000,4096
+31,true,1,0.483333333333333337,4096
+32,false,3,0.483333333333333337,4096
+32,true,1,0.466666666666666674,4096
+45,false,3,0.266666666666666663,4096
+45,true,1,0.250000000000000000,4096
+46,false,3,0.250000000000000000,4096
+46,true,1,0.233333333333333337,4096
+47,false,4,0.233333333333333337,4096
+47,true,1,0.216666666666666674,4096
+59,false,4,0.033333333333333347,4096
+59,true,1,0.016666666666666680,4096
+60,false,4,0.016666666666666680,4096
+60,true,1,0.000000000000000014,4096
+61,false,4,0.000000000000000014,4096
+61,true,0,empty,4096
+62,false,4,0.233333333333333337,4096
+62,true,1,0.983333333333333393,4096
+75,false,4,0.016666666666666684,4096
+75,true,1,0.766666666666666718,4096
+76,false,4,0.000000000000000017,4096
+76,true,1,0.750000000000000000,4096
+77,false,4,0.233333333333333337,4096
+77,true,2,0.733333333333333393,4096
+90,false,4,0.016666666666666687,4096
+90,true,2,0.516666666666666718,4096
+91,false,4,0.000000000000000021,4096
+91,true,2,0.500000000000000000,4096
+92,false,4,0.233333333333333365,4096
+92,true,3,0.483333333333333337,4096
+105,false,4,0.016666666666666691,4096
+105,true,3,0.266666666666666718,4096
+106,false,4,0.000000000000000024,4096
+106,true,3,0.250000000000000000,4096
+107,false,4,0.233333333333333365,4096
+107,true,4,0.233333333333333365,4096
+119,false,4,0.033333333333333361,4096
+119,true,4,0.033333333333333361,4096
+120,false,4,0.016666666666666694,4096
+120,true,4,0.016666666666666694,4096
+121,false,4,0.000000000000000028,4096
+121,true,4,0.000000000000000028,4096
+122,false,4,0.233333333333333365,4096
+122,true,4,0.233333333333333365,4096
+135,false,4,0.016666666666666698,4096
+135,true,4,0.016666666666666698,4096
+136,false,4,0.000000000000000031,4096
+136,true,4,0.000000000000000031,4096
+137,false,4,0.233333333333333365,4096
+137,true,4,0.233333333333333365,4096
+150,false,4,0.016666666666666701,4096
+150,true,4,0.016666666666666701,4096
+151,false,4,0.000000000000000035,4096
+151,true,4,0.000000000000000035,4096
+152,false,4,0.233333333333333365,4096
+152,true,4,0.233333333333333365,4096
+

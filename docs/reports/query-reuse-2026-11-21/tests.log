@@ -1,0 +1,311 @@
+[1m[92m   Compiling[0m rust_conveyor v0.1.1 (/Users/bytedance/home/Develop/PlayGround/RustConveyor)
+[1m[92m   Compiling[0m conveyor_viewer v0.1.1 (/Users/bytedance/home/Develop/PlayGround/RustConveyor/viewer)
+[1m[92m    Finished[0m ]8;;https://doc.rust-lang.org/cargo/reference/profiles.html#default-profiles\`release` profile [optimized + debuginfo]]8;;\ target(s) in 20.86s
+[1m[92m     Running[0m unittests src/main.rs (target/release/deps/conveyor_viewer-d780fbb359792153)
+
+running 20 tests
+test model_tests::deleting_occupied_cells_accounts_for_items_and_failed_edit_is_atomic ... ok
+test model_tests::dragging_creates_branch_and_erasing_rejoins ... ok
+test model_tests::patch_cleanup_rederives_neighbors_and_preserves_remote_identities ... ok
+test model_tests::diagnostic_replay_reports_changed_errors_and_state ... ok
+test model_tests::diagnostic_failed_edit_is_frozen_after_more_steps_and_edits ... ok
+test model_tests::two_two_and_three_port_presets_use_real_core_policies ... ok
+test model_tests::editing_a_moving_gap_ring_preserves_every_item_and_cell ... ok
+test model_tests::legacy_route_spacing_snapshots_load_but_removed_mode_is_rejected ... ok
+test model_tests::schema_two_allows_operation_replay_and_refuses_strict_layout_comparison ... ok
+test model_tests::full_ring_stops_and_one_item_gap_moves ... ok
+test model_tests::source_side_feeding_merges_and_black_hole_consumes ... ok
+test model_tests::fed_full_ring_has_no_extra_node_slot_and_feeder_removal_rejoins ... ok
+test model_tests::diagnostic_json_replays_edits_and_preserves_future_motion ... ok
+test model_tests::all_presets_run_and_match_grid_indices ... ok
+test model_tests::user_snapshot_layout_with_unequal_input_lengths_rotates_with_current_behavior ... ok
+test model_tests::merge_priority_edits_replay_and_resume_with_a_continuous_journal ... ok
+test model_tests::all_presets_run_and_replay ... ok
+test model_tests::ten_thousand_successful_and_failed_patches_keep_history_and_indices_bounded ... ok
+test model_tests::connecting_an_empty_feeder_to_a_running_ring_never_requires_item_space ... ok
+test model_tests::single_tile_patch_work_is_independent_of_world_size ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+[1m[92m     Running[0m unittests src/lib.rs (target/release/deps/rust_conveyor-52bb11928bec1c56)
+
+running 10 tests
+test ports::tests::priority_round_robin_supports_five_entrances_and_skips_absent_inputs ... ok
+test trajectory::tests::delayed_gate_keeps_three_intervals_and_cleans_up_owned_buffers ... ok
+test trajectory::tests::inline_queries_preserve_sub_ulp_progress_and_earliest_arrival ... ok
+test trajectory::tests::construction_returns_first_movement_at_exact_and_compensated_cuts ... ok
+test item_queue::seam_tests::exact_four_leaf_window_preserves_outside_nodes_and_compensation ... ok
+test line_path::tests::multiple_splits_retire_only_deleted_identities_without_snapshots ... ok
+test planning_cache::tests::tight_boundaries_and_empty_neighbor_match_complete_seed_prediction ... ok
+test trajectory::tests::arbitrary_intervals_match_pointwise_follow_cap_and_inverse ... ok
+test planning_cache::tests::candidate_condition_matches_complete_static_prediction ... ok
+test planning_cache::tests::incremental_candidates_match_rebuilt_candidates_through_motion_and_edits ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+[1m[92m     Running[0m unittests src/bin/grid_bench.rs (target/release/deps/grid_bench-c1926605ec42e82b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m     Running[0m unittests src/main.rs (target/release/deps/rust_conveyor-2d04db70b3ca6996)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m     Running[0m tests/branch_reference.rs (target/release/deps/branch_reference-39fec741eb2285fe)
+
+running 1 test
+test randomized_split_remerge_matches_every_item_trace_and_confirmation ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+[1m[92m     Running[0m tests/branches.rs (target/release/deps/branches-0ccaa743f9b6947b)
+
+running 11 tests
+test direct_production_shares_merge_quota_with_branch_requests ... ok
+test shared_confirmation_keeps_attempt_identity_and_exact_trajectory ... ok
+test symmetric_branches_alternate_with_continuous_remaining_time_and_fifo ... ok
+test blocked_preference_does_not_stop_other_branch_and_full_stops_head ... ok
+test two_sources_compete_then_loser_retries_second_merge_once ... ok
+test earlier_fallback_replaces_later_tentative_winner_before_confirmation ... ok
+test late_admission_is_distinct_from_reaching_outlet_and_open_route_wins ... ok
+test request_replacement_faults_stop_and_producer_confirmation_is_shared ... ok
+test unresolved_ring_branch_uses_external_consumer_and_stops_on_failure ... ok
+test branch_ring_with_external_production_and_switches_is_conserved_over_many_frames ... ok
+test disjoint_splitter_preserves_unrelated_transparent_chain_positions ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m     Running[0m tests/centerline.rs (target/release/deps/centerline-c81f586e43997b60)
+
+running 16 tests
+test deleted_neighbor_arm_removes_its_items_without_requiring_source_history ... ok
+test junction_centers_are_shared_and_have_no_queue_object ... ok
+test seeds_reject_short_merge_seams_atomically_without_a_tolerance_allowance ... ok
+test center_reservation_failure_stops_the_world ... ok
+test only_reserved_merge_input_can_approach_inside_quarter_cell ... ok
+test blocked_split_exit_does_not_lock_the_available_route ... ok
+test side_merge_and_side_split_move_continuously_through_the_center ... ok
+test shared_merge_split_segment_keeps_input_hold_and_output_cursor_independent ... ok
+test three_merge_inputs_have_only_one_inner_approach ... ok
+test maximum_frame_travel_stays_valid_across_half_cell_segments ... ok
+test deleting_another_split_arm_preserves_surviving_items_and_a_valid_cursor ... ok
+test c1_handoff_failures_after_motion_and_commit_stop_the_world ... ok
+test half_cell_boundaries_keep_compensated_positions_through_rebuilds ... ok
+test empty_high_priority_entrance_does_not_block_and_edits_remap_by_direction ... ok
+test higher_priority_wins_and_equal_high_priorities_rotate ... ok
+test saturated_equal_priority_merges_rotate_without_losing_c1_capacity ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+[1m[92m     Running[0m tests/centerline_delta.rs (target/release/deps/centerline_delta-534f77b4483f649f)
+
+running 10 tests
+test delete_old_exit_keeps_zero_distance_item_on_the_deleted_arm ... ok
+test source_delta_changes_only_neighbor_ports_and_stale_input_is_rejected ... ok
+test exact_and_adjacent_ulp_center_boundaries_use_old_arm_ownership ... ok
+test reserved_merge_failure_stops_combined_edit_and_fresh_replay_matches ... ok
+test independent_edit_failure_stops_without_reusing_world ... ok
+test every_frame_failure_stops_with_original_error_and_no_recovery ... ok
+test cycle_guards_are_stable_local_and_removed_when_opened ... ok
+test local_delete_and_rebuild_preserve_positions_and_invalidate_old_identities ... ok
+test repeated_local_edits_preserve_compensated_sub_ulp_motion ... ok
+test fixed_m_edit_work_grows_with_height_and_repeated_edits_leave_no_seams ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
+
+[1m[92m     Running[0m tests/centerline_oracle.rs (target/release/deps/centerline_oracle-ab66fdac47b0856a)
+
+running 5 tests
+test centerline_and_abstract_or_legacy_geometry_cannot_mix ... ok
+test public_policy_updates_reject_centerline_geometry_mismatch_before_mutating ... ok
+test merge_to_split_removes_deleted_hold ... ok
+test junction_direction_reorder_retains_valid_hold_and_removed_approach_invalidates_it ... ok
+test random_batches_match_independent_graph_and_full_builder_and_keep_remote_identities ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+[1m[92m     Running[0m tests/centerline_scale.rs (target/release/deps/centerline_scale-8e6649dfcbddb35b)
+
+running 3 tests
+test long_edit_history_keeps_remote_segment_and_bounds_live_nodes ... ok
+test batch_many_cuts_on_same_segment_keep_items_and_have_linear_number_of_operations ... ok
+test million_cell_fixed_segment_edits_have_height_work_and_release_all_owned_nodes ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.39s
+
+[1m[92m     Running[0m tests/complexity.rs (target/release/deps/complexity-1e28e394f43a18c9)
+
+running 5 tests
+test history_does_not_expand_active_registry_or_storage ... ok
+test large_competition_cohort_has_bounded_requests_and_graph_visits ... ok
+test long_ring_uses_bounded_predictions_and_fragments_with_internal_micro_gap ... ok
+test long_chain_plans_once_and_does_not_chase_trajectory_references ... ok
+test tiny_gaps_cover_in_logarithmic_work_and_failure_stops ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.10s
+
+[1m[92m     Running[0m tests/edits.rs (target/release/deps/edits-f34f3a0b3808e475)
+
+running 10 tests
+test insufficient_seam_and_occupied_endpoint_are_not_tolerance_exceptions ... ok
+test cut_join_boundary_positions_and_handles ... ok
+test consumer_output_edit_failure_stops_and_success_consumes ... ok
+test edits_reject_generated_objects_that_violate_length_assumptions ... ok
+test invalid_edits_and_empty_sides_are_atomic ... ok
+test large_coordinates_and_adjacent_float_cut_positions_use_exact_query_rule ... ok
+test repeated_chain_edits_keep_reciprocal_links_and_allow_closure ... ok
+test link_unlink_touch_two_neighbors ... ok
+test repeated_edits_preserve_sub_ulp_head_progress ... ok
+test long_delayed_reconnections_preserve_legal_seams ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.96s
+
+[1m[92m     Running[0m tests/flow.rs (target/release/deps/flow-d21d5bd58118b6e0)
+
+running 20 tests
+test segment_length_configuration_is_checked_before_allocating_ids ... ok
+test initial_distance_rejects_real_out_of_bounds_input ... ok
+test ordinary_link_rejects_illegal_continuous_initial_spacing_atomically ... ok
+test generated_input_is_evaluated_once_and_invalid_creation_restores_ids ... ok
+test item_exhaustion_after_partial_production_keeps_error_and_stops ... ok
+test exhausted_ids_and_invalid_configuration_are_explicit_and_atomic ... ok
+test handoff_at_frame_start_spends_only_one_frame_of_motion ... ok
+test production_uses_post_motion_space_and_compact_placement ... ok
+test continuous_handoff_uses_space_released_during_frame ... ok
+test continuous_handoff_stops_with_the_actual_frontier_mid_frame ... ok
+test empty_target_keeps_the_next_boundary_in_its_safety_horizon ... ok
+test sub_ulp_entrance_shortfall_does_not_produce ... ok
+test all_failure_phases_report_original_error_and_stop_without_recovery ... ok
+test target_released_space_is_used_at_the_safe_arrival_time ... ok
+test transfer_keeps_low_order_entrance_distance ... ok
+test transfers_continue_in_the_same_frame_and_keep_ids ... ok
+test transparent_port_counts_both_endpoints_when_delta_equals_minimum ... ok
+test tree_sum_rejection_never_publishes_partial_initialization ... ok
+test randomized_chain_matches_individual_positions_in_both_segment_orders ... ok
+test random_integer_splits_match_single_route_through_stop_and_resume ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+[1m[92m     Running[0m tests/grid.rs (target/release/deps/grid-8b84a4b596c4bcae)
+
+running 11 tests
+test occupied_disconnected_and_conflicting_cells_are_rejected_atomically ... ok
+test internal_source_and_terminal_form_explicit_disconnected_boundaries ... ok
+test insertion_preserves_neighbors_and_clear_delete_retire_identities ... ok
+test merge_and_split_share_one_path_and_directions_control_links ... ok
+test turns_use_unit_path_length_and_boundary_item_stays_in_source ... ok
+test internal_devices_cut_at_ownership_boundary_and_keep_main_route ... ok
+test grid_edit_failures_stop_without_restoring_cells_or_queues ... ok
+test bulk_deletion_visits_each_geometry_record_once ... ok
+test long_path_split_join_preserves_stable_cell_ids_with_bounded_seam_work ... ok
+test deleting_one_cell_preserves_neighbor_positions ... ok
+test randomly_compressed_turning_route_matches_one_path_through_stop_and_resume ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.69s
+
+[1m[92m     Running[0m tests/grid_world.rs (target/release/deps/grid_world-3961ba1302038ff7)
+
+running 6 tests
+test failed_initial_seed_does_not_publish_items_or_allocate_ids ... ok
+test initial_seed_rejects_even_sub_ulp_minimum_spacing_shortfall ... ok
+test failed_world_join_preserves_all_queues_cells_stats_and_ids ... ok
+test source_collision_and_duplicate_geometry_do_not_publish_topology ... ok
+test rounded_cell_boundary_does_not_reassign_or_delete_an_item ... ok
+test rebuilding_a_grid_keeps_sub_ulp_motion_compensation ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+[1m[92m     Running[0m tests/junction.rs (target/release/deps/junction-fb96783ea0290d10)
+
+running 10 tests
+test folded_merge_has_no_hidden_one_item_gate_at_first_cell_tail ... ok
+test creation_and_arbitration_preserve_priority_and_reject_unsupported_cut ... ok
+test earlier_safe_arrival_wins_before_round_robin_priority ... ok
+test specialized_input_rewire_is_atomic_and_keeps_reciprocal_links ... ok
+test frame_end_upstream_and_producer_tie_uses_round_robin_priority ... ok
+test middle_and_end_cells_keep_exact_ownership ... ok
+test safe_arrival_tie_is_round_robin_and_unselected_near_head_stays_isolated ... ok
+test frozen_ring_source_keeps_follower_motion_when_head_is_admitted_later ... ok
+test upstream_competition_and_output_block_release_are_deterministic ... ok
+test direct_producers_alternate_and_full_node_blocks_both ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m     Running[0m tests/line_path.rs (target/release/deps/line_path-371c64f4c69ffa22)
+
+running 4 tests
+test boundary_inputs_empty_paths_and_discontinuous_join_are_checked ... ok
+test deletion_retires_only_removed_identities ... ok
+test split_join_work_grows_with_height_and_has_constant_payload_window ... ok
+test randomized_split_join_matches_array_and_keeps_stable_identities ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+[1m[92m     Running[0m tests/loops.rs (target/release/deps/loops-01b66d31c945725d)
+
+running 10 tests
+test last_merge_self_link_bad_closure_and_duplicate_keys_are_atomic ... ok
+test ring_cut_reconnect_and_explicit_edit_key_conflict_roll_back ... ok
+test seed_plan_motion_commit_failures_stop_world_without_recovery ... ok
+test tight_ring_without_boundary_items_stops_and_empty_ring_is_legal ... ok
+test scattered_micro_gaps_progress_without_large_entrance_space ... ok
+test full_ring_external_producer_waits_and_device_rewire_is_safe ... ok
+test logical_keys_determine_same_ring_despite_reversed_handle_allocation ... ok
+test pointwise_interval_oracle_matches_conservative_ring_with_internal_gap ... ok
+test sub_delta_internal_gap_progresses_propagates_and_keeps_cyclic_order ... ok
+test internal_gap_in_deep_avl_reaches_heads_without_scanning_items ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+[1m[92m     Running[0m tests/metrics.rs (target/release/deps/metrics-2206ace89675bfd2)
+
+running 2 tests
+test readonly_work_and_trajectory_cleanup_include_failed_attempts ... ok
+test rows_have_completed_timings_including_flush_rounds ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m     Running[0m tests/motion.rs (target/release/deps/motion-5523764a409ff450)
+
+running 4 tests
+test already_at_head_can_leave_with_zero_movement ... ok
+test remaining_movement_after_output_and_blocked_compression ... ok
+test millions_of_head_updates_keep_compensated_progress ... ok
+test randomized_motion_matches_individual_reference ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+[1m[92m     Running[0m tests/queue.rs (target/release/deps/queue-46519d2b37d08e6e)
+
+running 4 tests
+test push_pop_prefix_and_index ... ok
+test cover_split_join_and_bounded_seam ... ok
+test tiny_positive_gaps_and_partial_compression ... ok
+test arbitrary_splits_do_not_accumulate_fragmentation ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+[1m[92m     Running[0m tests/three_ports.rs (target/release/deps/three_ports-4b633e4ad6a64ac2)
+
+running 8 tests
+test grid_three_ports_obey_four_sides_and_delete_disconnects_all_three_neighbors ... ok
+test occupied_third_slots_prevent_policy_shrink_and_link_updates_both_ends ... ok
+test blocked_outputs_leave_the_third_route_available_and_all_blocked_preserves_cursor ... ok
+test three_outputs_rotate_per_item_with_one_shared_quota ... ok
+test three_sources_and_targets_use_third_attempt_without_duplicate_reservations ... ok
+test editing_internal_three_port_devices_preserves_path_ids_and_item_positions ... ok
+test three_input_producers_rotate_and_compete_with_an_upstream_without_allocating_losers ... ok
+test three_port_competition_failures_are_visible_and_prevent_continuation ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m   Doc-tests[0m rust_conveyor
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
