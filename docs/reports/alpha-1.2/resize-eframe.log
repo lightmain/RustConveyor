@@ -1,0 +1,6 @@
+2026-11-22 02:37:46.031 conveyor_viewer[45462:912393] error messaging the mach port for IMKCFRunLoopWakeUpReliable
+SCREENSHOT resize-min.png
+SCREENSHOT resize-large.png
+SCREENSHOT resize-restored.png
+PASS native grid UI: all presets, drag/branch, queue selection, sources, debug toggle, erase/rejoin
+PASS native grid UI: all presets, drag/branch, queue selection, sources, debug toggle, erase/rejoin

@@ -1,0 +1,10 @@
+[2m2026-11-21T18:42:47.606182Z[0m [32m INFO[0m [2mbevy_render::renderer[0m[2m:[0m AdapterInfo { name: "Apple M4 Pro", vendor: 0, device: 0, device_type: IntegratedGpu, driver: "", driver_info: "", backend: Metal }
+[2m2026-11-21T18:42:47.621070Z[0m [32m INFO[0m [2mbevy_render::batching::gpu_preprocessing[0m[2m:[0m GPU preprocessing is fully supported on this device.
+[2m2026-11-21T18:42:47.675419Z[0m [32m INFO[0m [2mbevy_winit::system[0m[2m:[0m Creating new window RustConveyor · 方格世界 · Bevy (0v0)
+PASS UI assertion
+2026-11-22 02:42:47.884 conveyor_viewer_bevy[46830:923273] error messaging the mach port for IMKCFRunLoopWakeUpReliable
+SCREENSHOT loaded-start.png
+SCREENSHOT loaded-step.png
+SNAPSHOT /Users/bytedance/home/Develop/PlayGround/RustConveyor/docs/reports/alpha-1.2/load-eframe-to-native/snapshot-1795286568067390000-frame-639.json
+PASS UI assertion
+PASS native grid UI: all presets, drag/branch, queue selection, sources, debug toggle, erase/rejoin

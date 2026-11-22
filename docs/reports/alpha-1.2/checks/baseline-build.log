@@ -1,0 +1,7 @@
+[1m[92m   Compiling[0m egui v0.33.3
+[1m[92m   Compiling[0m egui-winit v0.33.3
+[1m[92m   Compiling[0m egui_glow v0.33.3
+[1m[92m   Compiling[0m conveyor_viewer_shared v0.1.2 (/Users/bytedance/home/Develop/PlayGround/RustConveyor/viewer_shared)
+[1m[92m   Compiling[0m eframe v0.33.3
+[1m[92m   Compiling[0m conveyor_viewer v0.1.1 (/Users/bytedance/home/Develop/PlayGround/RustConveyor/viewer)
+[1m[92m    Finished[0m ]8;;https://doc.rust-lang.org/cargo/reference/profiles.html#default-profiles\`release` profile [optimized + debuginfo]]8;;\ target(s) in 15.99s

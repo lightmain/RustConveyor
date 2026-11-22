@@ -1,0 +1,25 @@
+{
+  "commit": "c54f0c3070ffc2b3370905d790ad4fbe6c7fd7c3",
+  "core_matches_frozen_baseline": true,
+  "core_file_count": 27,
+  "sha256": {
+    "Cargo.toml": "02d5164aeb7f791be11a8a55351bab5d702bca0157eaef6efee058d926755e30",
+    "Cargo.lock": "77b89c7c01af0c7694c0cce75973b1b3188f45c28d1a45154609af9ed8460375",
+    "viewer/src/main.rs": "3a8172e33f49af97813a6b4bc94046317ec93d9e4fb27c60db65ac3247a39f84",
+    "viewer_bevy/src/main.rs": "401d7d3db32093a221443ad375d59e80530391840c3617dfe970f575e63a8463",
+    "viewer_bevy/src/native_canvas.rs": "24e316a00ea029a78766d2b6d06a4135eee070610f0ee2705ec1eca6fde6bc14",
+    "viewer_bevy/src/canvas.wgsl": "fafa6784325bf58ca0d5f9decca1d3b171270d19b11742206a38398293c9aee0",
+    "viewer_bevy/src/resolve.wgsl": "99e8c52bc35bd44600e1876bd7c9afaf15bfc67ef4dae38fa04648aac35ec206",
+    "viewer_shared/src/lib.rs": "d23852dc461ba696a3ff7c640baf928700a2a183fe8af7d17ff65113542756d5",
+    "viewer_shared/src/profile.rs": "04200853ebb6946a6fc38271dde88c3b2a7a0db6c5856eef3c1da4f906335cef",
+    "viewer_shared/src/ui_verify.rs": "c0fbdb643f021a2b63f3f3fe5bbbc039e221d2fa6b8e2d5e61a6768ef5be0815",
+    "target/release/conveyor_viewer": "ba78721aa4b404705a41ff8c859d126e734156903a662bfcb04a130b55a5da65",
+    "target/release/conveyor_viewer_bevy": "efe582a4d1c99ffc0bad467219497d2ebe1e48abb69d07db88cbef577a073b83"
+  },
+  "format_check": "passed",
+  "clippy": "passed with -D warnings",
+  "debug_tests": 174,
+  "release_tests": 174,
+  "final_native_acceptance": "passed",
+  "release_build": "passed"
+}

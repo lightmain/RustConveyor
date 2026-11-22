@@ -1,0 +1,160 @@
+UI CLICK 预设
+2026-11-22 01:55:38.515 rustconveyor-alpha12-baseline-viewer[25106:743335] error messaging the mach port for IMKCFRunLoopWakeUpReliable
+UI CLICK preset-0
+PASS UI preset 0
+UI CLICK 单步
+SCREENSHOT scene-0.png
+UI CLICK 运行
+PASS UI assertion
+UI CLICK 暂停
+UI CLICK 重置
+PASS UI assertion
+UI CLICK 预设
+UI CLICK preset-1
+PASS UI preset 1
+UI CLICK 单步
+SCREENSHOT scene-1.png
+UI CLICK 运行
+PASS UI assertion
+UI CLICK 暂停
+UI CLICK 重置
+PASS UI assertion
+UI CLICK 预设
+UI CLICK preset-2
+PASS UI preset 2
+UI CLICK 单步
+SCREENSHOT scene-2.png
+UI CLICK 运行
+PASS UI assertion
+UI CLICK 暂停
+UI CLICK 重置
+PASS UI assertion
+UI CLICK 预设
+UI CLICK preset-3
+PASS UI preset 3
+UI CLICK 单步
+SCREENSHOT scene-3.png
+UI CLICK 运行
+PASS UI assertion
+UI CLICK 暂停
+UI CLICK 重置
+PASS UI assertion
+UI CLICK 预设
+UI CLICK preset-4
+PASS UI preset 4
+UI CLICK 单步
+SCREENSHOT scene-4.png
+UI CLICK 运行
+PASS UI assertion
+UI CLICK 暂停
+UI CLICK 重置
+PASS UI assertion
+UI CLICK 预设
+UI CLICK preset-5
+PASS UI preset 5
+UI CLICK 单步
+SCREENSHOT scene-5.png
+UI CLICK 运行
+PASS UI assertion
+UI CLICK 暂停
+UI CLICK 重置
+PASS UI assertion
+UI CLICK 预设
+UI CLICK preset-6
+PASS UI preset 6
+UI CLICK 单步
+SCREENSHOT scene-6.png
+UI CLICK 运行
+PASS UI assertion
+UI CLICK 暂停
+UI CLICK 重置
+PASS UI assertion
+UI CLICK 预设
+UI CLICK preset-7
+PASS UI preset 7
+UI CLICK 单步
+SCREENSHOT scene-7.png
+UI CLICK 运行
+PASS UI assertion
+UI CLICK 暂停
+UI CLICK 重置
+PASS UI assertion
+UI CLICK 预设
+UI CLICK preset-8
+PASS UI preset 8
+UI CLICK 单步
+SCREENSHOT scene-8.png
+UI CLICK 运行
+PASS UI assertion
+UI CLICK 暂停
+UI CLICK 重置
+PASS UI assertion
+UI CLICK 预设
+UI CLICK preset-9
+PASS UI preset 9
+UI CLICK 单步
+SCREENSHOT scene-9.png
+UI CLICK 运行
+PASS UI assertion
+UI CLICK 暂停
+UI CLICK 重置
+PASS UI assertion
+UI CLICK 预设
+UI CLICK preset-6
+UI DRAG Coord { x: 0, y: 0 } -> Coord { x: 0, y: 0 } Primary
+PASS UI assertion
+SCREENSHOT merge-selection.png
+UI DRAG Coord { x: 1, y: 0 } -> Coord { x: 1, y: 0 } Primary
+PASS UI assertion
+UI CLICK 运行
+PASS UI assertion
+UI CLICK 暂停
+SCREENSHOT split-selection.png
+UI CLICK 预设
+UI CLICK preset-7
+UI DRAG Coord { x: 0, y: 0 } -> Coord { x: 0, y: 0 } Primary
+PASS UI assertion
+SCREENSHOT merge-priorities.png
+UI CLICK 运行
+UI CLICK 暂停
+SCREENSHOT priority-merge-running.png
+UI CLICK 预设
+UI CLICK preset-9
+UI DRAG Coord { x: -3, y: 0 } -> Coord { x: 3, y: 0 } Primary
+PASS UI assertion
+UI DRAG Coord { x: 0, y: 0 } -> Coord { x: 0, y: 3 } Primary
+PASS UI assertion
+SCREENSHOT drag-branch.png
+UI DRAG Coord { x: 0, y: 0 } -> Coord { x: 0, y: 0 } Primary
+PASS UI assertion
+UI CLICK 显示段边界
+PASS UI assertion
+SCREENSHOT debug-off.png
+UI CLICK 显示段边界
+UI CLICK 无限源
+UI DRAG Coord { x: -4, y: 0 } -> Coord { x: -4, y: 0 } Primary
+UI DRAG Coord { x: 4, y: 0 } -> Coord { x: 4, y: 0 } Primary
+UI CLICK 运行
+PASS UI assertion
+UI CLICK 暂停
+UI CLICK 传送带
+UI DRAG Coord { x: -2, y: 0 } -> Coord { x: -2, y: 0 } Primary
+SCREENSHOT sources-and-queue.png
+UI CLICK 运行
+PASS simulation advanced while dragging
+PASS UI assertion
+SCREENSHOT building-while-running.png
+PASS simulation advanced while dragging
+PASS UI assertion
+UI DRAG Coord { x: 0, y: 1 } -> Coord { x: 0, y: 3 } Secondary
+PASS UI assertion
+SCREENSHOT branch-erased.png
+UI CLICK 暂停
+UI CLICK 导出诊断快照 · F8
+SNAPSHOT docs/reports/alpha-1.2/baseline-ui/snapshot-1795283772714103000-frame-626.json
+PASS UI assertion
+SNAPSHOT docs/reports/alpha-1.2/baseline-ui/snapshot-1795283772743765000-frame-626.json
+PASS UI assertion
+SCREENSHOT diagnostic-export.png
+PASS native grid UI: all presets, drag/branch, queue selection, sources, debug toggle, erase/rejoin
+PASS native grid UI: all presets, drag/branch, queue selection, sources, debug toggle, erase/rejoin

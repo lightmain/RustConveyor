@@ -1,0 +1,8 @@
+{
+  "clock": "fixed 1/60, full render every host frame",
+  "elapsed_seconds": 42.14249075,
+  "first_host_seconds": 0.236750959,
+  "gpu_timing": "not measured",
+  "samples_per_case": 600,
+  "warmup_per_case": 120
+}

@@ -4,8 +4,6 @@ version = "0.1.1"
 edition = "2024"
 
 [dependencies]
-rust_conveyor = { path = ".." }
+conveyor_viewer_shared = { path = "../viewer_shared" }
 eframe = { version = "=0.33.3", default-features = false, features = ["default_fonts", "glow"] }
-image = { version = "=0.25.10", default-features = false, features = ["png"] }
-serde = { version = "1.0", features = ["derive"] }
-serde_json = { version = "1.0", features = ["float_roundtrip"] }
+rust_conveyor = { path = ".." }

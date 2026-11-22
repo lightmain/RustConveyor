@@ -1,0 +1,20 @@
+2026-11-22 02:38:32.118 conveyor_viewer[45550:913303] error messaging the mach port for IMKCFRunLoopWakeUpReliable
+PASS natural idle probe: 9 updates
+        5.07 real         0.14 user         0.15 sys
+           185991168  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               13162  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   6  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                1827  involuntary context switches
+          3452089809  instructions retired
+          1162811174  cycles elapsed
+           328762496  peak memory footprint

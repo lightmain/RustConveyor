@@ -1,10 +1,5 @@
 //! Repeats the historical running-edit workload through production Model.
-#[path = "../src/diagnostics.rs"]
-#[allow(dead_code)] // Snapshot UI helpers are shared but unused by this headless harness.
-mod diagnostics;
-#[path = "../src/model.rs"]
-#[allow(dead_code)] // Compile the production model without its painting controls.
-mod model;
+use conveyor_viewer_shared::model;
 use model::{Model, Tile};
 use rust_conveyor::ItemId;
 use rust_conveyor::grid::Direction;

@@ -1,0 +1,20 @@
+2026-11-22 02:37:49.881 conveyor_viewer[45495:912727] error messaging the mach port for IMKCFRunLoopWakeUpReliable
+PASS paired UI profile: 3600 samples, /Users/bytedance/home/Develop/PlayGround/RustConveyor/docs/reports/alpha-1.2/profile-eframe
+       42.19 real        12.16 user         1.52 sys
+           249643008  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               17806  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   6  messages sent
+                   0  messages received
+                   0  signals received
+                   5  voluntary context switches
+               57855  involuntary context switches
+        128194219694  instructions retired
+         51627084927  cycles elapsed
+           384877624  peak memory footprint

@@ -17,6 +17,6 @@ debug = 1
 [dependencies]
 
 [workspace]
-members = ["viewer"]
+members = ["viewer", "viewer_shared", "viewer_bevy"]
 default-members = ["."]
 resolver = "3"

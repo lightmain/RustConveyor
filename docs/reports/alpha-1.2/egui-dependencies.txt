@@ -1,0 +1,5 @@
+egui v0.33.3
+[2m├──[0m bevy_egui v0.38.0
+[2m│[0m   [2m└──[0m conveyor_viewer_bevy v0.1.2 (/Users/bytedance/home/Develop/PlayGround/RustConveyor/viewer_bevy)
+[2m└──[0m conveyor_viewer_shared v0.1.2 (/Users/bytedance/home/Develop/PlayGround/RustConveyor/viewer_shared)
+[2m [0m   [2m└──[0m conveyor_viewer_bevy v0.1.2 (/Users/bytedance/home/Develop/PlayGround/RustConveyor/viewer_bevy)

@@ -1,0 +1,30 @@
+[
+  {
+    "original": "bevy-native-ui",
+    "local_archive": "target/alpha12-development-evidence/bevy-native-ui"
+  },
+  {
+    "original": "bevy-painter-ui",
+    "local_archive": "target/alpha12-development-evidence/bevy-painter-ui"
+  },
+  {
+    "original": "eframe-fixed-ui",
+    "local_archive": "target/alpha12-development-evidence/eframe-fixed-ui"
+  },
+  {
+    "original": "eframe-ui",
+    "local_archive": "target/alpha12-development-evidence/eframe-ui"
+  },
+  {
+    "original": "native-diff",
+    "local_archive": "target/alpha12-development-evidence/native-diff"
+  },
+  {
+    "original": "native-extended",
+    "local_archive": "target/alpha12-development-evidence/native-extended"
+  },
+  {
+    "original": "painter-native-diff",
+    "local_archive": "target/alpha12-development-evidence/painter-native-diff"
+  }
+]

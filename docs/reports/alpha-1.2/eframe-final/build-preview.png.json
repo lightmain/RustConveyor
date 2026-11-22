@@ -1,0 +1,136 @@
+{
+  "canvas": [
+    270.0,
+    0.0,
+    1280.0,
+    820.0
+  ],
+  "cell_size": 56.0,
+  "controls": {
+    "传送带": [
+      18.0,
+      279.5,
+      78.5,
+      297.5
+    ],
+    "单步": [
+      60.0,
+      155.0,
+      94.0,
+      173.0
+    ],
+    "导出诊断快照 · F8": [
+      18.0,
+      416.5,
+      126.84375,
+      434.5
+    ],
+    "无限源": [
+      86.5,
+      279.5,
+      147.0,
+      297.5
+    ],
+    "显示段边界": [
+      18.0,
+      356.5,
+      101.0,
+      374.5
+    ],
+    "运行": [
+      18.0,
+      155.0,
+      52.0,
+      173.0
+    ],
+    "重置": [
+      102.0,
+      155.0,
+      136.0,
+      173.0
+    ],
+    "预设": [
+      18.0,
+      122.0,
+      242.0,
+      140.0
+    ]
+  },
+  "frame": 0,
+  "origin": [
+    747.0,
+    382.0
+  ],
+  "pixels_per_point": 2.0,
+  "state": {
+    "config": [
+      1.0,
+      0.016666666666666666,
+      0.25
+    ],
+    "created_unix_ms": 1795286120934,
+    "directions": "0=north, 1=east, 2=south, 3=west",
+    "error": null,
+    "operations": [],
+    "platform": "macos / aarch64",
+    "scene": 9,
+    "scene_name": "空白世界",
+    "schema": 3,
+    "state": {
+      "consumed": 0,
+      "frame": 0,
+      "initial": 0,
+      "items": 0,
+      "junctions": [],
+      "produced": 0,
+      "removed": 0,
+      "segments": [],
+      "self_edge_guards": [],
+      "time": 0.0,
+      "transferred": 0,
+      "validation_error": null,
+      "world": []
+    },
+    "state_capture_error": null,
+    "view": null,
+    "viewer_version": "0.1.2"
+  },
+  "view": {
+    "center": [
+      0.5,
+      0.5
+    ],
+    "debug": true,
+    "facing": "East",
+    "gesture": {
+      "end": [
+        1,
+        2
+      ],
+      "erase": false,
+      "start": [
+        -2,
+        -1
+      ],
+      "vertical_first": false
+    },
+    "message": "已切换预设 · 模拟暂停",
+    "pan": [
+      0.0,
+      0.0
+    ],
+    "selected_cell": null,
+    "timing_ns": [
+      165083,
+      11000,
+      149417,
+      1959,
+      163959,
+      0,
+      10875,
+      456792
+    ],
+    "tool": "belt",
+    "zoom": 1.2727272510528564
+  }
+}

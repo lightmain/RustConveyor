@@ -1,0 +1,1894 @@
+{
+  "baseline_commit": "c54f0c3070ffc2b3370905d790ad4fbe6c7fd7c3",
+  "platform": "macOS 26.5.1 / Apple M4 Pro / Metal / Rust 1.98.1",
+  "tests": {
+    "baseline": 170,
+    "debug": 174,
+    "release": 174
+  },
+  "sizes": {
+    "final": {
+      "captures_per_host": 26,
+      "requested_logical": [
+        1280,
+        820
+      ],
+      "actual_logical": [
+        [
+          1280.0,
+          820.0
+        ]
+      ],
+      "state_control_coordinate_differences": 0,
+      "pure_interior_max_channel_delta": 1,
+      "font_edge_max_channel_delta": 63,
+      "sizes": {
+        "eframe": {
+          "branch-erased.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "build-preview.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "building-while-running.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "debug-off.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "diagnostic-export.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "drag-branch.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "erase-preview.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "merge-priorities.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "merge-selection.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "panned.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "priority-merge-running.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "rejected-input.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-0.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-1.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-2.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-3.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-4.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-5.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-6.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-7.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-8.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-9.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "sources-and-queue.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "split-selection.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "zoom-max.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "zoom-min.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          }
+        },
+        "native": {
+          "branch-erased.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "build-preview.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "building-while-running.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "debug-off.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "diagnostic-export.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "drag-branch.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "erase-preview.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "merge-priorities.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "merge-selection.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "panned.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "priority-merge-running.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "rejected-input.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-0.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-1.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-2.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-3.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-4.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-5.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-6.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-7.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-8.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-9.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "sources-and-queue.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "split-selection.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "zoom-max.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          },
+          "zoom-min.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          }
+        }
+      }
+    },
+    "min": {
+      "captures_per_host": 26,
+      "requested_logical": [
+        850,
+        600
+      ],
+      "actual_logical": [
+        [
+          850.0,
+          600.0
+        ]
+      ],
+      "state_control_coordinate_differences": 0,
+      "pure_interior_max_channel_delta": 1,
+      "font_edge_max_channel_delta": 63,
+      "sizes": {
+        "eframe": {
+          "branch-erased.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "build-preview.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "building-while-running.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "debug-off.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "diagnostic-export.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "drag-branch.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "erase-preview.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "merge-priorities.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "merge-selection.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "panned.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "priority-merge-running.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "rejected-input.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-0.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-1.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-2.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-3.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-4.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-5.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-6.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-7.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-8.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-9.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "sources-and-queue.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "split-selection.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "zoom-max.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "zoom-min.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          }
+        },
+        "native": {
+          "branch-erased.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "build-preview.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "building-while-running.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "debug-off.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "diagnostic-export.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "drag-branch.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "erase-preview.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "merge-priorities.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "merge-selection.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "panned.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "priority-merge-running.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "rejected-input.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-0.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-1.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-2.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-3.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-4.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-5.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-6.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-7.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-8.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-9.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "sources-and-queue.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "split-selection.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "zoom-max.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "zoom-min.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          }
+        }
+      }
+    },
+    "large": {
+      "captures_per_host": 26,
+      "requested_logical": [
+        1600,
+        1000
+      ],
+      "actual_logical": [
+        [
+          1600.0,
+          962.0
+        ]
+      ],
+      "state_control_coordinate_differences": 0,
+      "pure_interior_max_channel_delta": 1,
+      "font_edge_max_channel_delta": 63,
+      "sizes": {
+        "eframe": {
+          "branch-erased.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "build-preview.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "building-while-running.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "debug-off.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "diagnostic-export.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "drag-branch.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "erase-preview.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "merge-priorities.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "merge-selection.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "panned.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "priority-merge-running.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "rejected-input.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-0.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-1.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-2.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-3.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-4.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-5.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-6.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-7.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-8.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-9.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "sources-and-queue.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "split-selection.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "zoom-max.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "zoom-min.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          }
+        },
+        "native": {
+          "branch-erased.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "build-preview.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "building-while-running.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "debug-off.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "diagnostic-export.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "drag-branch.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "erase-preview.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "merge-priorities.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "merge-selection.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "panned.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "priority-merge-running.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "rejected-input.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-0.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-1.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-2.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-3.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-4.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-5.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-6.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-7.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-8.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "scene-9.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "sources-and-queue.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "split-selection.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "zoom-max.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "zoom-min.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          }
+        }
+      }
+    },
+    "resize": {
+      "captures_per_host": 3,
+      "requested_logical": null,
+      "actual_logical": [
+        [
+          850.0,
+          600.0
+        ],
+        [
+          1280.0,
+          820.0
+        ],
+        [
+          1600.0,
+          962.0
+        ]
+      ],
+      "state_control_coordinate_differences": 0,
+      "pure_interior_max_channel_delta": 1,
+      "font_edge_max_channel_delta": 63,
+      "sizes": {
+        "eframe": {
+          "resize-large.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "resize-min.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "resize-restored.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          }
+        },
+        "native": {
+          "resize-large.png": {
+            "physical": [
+              3200,
+              1924
+            ],
+            "logical": [
+              1600.0,
+              962.0
+            ],
+            "dpr": 2.0
+          },
+          "resize-min.png": {
+            "physical": [
+              1700,
+              1200
+            ],
+            "logical": [
+              850.0,
+              600.0
+            ],
+            "dpr": 2.0
+          },
+          "resize-restored.png": {
+            "physical": [
+              2560,
+              1640
+            ],
+            "logical": [
+              1280.0,
+              820.0
+            ],
+            "dpr": 2.0
+          }
+        }
+      }
+    }
+  },
+  "unverified": [
+    "OS-native mouse, keyboard, focus loss/restoration and window-manager exit",
+    "OS-native border resize (programmatic resize was captured)",
+    "actual DPR 1",
+    "non-macOS platforms",
+    "GPU timings and isolated synchronization waiting",
+    "exact 1600x1000 content area: actual (1600.0, 962.0)"
+  ]
+}

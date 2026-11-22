@@ -20,6 +20,12 @@ GUI 已改为二维方格世界；当前中心线修改仍属于 **alpha-1.1**�
 crate 版本保持 `0.1.1`，不移动已有里程碑标签。下列 alpha-1.1 性能证据对应历史单出口版本。
 当前界面操作与预设见 [方格世界使用说明](docs/reports/grid-viewer.md)。
 
+alpha-1.2 增加独立 Bevy 前端和共享编辑器层，保留 eframe 入口作为对照。
+Bevy 默认使用原生 `Mesh2d` 画布，`--painter` 可运行中间对照模式。
+运行、验收证据、配对性能和平台未测范围见
+[alpha-1.2 实验报告](docs/reports/alpha-1.2/README.md)。
+当前为本地实验实现，完整原生输入与实际 DPR 1 仍需复验，尚未创建新里程碑标签。
+
 中心线是唯一的产品技术路线。几何与物品队列共用 AVL split/join 内核，
 交互增删提交局部 TilePatch，稳定 ArmId 通过叶定位及父链查询当前所属段。
 [中心线调用 AVL split/join 的具体重构方案](docs/plans/plan-centerline-avl-refactor.md)
@@ -50,12 +56,14 @@ crate 版本保持 `0.1.1`，不移动已有里程碑标签。下列 alpha-1.1 �
 cargo run --release --example centerline_avl_bench > results/centerline-avl.csv
 ```
 
-核心只依赖标准库、安全 Rust；图形依赖仅属于独立的 `conveyor_viewer` crate。
+核心只依赖标准库、安全 Rust；图形依赖属于独立的前端及共享界面 crate。
 默认 Cargo 目标仍是核心 CLI。启动观察器并按
 [功能验收步骤](docs/reports/alpha-1.1-functional-acceptance.md)观察接缝、合并、环与汇入：
 
 ```sh
 cargo run --release -p conveyor_viewer
+cargo run --release -p conveyor_viewer_bevy
+cargo run --release -p conveyor_viewer_bevy -- --painter
 ```
 
 界面只有传送带和无限物品源两种建造工具。拖拽建带，从已有带侧面拖出分支，

@@ -1,0 +1,1859 @@
+{
+  "canvas": [
+    270.0,
+    0.0,
+    1280.0,
+    820.0
+  ],
+  "cell_size": 50.0,
+  "controls": {
+    "传送带": [
+      18.0,
+      279.5,
+      78.5,
+      297.5
+    ],
+    "单步": [
+      60.0,
+      155.0,
+      94.0,
+      173.0
+    ],
+    "导出诊断快照 · F8": [
+      18.0,
+      416.5,
+      126.84375,
+      434.5
+    ],
+    "无限源": [
+      86.5,
+      279.5,
+      147.0,
+      297.5
+    ],
+    "显示段边界": [
+      18.0,
+      356.5,
+      101.0,
+      374.5
+    ],
+    "运行": [
+      18.0,
+      155.0,
+      52.0,
+      173.0
+    ],
+    "重置": [
+      102.0,
+      155.0,
+      136.0,
+      173.0
+    ],
+    "预设": [
+      18.0,
+      122.0,
+      242.0,
+      140.0
+    ]
+  },
+  "frame": 604,
+  "origin": [
+    725.0,
+    385.0
+  ],
+  "pixels_per_point": 2.0,
+  "state": {
+    "config": [
+      1.0,
+      0.016666666666666666,
+      0.25
+    ],
+    "created_unix_ms": 1795286109027,
+    "directions": "0=north, 1=east, 2=south, 3=west",
+    "error": null,
+    "operations": [
+      {
+        "count": 604,
+        "operation": "steps"
+      }
+    ],
+    "platform": "macos / aarch64",
+    "scene": 6,
+    "scene_name": "2 → 2 分流汇入",
+    "schema": 3,
+    "state": {
+      "consumed": 7,
+      "frame": 604,
+      "initial": 8,
+      "items": 68,
+      "junctions": [
+        {
+          "cell": [
+            0,
+            0
+          ],
+          "cell_id": 11,
+          "hold": [
+            40,
+            0
+          ],
+          "input_cursor": 0,
+          "levels": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "output_cursor": 0
+        },
+        {
+          "cell": [
+            1,
+            0
+          ],
+          "cell_id": 12,
+          "hold": null,
+          "input_cursor": 0,
+          "levels": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "output_cursor": 2
+        }
+      ],
+      "produced": 67,
+      "removed": 0,
+      "segments": [
+        {
+          "arm_records": [
+            {
+              "cell": [
+                -6,
+                0
+              ],
+              "cell_id": 1,
+              "id": 1,
+              "incoming": true,
+              "side": 3
+            },
+            {
+              "cell": [
+                -6,
+                0
+              ],
+              "cell_id": 1,
+              "id": 2,
+              "incoming": false,
+              "side": 1
+            },
+            {
+              "cell": [
+                -5,
+                0
+              ],
+              "cell_id": 2,
+              "id": 3,
+              "incoming": true,
+              "side": 3
+            },
+            {
+              "cell": [
+                -5,
+                0
+              ],
+              "cell_id": 2,
+              "id": 4,
+              "incoming": false,
+              "side": 1
+            },
+            {
+              "cell": [
+                -4,
+                0
+              ],
+              "cell_id": 3,
+              "id": 5,
+              "incoming": true,
+              "side": 3
+            },
+            {
+              "cell": [
+                -4,
+                0
+              ],
+              "cell_id": 3,
+              "id": 6,
+              "incoming": false,
+              "side": 1
+            },
+            {
+              "cell": [
+                -3,
+                0
+              ],
+              "cell_id": 4,
+              "id": 7,
+              "incoming": true,
+              "side": 3
+            },
+            {
+              "cell": [
+                -3,
+                0
+              ],
+              "cell_id": 4,
+              "id": 8,
+              "incoming": false,
+              "side": 1
+            },
+            {
+              "cell": [
+                -2,
+                0
+              ],
+              "cell_id": 5,
+              "id": 9,
+              "incoming": true,
+              "side": 3
+            },
+            {
+              "cell": [
+                -2,
+                0
+              ],
+              "cell_id": 5,
+              "id": 10,
+              "incoming": false,
+              "side": 1
+            },
+            {
+              "cell": [
+                -1,
+                0
+              ],
+              "cell_id": 6,
+              "id": 11,
+              "incoming": true,
+              "side": 3
+            },
+            {
+              "cell": [
+                -1,
+                0
+              ],
+              "cell_id": 6,
+              "id": 12,
+              "incoming": false,
+              "side": 1
+            },
+            {
+              "cell": [
+                0,
+                0
+              ],
+              "cell_id": 11,
+              "id": 13,
+              "incoming": true,
+              "side": 3
+            }
+          ],
+          "arms": "[ArmRecord { id: ArmId(1), cell: CellId(1), arm: LineArm { position: Coord { x: -6, y: 0 }, side: West, incoming: true } }, ArmRecord { id: ArmId(2), cell: CellId(1), arm: LineArm { position: Coord { x: -6, y: 0 }, side: East, incoming: false } }, ArmRecord { id: ArmId(3), cell: CellId(2), arm: LineArm { position: Coord { x: -5, y: 0 }, side: West, incoming: true } }, ArmRecord { id: ArmId(4), cell: CellId(2), arm: LineArm { position: Coord { x: -5, y: 0 }, side: East, incoming: false } }, ArmRecord { id: ArmId(5), cell: CellId(3), arm: LineArm { position: Coord { x: -4, y: 0 }, side: West, incoming: true } }, ArmRecord { id: ArmId(6), cell: CellId(3), arm: LineArm { position: Coord { x: -4, y: 0 }, side: East, incoming: false } }, ArmRecord { id: ArmId(7), cell: CellId(4), arm: LineArm { position: Coord { x: -3, y: 0 }, side: West, incoming: true } }, ArmRecord { id: ArmId(8), cell: CellId(4), arm: LineArm { position: Coord { x: -3, y: 0 }, side: East, incoming: false } }, ArmRecord { id: ArmId(9), cell: CellId(5), arm: LineArm { position: Coord { x: -2, y: 0 }, side: West, incoming: true } }, ArmRecord { id: ArmId(10), cell: CellId(5), arm: LineArm { position: Coord { x: -2, y: 0 }, side: East, incoming: false } }, ArmRecord { id: ArmId(11), cell: CellId(6), arm: LineArm { position: Coord { x: -1, y: 0 }, side: West, incoming: true } }, ArmRecord { id: ArmId(12), cell: CellId(6), arm: LineArm { position: Coord { x: -1, y: 0 }, side: East, incoming: false } }, ArmRecord { id: ArmId(13), cell: CellId(11), arm: LineArm { position: Coord { x: 0, y: 0 }, side: West, incoming: true } }]",
+          "cell_ids": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            11
+          ],
+          "entrance_space": 0.0,
+          "id": 1,
+          "input_priority": 0,
+          "inputs": "[Producer { enabled: true, quota: 1 }, Free, Free]",
+          "length": 6.5,
+          "merge_priorities": [],
+          "node_hold": "input None",
+          "output_priority": 0,
+          "outputs": "Downstream { segment: SegmentId(3), input: 0 } / [Free, Free]",
+          "path": [
+            [
+              -6,
+              0
+            ],
+            [
+              -5,
+              0
+            ],
+            [
+              -4,
+              0
+            ],
+            [
+              -3,
+              0
+            ],
+            [
+              -2,
+              0
+            ],
+            [
+              -1,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "queue": [
+            {
+              "cell": [
+                0,
+                0
+              ],
+              "cell_id": 11,
+              "distance": 0.25,
+              "id": 25,
+              "position": 6.25,
+              "progress": 0.25
+            },
+            {
+              "cell": [
+                0,
+                0
+              ],
+              "cell_id": 11,
+              "distance": 0.25,
+              "id": 27,
+              "position": 6.0,
+              "progress": 0.0
+            },
+            {
+              "cell": [
+                -1,
+                0
+              ],
+              "cell_id": 6,
+              "distance": 0.25,
+              "id": 29,
+              "position": 5.75,
+              "progress": 0.75
+            },
+            {
+              "cell": [
+                -1,
+                0
+              ],
+              "cell_id": 6,
+              "distance": 0.25,
+              "id": 31,
+              "position": 5.5,
+              "progress": 0.5
+            },
+            {
+              "cell": [
+                -1,
+                0
+              ],
+              "cell_id": 6,
+              "distance": 0.25,
+              "id": 33,
+              "position": 5.25,
+              "progress": 0.25
+            },
+            {
+              "cell": [
+                -1,
+                0
+              ],
+              "cell_id": 6,
+              "distance": 0.25,
+              "id": 35,
+              "position": 5.0,
+              "progress": 0.0
+            },
+            {
+              "cell": [
+                -2,
+                0
+              ],
+              "cell_id": 5,
+              "distance": 0.25,
+              "id": 37,
+              "position": 4.75,
+              "progress": 0.75
+            },
+            {
+              "cell": [
+                -2,
+                0
+              ],
+              "cell_id": 5,
+              "distance": 0.25,
+              "id": 39,
+              "position": 4.5,
+              "progress": 0.5
+            },
+            {
+              "cell": [
+                -2,
+                0
+              ],
+              "cell_id": 5,
+              "distance": 0.25,
+              "id": 41,
+              "position": 4.25,
+              "progress": 0.25
+            },
+            {
+              "cell": [
+                -2,
+                0
+              ],
+              "cell_id": 5,
+              "distance": 0.25,
+              "id": 43,
+              "position": 4.0,
+              "progress": 0.0
+            },
+            {
+              "cell": [
+                -3,
+                0
+              ],
+              "cell_id": 4,
+              "distance": 0.25,
+              "id": 45,
+              "position": 3.75,
+              "progress": 0.75
+            },
+            {
+              "cell": [
+                -3,
+                0
+              ],
+              "cell_id": 4,
+              "distance": 0.25,
+              "id": 47,
+              "position": 3.5,
+              "progress": 0.5
+            },
+            {
+              "cell": [
+                -3,
+                0
+              ],
+              "cell_id": 4,
+              "distance": 0.25,
+              "id": 49,
+              "position": 3.25,
+              "progress": 0.25
+            },
+            {
+              "cell": [
+                -3,
+                0
+              ],
+              "cell_id": 4,
+              "distance": 0.25,
+              "id": 51,
+              "position": 3.0,
+              "progress": 0.0
+            },
+            {
+              "cell": [
+                -4,
+                0
+              ],
+              "cell_id": 3,
+              "distance": 0.25,
+              "id": 53,
+              "position": 2.75,
+              "progress": 0.75
+            },
+            {
+              "cell": [
+                -4,
+                0
+              ],
+              "cell_id": 3,
+              "distance": 0.25,
+              "id": 55,
+              "position": 2.5,
+              "progress": 0.5
+            },
+            {
+              "cell": [
+                -4,
+                0
+              ],
+              "cell_id": 3,
+              "distance": 0.25,
+              "id": 57,
+              "position": 2.25,
+              "progress": 0.25
+            },
+            {
+              "cell": [
+                -4,
+                0
+              ],
+              "cell_id": 3,
+              "distance": 0.25,
+              "id": 59,
+              "position": 2.0,
+              "progress": 0.0
+            },
+            {
+              "cell": [
+                -5,
+                0
+              ],
+              "cell_id": 2,
+              "distance": 0.25,
+              "id": 61,
+              "position": 1.75,
+              "progress": 0.75
+            },
+            {
+              "cell": [
+                -5,
+                0
+              ],
+              "cell_id": 2,
+              "distance": 0.25,
+              "id": 63,
+              "position": 1.5,
+              "progress": 0.5
+            },
+            {
+              "cell": [
+                -5,
+                0
+              ],
+              "cell_id": 2,
+              "distance": 0.25,
+              "id": 65,
+              "position": 1.25,
+              "progress": 0.25
+            },
+            {
+              "cell": [
+                -5,
+                0
+              ],
+              "cell_id": 2,
+              "distance": 0.25,
+              "id": 67,
+              "position": 1.0,
+              "progress": 0.0
+            },
+            {
+              "cell": [
+                -6,
+                0
+              ],
+              "cell_id": 1,
+              "distance": 0.25,
+              "id": 69,
+              "position": 0.75,
+              "progress": 0.75
+            },
+            {
+              "cell": [
+                -6,
+                0
+              ],
+              "cell_id": 1,
+              "distance": 0.25,
+              "id": 71,
+              "position": 0.5,
+              "progress": 0.5
+            },
+            {
+              "cell": [
+                -6,
+                0
+              ],
+              "cell_id": 1,
+              "distance": 0.25,
+              "id": 73,
+              "position": 0.25,
+              "progress": 0.25
+            },
+            {
+              "cell": [
+                -6,
+                0
+              ],
+              "cell_id": 1,
+              "distance": 0.25,
+              "id": 75,
+              "position": 0.0,
+              "progress": 0.0
+            }
+          ]
+        },
+        {
+          "arm_records": [
+            {
+              "cell": [
+                0,
+                -4
+              ],
+              "cell_id": 7,
+              "id": 14,
+              "incoming": true,
+              "side": 0
+            },
+            {
+              "cell": [
+                0,
+                -4
+              ],
+              "cell_id": 7,
+              "id": 15,
+              "incoming": false,
+              "side": 2
+            },
+            {
+              "cell": [
+                0,
+                -3
+              ],
+              "cell_id": 8,
+              "id": 16,
+              "incoming": true,
+              "side": 0
+            },
+            {
+              "cell": [
+                0,
+                -3
+              ],
+              "cell_id": 8,
+              "id": 17,
+              "incoming": false,
+              "side": 2
+            },
+            {
+              "cell": [
+                0,
+                -2
+              ],
+              "cell_id": 9,
+              "id": 18,
+              "incoming": true,
+              "side": 0
+            },
+            {
+              "cell": [
+                0,
+                -2
+              ],
+              "cell_id": 9,
+              "id": 19,
+              "incoming": false,
+              "side": 2
+            },
+            {
+              "cell": [
+                0,
+                -1
+              ],
+              "cell_id": 10,
+              "id": 20,
+              "incoming": true,
+              "side": 0
+            },
+            {
+              "cell": [
+                0,
+                -1
+              ],
+              "cell_id": 10,
+              "id": 21,
+              "incoming": false,
+              "side": 2
+            },
+            {
+              "cell": [
+                0,
+                0
+              ],
+              "cell_id": 11,
+              "id": 22,
+              "incoming": true,
+              "side": 0
+            }
+          ],
+          "arms": "[ArmRecord { id: ArmId(14), cell: CellId(7), arm: LineArm { position: Coord { x: 0, y: -4 }, side: North, incoming: true } }, ArmRecord { id: ArmId(15), cell: CellId(7), arm: LineArm { position: Coord { x: 0, y: -4 }, side: South, incoming: false } }, ArmRecord { id: ArmId(16), cell: CellId(8), arm: LineArm { position: Coord { x: 0, y: -3 }, side: North, incoming: true } }, ArmRecord { id: ArmId(17), cell: CellId(8), arm: LineArm { position: Coord { x: 0, y: -3 }, side: South, incoming: false } }, ArmRecord { id: ArmId(18), cell: CellId(9), arm: LineArm { position: Coord { x: 0, y: -2 }, side: North, incoming: true } }, ArmRecord { id: ArmId(19), cell: CellId(9), arm: LineArm { position: Coord { x: 0, y: -2 }, side: South, incoming: false } }, ArmRecord { id: ArmId(20), cell: CellId(10), arm: LineArm { position: Coord { x: 0, y: -1 }, side: North, incoming: true } }, ArmRecord { id: ArmId(21), cell: CellId(10), arm: LineArm { position: Coord { x: 0, y: -1 }, side: South, incoming: false } }, ArmRecord { id: ArmId(22), cell: CellId(11), arm: LineArm { position: Coord { x: 0, y: 0 }, side: North, incoming: true } }]",
+          "cell_ids": [
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "entrance_space": 0.06666666666666653,
+          "id": 2,
+          "input_priority": 0,
+          "inputs": "[Producer { enabled: true, quota: 1 }, Free, Free]",
+          "length": 4.5,
+          "merge_priorities": [],
+          "node_hold": "input None",
+          "output_priority": 0,
+          "outputs": "Downstream { segment: SegmentId(3), input: 1 } / [Free, Free]",
+          "path": [
+            [
+              0,
+              -4
+            ],
+            [
+              0,
+              -3
+            ],
+            [
+              0,
+              -2
+            ],
+            [
+              0,
+              -1
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "queue": [
+            {
+              "cell": [
+                0,
+                0
+              ],
+              "cell_id": 11,
+              "distance": 0.18333333333333346,
+              "id": 40,
+              "position": 4.316666666666666,
+              "progress": 0.31666666666666654
+            },
+            {
+              "cell": [
+                0,
+                0
+              ],
+              "cell_id": 11,
+              "distance": 0.25,
+              "id": 42,
+              "position": 4.066666666666666,
+              "progress": 0.06666666666666653
+            },
+            {
+              "cell": [
+                0,
+                -1
+              ],
+              "cell_id": 10,
+              "distance": 0.25,
+              "id": 44,
+              "position": 3.8166666666666664,
+              "progress": 0.8166666666666665
+            },
+            {
+              "cell": [
+                0,
+                -1
+              ],
+              "cell_id": 10,
+              "distance": 0.25,
+              "id": 46,
+              "position": 3.5666666666666664,
+              "progress": 0.5666666666666665
+            },
+            {
+              "cell": [
+                0,
+                -1
+              ],
+              "cell_id": 10,
+              "distance": 0.25,
+              "id": 48,
+              "position": 3.3166666666666664,
+              "progress": 0.31666666666666654
+            },
+            {
+              "cell": [
+                0,
+                -1
+              ],
+              "cell_id": 10,
+              "distance": 0.25,
+              "id": 50,
+              "position": 3.0666666666666664,
+              "progress": 0.06666666666666653
+            },
+            {
+              "cell": [
+                0,
+                -2
+              ],
+              "cell_id": 9,
+              "distance": 0.25,
+              "id": 52,
+              "position": 2.8166666666666664,
+              "progress": 0.8166666666666665
+            },
+            {
+              "cell": [
+                0,
+                -2
+              ],
+              "cell_id": 9,
+              "distance": 0.25,
+              "id": 54,
+              "position": 2.5666666666666664,
+              "progress": 0.5666666666666665
+            },
+            {
+              "cell": [
+                0,
+                -2
+              ],
+              "cell_id": 9,
+              "distance": 0.25,
+              "id": 56,
+              "position": 2.3166666666666664,
+              "progress": 0.31666666666666654
+            },
+            {
+              "cell": [
+                0,
+                -2
+              ],
+              "cell_id": 9,
+              "distance": 0.25,
+              "id": 58,
+              "position": 2.0666666666666664,
+              "progress": 0.06666666666666653
+            },
+            {
+              "cell": [
+                0,
+                -3
+              ],
+              "cell_id": 8,
+              "distance": 0.25,
+              "id": 60,
+              "position": 1.8166666666666664,
+              "progress": 0.8166666666666665
+            },
+            {
+              "cell": [
+                0,
+                -3
+              ],
+              "cell_id": 8,
+              "distance": 0.25,
+              "id": 62,
+              "position": 1.5666666666666664,
+              "progress": 0.5666666666666665
+            },
+            {
+              "cell": [
+                0,
+                -3
+              ],
+              "cell_id": 8,
+              "distance": 0.25,
+              "id": 64,
+              "position": 1.3166666666666664,
+              "progress": 0.31666666666666654
+            },
+            {
+              "cell": [
+                0,
+                -3
+              ],
+              "cell_id": 8,
+              "distance": 0.25,
+              "id": 66,
+              "position": 1.0666666666666664,
+              "progress": 0.06666666666666653
+            },
+            {
+              "cell": [
+                0,
+                -4
+              ],
+              "cell_id": 7,
+              "distance": 0.25,
+              "id": 68,
+              "position": 0.8166666666666664,
+              "progress": 0.8166666666666665
+            },
+            {
+              "cell": [
+                0,
+                -4
+              ],
+              "cell_id": 7,
+              "distance": 0.25,
+              "id": 70,
+              "position": 0.5666666666666664,
+              "progress": 0.5666666666666665
+            },
+            {
+              "cell": [
+                0,
+                -4
+              ],
+              "cell_id": 7,
+              "distance": 0.25,
+              "id": 72,
+              "position": 0.31666666666666643,
+              "progress": 0.31666666666666654
+            },
+            {
+              "cell": [
+                0,
+                -4
+              ],
+              "cell_id": 7,
+              "distance": 0.25,
+              "id": 74,
+              "position": 0.06666666666666643,
+              "progress": 0.06666666666666653
+            }
+          ]
+        },
+        {
+          "arm_records": [
+            {
+              "cell": [
+                0,
+                0
+              ],
+              "cell_id": 11,
+              "id": 23,
+              "incoming": false,
+              "side": 1
+            },
+            {
+              "cell": [
+                1,
+                0
+              ],
+              "cell_id": 12,
+              "id": 24,
+              "incoming": true,
+              "side": 3
+            }
+          ],
+          "arms": "[ArmRecord { id: ArmId(23), cell: CellId(11), arm: LineArm { position: Coord { x: 0, y: 0 }, side: East, incoming: false } }, ArmRecord { id: ArmId(24), cell: CellId(12), arm: LineArm { position: Coord { x: 1, y: 0 }, side: West, incoming: true } }]",
+          "cell_ids": [
+            11,
+            12
+          ],
+          "entrance_space": 0.06666666666666653,
+          "id": 3,
+          "input_priority": 1,
+          "inputs": "[Upstream(SegmentId(1)), Upstream(SegmentId(2)), Free]",
+          "length": 1.0,
+          "merge_priorities": [],
+          "node_hold": "input Some((ItemId(40), 1))",
+          "output_priority": 1,
+          "outputs": "Downstream { segment: SegmentId(4), input: 0 } / [Downstream { segment: SegmentId(5), input: 0 }, Free]",
+          "path": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "queue": [
+            {
+              "cell": [
+                1,
+                0
+              ],
+              "cell_id": 12,
+              "distance": 0.18333333333333346,
+              "id": 36,
+              "position": 0.8166666666666665,
+              "progress": 0.31666666666666654
+            },
+            {
+              "cell": [
+                1,
+                0
+              ],
+              "cell_id": 12,
+              "distance": 0.25,
+              "id": 21,
+              "position": 0.5666666666666665,
+              "progress": 0.06666666666666653
+            },
+            {
+              "cell": [
+                0,
+                0
+              ],
+              "cell_id": 11,
+              "distance": 0.25,
+              "id": 38,
+              "position": 0.31666666666666654,
+              "progress": 0.8166666666666665
+            },
+            {
+              "cell": [
+                0,
+                0
+              ],
+              "cell_id": 11,
+              "distance": 0.25,
+              "id": 23,
+              "position": 0.06666666666666654,
+              "progress": 0.5666666666666665
+            }
+          ]
+        },
+        {
+          "arm_records": [
+            {
+              "cell": [
+                1,
+                0
+              ],
+              "cell_id": 12,
+              "id": 25,
+              "incoming": false,
+              "side": 1
+            },
+            {
+              "cell": [
+                2,
+                0
+              ],
+              "cell_id": 17,
+              "id": 26,
+              "incoming": true,
+              "side": 3
+            },
+            {
+              "cell": [
+                2,
+                0
+              ],
+              "cell_id": 17,
+              "id": 27,
+              "incoming": false,
+              "side": 1
+            },
+            {
+              "cell": [
+                3,
+                0
+              ],
+              "cell_id": 18,
+              "id": 28,
+              "incoming": true,
+              "side": 3
+            },
+            {
+              "cell": [
+                3,
+                0
+              ],
+              "cell_id": 18,
+              "id": 29,
+              "incoming": false,
+              "side": 1
+            },
+            {
+              "cell": [
+                4,
+                0
+              ],
+              "cell_id": 19,
+              "id": 30,
+              "incoming": true,
+              "side": 3
+            },
+            {
+              "cell": [
+                4,
+                0
+              ],
+              "cell_id": 19,
+              "id": 31,
+              "incoming": false,
+              "side": 1
+            },
+            {
+              "cell": [
+                5,
+                0
+              ],
+              "cell_id": 20,
+              "id": 32,
+              "incoming": true,
+              "side": 3
+            },
+            {
+              "cell": [
+                5,
+                0
+              ],
+              "cell_id": 20,
+              "id": 33,
+              "incoming": false,
+              "side": 1
+            },
+            {
+              "cell": [
+                6,
+                0
+              ],
+              "cell_id": 21,
+              "id": 34,
+              "incoming": true,
+              "side": 3
+            },
+            {
+              "cell": [
+                6,
+                0
+              ],
+              "cell_id": 21,
+              "id": 35,
+              "incoming": false,
+              "side": 1
+            },
+            {
+              "cell": [
+                7,
+                0
+              ],
+              "cell_id": 22,
+              "id": 36,
+              "incoming": true,
+              "side": 3
+            },
+            {
+              "cell": [
+                7,
+                0
+              ],
+              "cell_id": 22,
+              "id": 37,
+              "incoming": false,
+              "side": 1
+            }
+          ],
+          "arms": "[ArmRecord { id: ArmId(25), cell: CellId(12), arm: LineArm { position: Coord { x: 1, y: 0 }, side: East, incoming: false } }, ArmRecord { id: ArmId(26), cell: CellId(17), arm: LineArm { position: Coord { x: 2, y: 0 }, side: West, incoming: true } }, ArmRecord { id: ArmId(27), cell: CellId(17), arm: LineArm { position: Coord { x: 2, y: 0 }, side: East, incoming: false } }, ArmRecord { id: ArmId(28), cell: CellId(18), arm: LineArm { position: Coord { x: 3, y: 0 }, side: West, incoming: true } }, ArmRecord { id: ArmId(29), cell: CellId(18), arm: LineArm { position: Coord { x: 3, y: 0 }, side: East, incoming: false } }, ArmRecord { id: ArmId(30), cell: CellId(19), arm: LineArm { position: Coord { x: 4, y: 0 }, side: West, incoming: true } }, ArmRecord { id: ArmId(31), cell: CellId(19), arm: LineArm { position: Coord { x: 4, y: 0 }, side: East, incoming: false } }, ArmRecord { id: ArmId(32), cell: CellId(20), arm: LineArm { position: Coord { x: 5, y: 0 }, side: West, incoming: true } }, ArmRecord { id: ArmId(33), cell: CellId(20), arm: LineArm { position: Coord { x: 5, y: 0 }, side: East, incoming: false } }, ArmRecord { id: ArmId(34), cell: CellId(21), arm: LineArm { position: Coord { x: 6, y: 0 }, side: West, incoming: true } }, ArmRecord { id: ArmId(35), cell: CellId(21), arm: LineArm { position: Coord { x: 6, y: 0 }, side: East, incoming: false } }, ArmRecord { id: ArmId(36), cell: CellId(22), arm: LineArm { position: Coord { x: 7, y: 0 }, side: West, incoming: true } }, ArmRecord { id: ArmId(37), cell: CellId(22), arm: LineArm { position: Coord { x: 7, y: 0 }, side: East, incoming: false } }]",
+          "cell_ids": [
+            12,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22
+          ],
+          "entrance_space": 0.06666666666666653,
+          "id": 4,
+          "input_priority": 0,
+          "inputs": "[Upstream(SegmentId(3)), Free, Free]",
+          "length": 6.5,
+          "merge_priorities": [],
+          "node_hold": "input None",
+          "output_priority": 0,
+          "outputs": "Consumer { enabled: true, quota: 64 } / [Free, Free]",
+          "path": [
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              5,
+              0
+            ],
+            [
+              6,
+              0
+            ],
+            [
+              7,
+              0
+            ]
+          ],
+          "queue": [
+            {
+              "cell": [
+                6,
+                0
+              ],
+              "cell_id": 21,
+              "distance": 1.4333333333333336,
+              "id": 3,
+              "position": 5.066666666666666,
+              "progress": 0.5666666666666665
+            },
+            {
+              "cell": [
+                6,
+                0
+              ],
+              "cell_id": 21,
+              "distance": 0.5,
+              "id": 12,
+              "position": 4.566666666666666,
+              "progress": 0.06666666666666653
+            },
+            {
+              "cell": [
+                5,
+                0
+              ],
+              "cell_id": 20,
+              "distance": 0.5,
+              "id": 16,
+              "position": 4.066666666666666,
+              "progress": 0.5666666666666665
+            },
+            {
+              "cell": [
+                5,
+                0
+              ],
+              "cell_id": 20,
+              "distance": 0.5,
+              "id": 20,
+              "position": 3.5666666666666664,
+              "progress": 0.06666666666666653
+            },
+            {
+              "cell": [
+                4,
+                0
+              ],
+              "cell_id": 19,
+              "distance": 0.5,
+              "id": 1,
+              "position": 3.0666666666666664,
+              "progress": 0.5666666666666665
+            },
+            {
+              "cell": [
+                4,
+                0
+              ],
+              "cell_id": 19,
+              "distance": 0.5,
+              "id": 9,
+              "position": 2.5666666666666664,
+              "progress": 0.06666666666666653
+            },
+            {
+              "cell": [
+                3,
+                0
+              ],
+              "cell_id": 18,
+              "distance": 0.5,
+              "id": 11,
+              "position": 2.0666666666666664,
+              "progress": 0.5666666666666665
+            },
+            {
+              "cell": [
+                3,
+                0
+              ],
+              "cell_id": 18,
+              "distance": 0.5,
+              "id": 13,
+              "position": 1.5666666666666664,
+              "progress": 0.06666666666666653
+            },
+            {
+              "cell": [
+                2,
+                0
+              ],
+              "cell_id": 17,
+              "distance": 0.5,
+              "id": 15,
+              "position": 1.0666666666666664,
+              "progress": 0.5666666666666665
+            },
+            {
+              "cell": [
+                2,
+                0
+              ],
+              "cell_id": 17,
+              "distance": 0.5,
+              "id": 17,
+              "position": 0.5666666666666664,
+              "progress": 0.06666666666666653
+            },
+            {
+              "cell": [
+                1,
+                0
+              ],
+              "cell_id": 12,
+              "distance": 0.5,
+              "id": 19,
+              "position": 0.06666666666666643,
+              "progress": 0.5666666666666665
+            }
+          ]
+        },
+        {
+          "arm_records": [
+            {
+              "cell": [
+                1,
+                0
+              ],
+              "cell_id": 12,
+              "id": 38,
+              "incoming": false,
+              "side": 2
+            },
+            {
+              "cell": [
+                1,
+                1
+              ],
+              "cell_id": 13,
+              "id": 39,
+              "incoming": true,
+              "side": 0
+            },
+            {
+              "cell": [
+                1,
+                1
+              ],
+              "cell_id": 13,
+              "id": 40,
+              "incoming": false,
+              "side": 2
+            },
+            {
+              "cell": [
+                1,
+                2
+              ],
+              "cell_id": 14,
+              "id": 41,
+              "incoming": true,
+              "side": 0
+            },
+            {
+              "cell": [
+                1,
+                2
+              ],
+              "cell_id": 14,
+              "id": 42,
+              "incoming": false,
+              "side": 2
+            },
+            {
+              "cell": [
+                1,
+                3
+              ],
+              "cell_id": 15,
+              "id": 43,
+              "incoming": true,
+              "side": 0
+            },
+            {
+              "cell": [
+                1,
+                3
+              ],
+              "cell_id": 15,
+              "id": 44,
+              "incoming": false,
+              "side": 2
+            },
+            {
+              "cell": [
+                1,
+                4
+              ],
+              "cell_id": 16,
+              "id": 45,
+              "incoming": true,
+              "side": 0
+            },
+            {
+              "cell": [
+                1,
+                4
+              ],
+              "cell_id": 16,
+              "id": 46,
+              "incoming": false,
+              "side": 2
+            }
+          ],
+          "arms": "[ArmRecord { id: ArmId(38), cell: CellId(12), arm: LineArm { position: Coord { x: 1, y: 0 }, side: South, incoming: false } }, ArmRecord { id: ArmId(39), cell: CellId(13), arm: LineArm { position: Coord { x: 1, y: 1 }, side: North, incoming: true } }, ArmRecord { id: ArmId(40), cell: CellId(13), arm: LineArm { position: Coord { x: 1, y: 1 }, side: South, incoming: false } }, ArmRecord { id: ArmId(41), cell: CellId(14), arm: LineArm { position: Coord { x: 1, y: 2 }, side: North, incoming: true } }, ArmRecord { id: ArmId(42), cell: CellId(14), arm: LineArm { position: Coord { x: 1, y: 2 }, side: South, incoming: false } }, ArmRecord { id: ArmId(43), cell: CellId(15), arm: LineArm { position: Coord { x: 1, y: 3 }, side: North, incoming: true } }, ArmRecord { id: ArmId(44), cell: CellId(15), arm: LineArm { position: Coord { x: 1, y: 3 }, side: South, incoming: false } }, ArmRecord { id: ArmId(45), cell: CellId(16), arm: LineArm { position: Coord { x: 1, y: 4 }, side: North, incoming: true } }, ArmRecord { id: ArmId(46), cell: CellId(16), arm: LineArm { position: Coord { x: 1, y: 4 }, side: South, incoming: false } }]",
+          "cell_ids": [
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "entrance_space": 0.31666666666666654,
+          "id": 5,
+          "input_priority": 0,
+          "inputs": "[UpstreamPort { segment: SegmentId(3), output: 1 }, Free, Free]",
+          "length": 4.5,
+          "merge_priorities": [],
+          "node_hold": "input None",
+          "output_priority": 0,
+          "outputs": "Consumer { enabled: true, quota: 64 } / [Free, Free]",
+          "path": [
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              4
+            ]
+          ],
+          "queue": [
+            {
+              "cell": [
+                1,
+                4
+              ],
+              "cell_id": 16,
+              "distance": 0.18333333333333346,
+              "id": 14,
+              "position": 4.316666666666666,
+              "progress": 0.8166666666666665
+            },
+            {
+              "cell": [
+                1,
+                4
+              ],
+              "cell_id": 16,
+              "distance": 0.5,
+              "id": 18,
+              "position": 3.8166666666666664,
+              "progress": 0.31666666666666654
+            },
+            {
+              "cell": [
+                1,
+                3
+              ],
+              "cell_id": 15,
+              "distance": 0.5,
+              "id": 22,
+              "position": 3.3166666666666664,
+              "progress": 0.8166666666666665
+            },
+            {
+              "cell": [
+                1,
+                3
+              ],
+              "cell_id": 15,
+              "distance": 0.5,
+              "id": 24,
+              "position": 2.8166666666666664,
+              "progress": 0.31666666666666654
+            },
+            {
+              "cell": [
+                1,
+                2
+              ],
+              "cell_id": 14,
+              "distance": 0.5,
+              "id": 26,
+              "position": 2.3166666666666664,
+              "progress": 0.8166666666666665
+            },
+            {
+              "cell": [
+                1,
+                2
+              ],
+              "cell_id": 14,
+              "distance": 0.5,
+              "id": 28,
+              "position": 1.8166666666666664,
+              "progress": 0.31666666666666654
+            },
+            {
+              "cell": [
+                1,
+                1
+              ],
+              "cell_id": 13,
+              "distance": 0.5,
+              "id": 30,
+              "position": 1.3166666666666664,
+              "progress": 0.8166666666666665
+            },
+            {
+              "cell": [
+                1,
+                1
+              ],
+              "cell_id": 13,
+              "distance": 0.5,
+              "id": 32,
+              "position": 0.8166666666666664,
+              "progress": 0.31666666666666654
+            },
+            {
+              "cell": [
+                1,
+                0
+              ],
+              "cell_id": 12,
+              "distance": 0.5,
+              "id": 34,
+              "position": 0.31666666666666643,
+              "progress": 0.8166666666666665
+            }
+          ]
+        }
+      ],
+      "self_edge_guards": [],
+      "time": 10.066666666666666,
+      "transferred": 50,
+      "validation_error": null,
+      "world": [
+        [
+          -7,
+          0,
+          {
+            "kind": "source"
+          }
+        ],
+        [
+          -6,
+          0,
+          {
+            "branches": [],
+            "facing": 1,
+            "input": 3,
+            "kind": "belt"
+          }
+        ],
+        [
+          -5,
+          0,
+          {
+            "branches": [],
+            "facing": 1,
+            "input": 3,
+            "kind": "belt"
+          }
+        ],
+        [
+          -4,
+          0,
+          {
+            "branches": [],
+            "facing": 1,
+            "input": 3,
+            "kind": "belt"
+          }
+        ],
+        [
+          -3,
+          0,
+          {
+            "branches": [],
+            "facing": 1,
+            "input": 3,
+            "kind": "belt"
+          }
+        ],
+        [
+          -2,
+          0,
+          {
+            "branches": [],
+            "facing": 1,
+            "input": 3,
+            "kind": "belt"
+          }
+        ],
+        [
+          -1,
+          0,
+          {
+            "branches": [],
+            "facing": 1,
+            "input": 3,
+            "kind": "belt"
+          }
+        ],
+        [
+          0,
+          -5,
+          {
+            "kind": "source"
+          }
+        ],
+        [
+          0,
+          -4,
+          {
+            "branches": [],
+            "facing": 2,
+            "input": 0,
+            "kind": "belt"
+          }
+        ],
+        [
+          0,
+          -3,
+          {
+            "branches": [],
+            "facing": 2,
+            "input": 0,
+            "kind": "belt"
+          }
+        ],
+        [
+          0,
+          -2,
+          {
+            "branches": [],
+            "facing": 2,
+            "input": 0,
+            "kind": "belt"
+          }
+        ],
+        [
+          0,
+          -1,
+          {
+            "branches": [],
+            "facing": 2,
+            "input": 0,
+            "kind": "belt"
+          }
+        ],
+        [
+          0,
+          0,
+          {
+            "branches": [],
+            "facing": 1,
+            "input": 3,
+            "kind": "belt"
+          }
+        ],
+        [
+          1,
+          0,
+          {
+            "branches": [
+              2
+            ],
+            "facing": 1,
+            "input": 3,
+            "kind": "belt"
+          }
+        ],
+        [
+          1,
+          1,
+          {
+            "branches": [],
+            "facing": 2,
+            "input": 0,
+            "kind": "belt"
+          }
+        ],
+        [
+          1,
+          2,
+          {
+            "branches": [],
+            "facing": 2,
+            "input": 0,
+            "kind": "belt"
+          }
+        ],
+        [
+          1,
+          3,
+          {
+            "branches": [],
+            "facing": 2,
+            "input": 0,
+            "kind": "belt"
+          }
+        ],
+        [
+          1,
+          4,
+          {
+            "branches": [],
+            "facing": 2,
+            "input": 0,
+            "kind": "belt"
+          }
+        ],
+        [
+          1,
+          5,
+          {
+            "kind": "source"
+          }
+        ],
+        [
+          2,
+          0,
+          {
+            "branches": [],
+            "facing": 1,
+            "input": 3,
+            "kind": "belt"
+          }
+        ],
+        [
+          3,
+          0,
+          {
+            "branches": [],
+            "facing": 1,
+            "input": 3,
+            "kind": "belt"
+          }
+        ],
+        [
+          4,
+          0,
+          {
+            "branches": [],
+            "facing": 1,
+            "input": 3,
+            "kind": "belt"
+          }
+        ],
+        [
+          5,
+          0,
+          {
+            "branches": [],
+            "facing": 1,
+            "input": 3,
+            "kind": "belt"
+          }
+        ],
+        [
+          6,
+          0,
+          {
+            "branches": [],
+            "facing": 1,
+            "input": 3,
+            "kind": "belt"
+          }
+        ],
+        [
+          7,
+          0,
+          {
+            "branches": [],
+            "facing": 1,
+            "input": 3,
+            "kind": "belt"
+          }
+        ],
+        [
+          8,
+          0,
+          {
+            "kind": "source"
+          }
+        ]
+      ]
+    },
+    "state_capture_error": null,
+    "view": null,
+    "viewer_version": "0.1.2"
+  },
+  "view": {
+    "center": [
+      1.0,
+      0.5
+    ],
+    "debug": true,
+    "facing": "East",
+    "gesture": null,
+    "message": "已切换预设 · 模拟暂停",
+    "pan": [
+      0.0,
+      0.0
+    ],
+    "selected_cell": [
+      1,
+      0
+    ],
+    "timing_ns": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      107375,
+      148667
+    ],
+    "tool": "belt",
+    "zoom": 1.1363636255264282
+  }
+}

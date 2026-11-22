@@ -1,0 +1,1325 @@
+{
+  "eframe": {
+    "cases": {
+      "empty": {
+        "core_ns": {
+          "p50": 2500,
+          "p95": 12959,
+          "p99": 92250,
+          "max": 138958
+        },
+        "item_extract_ns": {
+          "p50": 42,
+          "p95": 375,
+          "p99": 791,
+          "max": 4875
+        },
+        "descriptions_ns": {
+          "p50": 3542,
+          "p95": 7291,
+          "p99": 12292,
+          "max": 20541
+        },
+        "shared_update_ns": {
+          "p50": 61125,
+          "p95": 167666,
+          "p99": 497792,
+          "max": 636334
+        },
+        "tessellation_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "mesh_prepare_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "host_cpu_ns": {
+          "p50": 177875,
+          "p95": 491832,
+          "p99": 1059999,
+          "max": 1317998
+        },
+        "interval_ns": {
+          "p50": 8336000,
+          "p95": 16815875,
+          "p99": 18012917,
+          "max": 18125958
+        },
+        "interval_minus_shared_update_ns": {
+          "p50": 8274541,
+          "p95": 16728166,
+          "p99": 17576417,
+          "max": 17632708
+        },
+        "edits": {
+          "count": 0
+        },
+        "samples": 600,
+        "cells": [
+          0,
+          0
+        ],
+        "items": [
+          0,
+          0
+        ]
+      },
+      "normal": {
+        "core_ns": {
+          "p50": 9875,
+          "p95": 27333,
+          "p99": 51458,
+          "max": 166708
+        },
+        "item_extract_ns": {
+          "p50": 18708,
+          "p95": 25834,
+          "p99": 27958,
+          "max": 35458
+        },
+        "descriptions_ns": {
+          "p50": 25166,
+          "p95": 36083,
+          "p99": 41125,
+          "max": 53500
+        },
+        "shared_update_ns": {
+          "p50": 109375,
+          "p95": 161708,
+          "p99": 222458,
+          "max": 492667
+        },
+        "tessellation_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "mesh_prepare_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "host_cpu_ns": {
+          "p50": 344998,
+          "p95": 513750,
+          "p99": 701540,
+          "max": 1386915
+        },
+        "interval_ns": {
+          "p50": 8319333,
+          "p95": 13781917,
+          "p99": 16742833,
+          "max": 17024041
+        },
+        "interval_minus_shared_update_ns": {
+          "p50": 8214791,
+          "p95": 13636958,
+          "p99": 16667833,
+          "max": 16954124
+        },
+        "edits": {
+          "count": 0
+        },
+        "samples": 600,
+        "cells": [
+          22,
+          22
+        ],
+        "items": [
+          26,
+          70
+        ]
+      },
+      "long_dense": {
+        "core_ns": {
+          "p50": 5958,
+          "p95": 13708,
+          "p99": 16583,
+          "max": 25667
+        },
+        "item_extract_ns": {
+          "p50": 12327083,
+          "p95": 13976875,
+          "p99": 14312209,
+          "max": 16786000
+        },
+        "descriptions_ns": {
+          "p50": 711208,
+          "p95": 805958,
+          "p99": 838291,
+          "max": 973292
+        },
+        "shared_update_ns": {
+          "p50": 13070542,
+          "p95": 14855500,
+          "p99": 15186792,
+          "max": 17821417
+        },
+        "tessellation_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "mesh_prepare_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "host_cpu_ns": {
+          "p50": 13859208,
+          "p95": 15737209,
+          "p99": 16134291,
+          "max": 18958250
+        },
+        "interval_ns": {
+          "p50": 14157292,
+          "p95": 16081791,
+          "p99": 16434958,
+          "max": 19399709
+        },
+        "interval_minus_shared_update_ns": {
+          "p50": 1093583,
+          "p95": 1269709,
+          "p99": 1381875,
+          "max": 1578292
+        },
+        "edits": {
+          "count": 0
+        },
+        "samples": 600,
+        "cells": [
+          4096,
+          4096
+        ],
+        "items": [
+          16384,
+          16384
+        ]
+      },
+      "zoomed": {
+        "core_ns": {
+          "p50": 10666,
+          "p95": 37708,
+          "p99": 130708,
+          "max": 276000
+        },
+        "item_extract_ns": {
+          "p50": 21625,
+          "p95": 28792,
+          "p99": 32083,
+          "max": 56958
+        },
+        "descriptions_ns": {
+          "p50": 27458,
+          "p95": 38417,
+          "p99": 55750,
+          "max": 97125
+        },
+        "shared_update_ns": {
+          "p50": 118375,
+          "p95": 216500,
+          "p99": 620667,
+          "max": 736958
+        },
+        "tessellation_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "mesh_prepare_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "host_cpu_ns": {
+          "p50": 356292,
+          "p95": 630082,
+          "p99": 1194749,
+          "max": 1444416
+        },
+        "interval_ns": {
+          "p50": 8309041,
+          "p95": 13739917,
+          "p99": 14200875,
+          "max": 17175208
+        },
+        "interval_minus_shared_update_ns": {
+          "p50": 8193166,
+          "p95": 13640543,
+          "p99": 14088751,
+          "max": 16937499
+        },
+        "edits": {
+          "count": 0
+        },
+        "samples": 600,
+        "cells": [
+          22,
+          22
+        ],
+        "items": [
+          26,
+          70
+        ]
+      },
+      "running_edits": {
+        "core_ns": {
+          "p50": 10583,
+          "p95": 35625,
+          "p99": 64583,
+          "max": 180584
+        },
+        "item_extract_ns": {
+          "p50": 19458,
+          "p95": 26875,
+          "p99": 30917,
+          "max": 37708
+        },
+        "descriptions_ns": {
+          "p50": 28000,
+          "p95": 41501,
+          "p99": 54292,
+          "max": 109749
+        },
+        "shared_update_ns": {
+          "p50": 116541,
+          "p95": 231667,
+          "p99": 446459,
+          "max": 648083
+        },
+        "tessellation_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "mesh_prepare_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "host_cpu_ns": {
+          "p50": 374124,
+          "p95": 655666,
+          "p99": 1023874,
+          "max": 1394791
+        },
+        "interval_ns": {
+          "p50": 8295875,
+          "p95": 13704875,
+          "p99": 16452084,
+          "max": 16959583
+        },
+        "interval_minus_shared_update_ns": {
+          "p50": 8190625,
+          "p95": 13560624,
+          "p99": 16370626,
+          "max": 16817832
+        },
+        "edits": {
+          "count": 20,
+          "p50": 158666,
+          "p95": 199042,
+          "p99": 208917,
+          "max": 208917
+        },
+        "samples": 600,
+        "cells": [
+          22,
+          29
+        ],
+        "items": [
+          26,
+          70
+        ]
+      },
+      "paused": {
+        "core_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "item_extract_ns": {
+          "p50": 1542,
+          "p95": 5209,
+          "p99": 11625,
+          "max": 33750
+        },
+        "descriptions_ns": {
+          "p50": 23958,
+          "p95": 40874,
+          "p99": 58458,
+          "max": 95625
+        },
+        "shared_update_ns": {
+          "p50": 72625,
+          "p95": 160792,
+          "p99": 553250,
+          "max": 641083
+        },
+        "tessellation_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "mesh_prepare_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "host_cpu_ns": {
+          "p50": 271083,
+          "p95": 563500,
+          "p99": 1178375,
+          "max": 1403332
+        },
+        "interval_ns": {
+          "p50": 8309709,
+          "p95": 13696208,
+          "p99": 14708500,
+          "max": 17853958
+        },
+        "interval_minus_shared_update_ns": {
+          "p50": 8242750,
+          "p95": 13602876,
+          "p99": 14192375,
+          "max": 17444916
+        },
+        "edits": {
+          "count": 0
+        },
+        "samples": 600,
+        "cells": [
+          22,
+          22
+        ],
+        "items": [
+          8,
+          8
+        ]
+      }
+    },
+    "run": {
+      "clock": "fixed 1/60, full render every host frame",
+      "elapsed_seconds": 42.14249075,
+      "first_host_seconds": 0.236750959,
+      "gpu_timing": "not measured",
+      "samples_per_case": 600,
+      "warmup_per_case": 120
+    },
+    "maximum_rss_bytes": 249643008,
+    "peak_footprint_bytes": 384877624,
+    "idle": {
+      "forced_redraw": false,
+      "seconds_including_startup": 5.000108042,
+      "shared_updates": 9
+    },
+    "process_time": {
+      "real_seconds": 42.19,
+      "user_seconds": 12.16,
+      "system_seconds": 1.52
+    },
+    "idle_process_time": {
+      "real_seconds": 5.07,
+      "user_seconds": 0.14,
+      "system_seconds": 0.15
+    }
+  },
+  "native": {
+    "cases": {
+      "empty": {
+        "core_ns": {
+          "p50": 2584,
+          "p95": 12833,
+          "p99": 17542,
+          "max": 24334
+        },
+        "item_extract_ns": {
+          "p50": 42,
+          "p95": 417,
+          "p99": 583,
+          "max": 875
+        },
+        "descriptions_ns": {
+          "p50": 3584,
+          "p95": 7083,
+          "p99": 13708,
+          "max": 23124
+        },
+        "shared_update_ns": {
+          "p50": 67708,
+          "p95": 176875,
+          "p99": 201833,
+          "max": 276875
+        },
+        "tessellation_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "mesh_prepare_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "host_cpu_ns": {
+          "p50": 529458,
+          "p95": 750167,
+          "p99": 1144041,
+          "max": 6427709
+        },
+        "interval_ns": {
+          "p50": 8243875,
+          "p95": 9869084,
+          "p99": 10669167,
+          "max": 16868584
+        },
+        "interval_minus_shared_update_ns": {
+          "p50": 8173541,
+          "p95": 9789541,
+          "p99": 10605334,
+          "max": 16784042
+        },
+        "edits": {
+          "count": 0
+        },
+        "samples": 600,
+        "cells": [
+          0,
+          0
+        ],
+        "items": [
+          0,
+          0
+        ]
+      },
+      "normal": {
+        "core_ns": {
+          "p50": 15042,
+          "p95": 38667,
+          "p99": 49083,
+          "max": 89041
+        },
+        "item_extract_ns": {
+          "p50": 23583,
+          "p95": 30291,
+          "p99": 35833,
+          "max": 43000
+        },
+        "descriptions_ns": {
+          "p50": 20375,
+          "p95": 29458,
+          "p99": 38459,
+          "max": 43792
+        },
+        "shared_update_ns": {
+          "p50": 127500,
+          "p95": 181792,
+          "p99": 240166,
+          "max": 295167
+        },
+        "tessellation_ns": {
+          "p50": 145375,
+          "p95": 172958,
+          "p99": 183167,
+          "max": 231916
+        },
+        "mesh_prepare_ns": {
+          "p50": 103458,
+          "p95": 123875,
+          "p99": 151625,
+          "max": 193708
+        },
+        "host_cpu_ns": {
+          "p50": 899834,
+          "p95": 7261125,
+          "p99": 7684791,
+          "max": 8086208
+        },
+        "interval_ns": {
+          "p50": 8271583,
+          "p95": 13992791,
+          "p99": 15178417,
+          "max": 15400791
+        },
+        "interval_minus_shared_update_ns": {
+          "p50": 8143626,
+          "p95": 13810334,
+          "p99": 15028751,
+          "max": 15264542
+        },
+        "edits": {
+          "count": 0
+        },
+        "samples": 600,
+        "cells": [
+          22,
+          22
+        ],
+        "items": [
+          26,
+          70
+        ]
+      },
+      "long_dense": {
+        "core_ns": {
+          "p50": 7083,
+          "p95": 12250,
+          "p99": 14875,
+          "max": 17667
+        },
+        "item_extract_ns": {
+          "p50": 12629083,
+          "p95": 13112208,
+          "p99": 13402375,
+          "max": 13512458
+        },
+        "descriptions_ns": {
+          "p50": 504334,
+          "p95": 536083,
+          "p99": 553959,
+          "max": 680667
+        },
+        "shared_update_ns": {
+          "p50": 13175417,
+          "p95": 13686208,
+          "p99": 13968125,
+          "max": 14122959
+        },
+        "tessellation_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "mesh_prepare_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "host_cpu_ns": {
+          "p50": 13705708,
+          "p95": 14260250,
+          "p99": 14609750,
+          "max": 14820792
+        },
+        "interval_ns": {
+          "p50": 13805250,
+          "p95": 14393125,
+          "p99": 14734500,
+          "max": 14941000
+        },
+        "interval_minus_shared_update_ns": {
+          "p50": 630625,
+          "p95": 748916,
+          "p99": 797209,
+          "max": 874417
+        },
+        "edits": {
+          "count": 0
+        },
+        "samples": 600,
+        "cells": [
+          4096,
+          4096
+        ],
+        "items": [
+          16384,
+          16384
+        ]
+      },
+      "zoomed": {
+        "core_ns": {
+          "p50": 15875,
+          "p95": 47042,
+          "p99": 72167,
+          "max": 89792
+        },
+        "item_extract_ns": {
+          "p50": 23125,
+          "p95": 31500,
+          "p99": 37083,
+          "max": 40041
+        },
+        "descriptions_ns": {
+          "p50": 21250,
+          "p95": 36417,
+          "p99": 44000,
+          "max": 61084
+        },
+        "shared_update_ns": {
+          "p50": 134333,
+          "p95": 243834,
+          "p99": 279333,
+          "max": 348542
+        },
+        "tessellation_ns": {
+          "p50": 122791,
+          "p95": 157209,
+          "p99": 190458,
+          "max": 250708
+        },
+        "mesh_prepare_ns": {
+          "p50": 78792,
+          "p95": 110333,
+          "p99": 146708,
+          "max": 166709
+        },
+        "host_cpu_ns": {
+          "p50": 902667,
+          "p95": 7526167,
+          "p99": 7856917,
+          "max": 9342292
+        },
+        "interval_ns": {
+          "p50": 8234584,
+          "p95": 14872542,
+          "p99": 15344375,
+          "max": 16964292
+        },
+        "interval_minus_shared_update_ns": {
+          "p50": 8099583,
+          "p95": 14701501,
+          "p99": 15231125,
+          "max": 16812500
+        },
+        "edits": {
+          "count": 0
+        },
+        "samples": 600,
+        "cells": [
+          22,
+          22
+        ],
+        "items": [
+          26,
+          70
+        ]
+      },
+      "running_edits": {
+        "core_ns": {
+          "p50": 15417,
+          "p95": 37834,
+          "p99": 48834,
+          "max": 151959
+        },
+        "item_extract_ns": {
+          "p50": 24291,
+          "p95": 30166,
+          "p99": 35208,
+          "max": 45334
+        },
+        "descriptions_ns": {
+          "p50": 24000,
+          "p95": 35251,
+          "p99": 41583,
+          "max": 58875
+        },
+        "shared_update_ns": {
+          "p50": 132333,
+          "p95": 209958,
+          "p99": 443417,
+          "max": 565708
+        },
+        "tessellation_ns": {
+          "p50": 152875,
+          "p95": 182333,
+          "p99": 193375,
+          "max": 216250
+        },
+        "mesh_prepare_ns": {
+          "p50": 108042,
+          "p95": 127042,
+          "p99": 145708,
+          "max": 199458
+        },
+        "host_cpu_ns": {
+          "p50": 926000,
+          "p95": 6184000,
+          "p99": 7560916,
+          "max": 7903042
+        },
+        "interval_ns": {
+          "p50": 8248375,
+          "p95": 10433792,
+          "p99": 14946458,
+          "max": 15220667
+        },
+        "interval_minus_shared_update_ns": {
+          "p50": 8111333,
+          "p95": 10315667,
+          "p99": 14818458,
+          "max": 15085084
+        },
+        "edits": {
+          "count": 20,
+          "p50": 193958,
+          "p95": 252875,
+          "p99": 261000,
+          "max": 261000
+        },
+        "samples": 600,
+        "cells": [
+          22,
+          29
+        ],
+        "items": [
+          26,
+          70
+        ]
+      },
+      "paused": {
+        "core_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "item_extract_ns": {
+          "p50": 1834,
+          "p95": 5250,
+          "p99": 8125,
+          "max": 17792
+        },
+        "descriptions_ns": {
+          "p50": 16500,
+          "p95": 31958,
+          "p99": 41418,
+          "max": 76625
+        },
+        "shared_update_ns": {
+          "p50": 73458,
+          "p95": 184208,
+          "p99": 208458,
+          "max": 242625
+        },
+        "tessellation_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "mesh_prepare_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "host_cpu_ns": {
+          "p50": 550250,
+          "p95": 795250,
+          "p99": 871500,
+          "max": 1313375
+        },
+        "interval_ns": {
+          "p50": 8261292,
+          "p95": 9983458,
+          "p99": 10250125,
+          "max": 10818000
+        },
+        "interval_minus_shared_update_ns": {
+          "p50": 8172833,
+          "p95": 9841209,
+          "p99": 10183417,
+          "max": 10747917
+        },
+        "edits": {
+          "count": 0
+        },
+        "samples": 600,
+        "cells": [
+          22,
+          22
+        ],
+        "items": [
+          8,
+          8
+        ]
+      }
+    },
+    "run": {
+      "clock": "fixed 1/60, full render every host frame",
+      "elapsed_seconds": 40.518287959,
+      "first_host_seconds": 0.274914,
+      "gpu_timing": "not measured",
+      "samples_per_case": 600,
+      "warmup_per_case": 120
+    },
+    "maximum_rss_bytes": 2663858176,
+    "peak_footprint_bytes": 5969677240,
+    "idle": {
+      "forced_redraw": false,
+      "seconds_including_startup": 5.000353333,
+      "shared_updates": 554
+    },
+    "process_time": {
+      "real_seconds": 40.56,
+      "user_seconds": 21.57,
+      "system_seconds": 12.57
+    },
+    "idle_process_time": {
+      "real_seconds": 5.06,
+      "user_seconds": 1.46,
+      "system_seconds": 1.81
+    }
+  },
+  "painter": {
+    "cases": {
+      "empty": {
+        "core_ns": {
+          "p50": 3791,
+          "p95": 13458,
+          "p99": 16625,
+          "max": 45416
+        },
+        "item_extract_ns": {
+          "p50": 42,
+          "p95": 458,
+          "p99": 792,
+          "max": 1417
+        },
+        "descriptions_ns": {
+          "p50": 3834,
+          "p95": 6624,
+          "p99": 7833,
+          "max": 54958
+        },
+        "shared_update_ns": {
+          "p50": 70250,
+          "p95": 173375,
+          "p99": 220334,
+          "max": 329625
+        },
+        "tessellation_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "mesh_prepare_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "host_cpu_ns": {
+          "p50": 459625,
+          "p95": 721583,
+          "p99": 995958,
+          "max": 1682958
+        },
+        "interval_ns": {
+          "p50": 8313500,
+          "p95": 9811042,
+          "p99": 10194500,
+          "max": 17027125
+        },
+        "interval_minus_shared_update_ns": {
+          "p50": 8248250,
+          "p95": 9667834,
+          "p99": 10075207,
+          "max": 16958042
+        },
+        "edits": {
+          "count": 0
+        },
+        "samples": 600,
+        "cells": [
+          0,
+          0
+        ],
+        "items": [
+          0,
+          0
+        ]
+      },
+      "normal": {
+        "core_ns": {
+          "p50": 12416,
+          "p95": 42417,
+          "p99": 57542,
+          "max": 165500
+        },
+        "item_extract_ns": {
+          "p50": 23500,
+          "p95": 30750,
+          "p99": 38667,
+          "max": 95958
+        },
+        "descriptions_ns": {
+          "p50": 29542,
+          "p95": 37708,
+          "p99": 44375,
+          "max": 98917
+        },
+        "shared_update_ns": {
+          "p50": 125916,
+          "p95": 257166,
+          "p99": 286583,
+          "max": 514833
+        },
+        "tessellation_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "mesh_prepare_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "host_cpu_ns": {
+          "p50": 655208,
+          "p95": 948209,
+          "p99": 1194000,
+          "max": 1738708
+        },
+        "interval_ns": {
+          "p50": 8323458,
+          "p95": 9878708,
+          "p99": 10185875,
+          "max": 10656833
+        },
+        "interval_minus_shared_update_ns": {
+          "p50": 8208208,
+          "p95": 9687250,
+          "p99": 10025959,
+          "max": 10538416
+        },
+        "edits": {
+          "count": 0
+        },
+        "samples": 600,
+        "cells": [
+          22,
+          22
+        ],
+        "items": [
+          26,
+          70
+        ]
+      },
+      "long_dense": {
+        "core_ns": {
+          "p50": 6125,
+          "p95": 9417,
+          "p99": 13750,
+          "max": 17750
+        },
+        "item_extract_ns": {
+          "p50": 12472333,
+          "p95": 12592583,
+          "p99": 13016041,
+          "max": 14185708
+        },
+        "descriptions_ns": {
+          "p50": 717626,
+          "p95": 773584,
+          "p99": 796209,
+          "max": 832167
+        },
+        "shared_update_ns": {
+          "p50": 13229291,
+          "p95": 13363750,
+          "p99": 13755083,
+          "max": 15090791
+        },
+        "tessellation_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "mesh_prepare_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "host_cpu_ns": {
+          "p50": 14156583,
+          "p95": 14314750,
+          "p99": 14783750,
+          "max": 16342500
+        },
+        "interval_ns": {
+          "p50": 14240584,
+          "p95": 14418208,
+          "p99": 14941042,
+          "max": 16530000
+        },
+        "interval_minus_shared_update_ns": {
+          "p50": 1015084,
+          "p95": 1076333,
+          "p99": 1180208,
+          "max": 1439209
+        },
+        "edits": {
+          "count": 0
+        },
+        "samples": 600,
+        "cells": [
+          4096,
+          4096
+        ],
+        "items": [
+          16384,
+          16384
+        ]
+      },
+      "zoomed": {
+        "core_ns": {
+          "p50": 12834,
+          "p95": 45458,
+          "p99": 59125,
+          "max": 156791
+        },
+        "item_extract_ns": {
+          "p50": 24458,
+          "p95": 30708,
+          "p99": 39500,
+          "max": 51917
+        },
+        "descriptions_ns": {
+          "p50": 29333,
+          "p95": 39250,
+          "p99": 44833,
+          "max": 203249
+        },
+        "shared_update_ns": {
+          "p50": 127833,
+          "p95": 264125,
+          "p99": 310500,
+          "max": 464875
+        },
+        "tessellation_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "mesh_prepare_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "host_cpu_ns": {
+          "p50": 642208,
+          "p95": 951792,
+          "p99": 1228333,
+          "max": 1515000
+        },
+        "interval_ns": {
+          "p50": 8276500,
+          "p95": 9977792,
+          "p99": 10372750,
+          "max": 12505916
+        },
+        "interval_minus_shared_update_ns": {
+          "p50": 8122459,
+          "p95": 9777458,
+          "p99": 10184375,
+          "max": 12230166
+        },
+        "edits": {
+          "count": 0
+        },
+        "samples": 600,
+        "cells": [
+          22,
+          22
+        ],
+        "items": [
+          26,
+          70
+        ]
+      },
+      "running_edits": {
+        "core_ns": {
+          "p50": 14042,
+          "p95": 44500,
+          "p99": 58667,
+          "max": 72958
+        },
+        "item_extract_ns": {
+          "p50": 20791,
+          "p95": 35084,
+          "p99": 41500,
+          "max": 168500
+        },
+        "descriptions_ns": {
+          "p50": 32126,
+          "p95": 47791,
+          "p99": 55083,
+          "max": 147958
+        },
+        "shared_update_ns": {
+          "p50": 132583,
+          "p95": 285625,
+          "p99": 416625,
+          "max": 538667
+        },
+        "tessellation_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "mesh_prepare_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "host_cpu_ns": {
+          "p50": 668750,
+          "p95": 1024250,
+          "p99": 1238917,
+          "max": 2107875
+        },
+        "interval_ns": {
+          "p50": 8319583,
+          "p95": 9813792,
+          "p99": 10237875,
+          "max": 16445250
+        },
+        "interval_minus_shared_update_ns": {
+          "p50": 8163958,
+          "p95": 9611833,
+          "p99": 10033917,
+          "max": 16337542
+        },
+        "edits": {
+          "count": 20,
+          "p50": 167292,
+          "p95": 247083,
+          "p99": 253333,
+          "max": 253333
+        },
+        "samples": 600,
+        "cells": [
+          22,
+          29
+        ],
+        "items": [
+          26,
+          70
+        ]
+      },
+      "paused": {
+        "core_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "item_extract_ns": {
+          "p50": 2166,
+          "p95": 6166,
+          "p99": 6833,
+          "max": 21292
+        },
+        "descriptions_ns": {
+          "p50": 26583,
+          "p95": 39708,
+          "p99": 52250,
+          "max": 79292
+        },
+        "shared_update_ns": {
+          "p50": 85250,
+          "p95": 191750,
+          "p99": 234875,
+          "max": 493209
+        },
+        "tessellation_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "mesh_prepare_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "host_cpu_ns": {
+          "p50": 583208,
+          "p95": 961542,
+          "p99": 1154958,
+          "max": 1735500
+        },
+        "interval_ns": {
+          "p50": 8315250,
+          "p95": 9769250,
+          "p99": 10433083,
+          "max": 14140541
+        },
+        "interval_minus_shared_update_ns": {
+          "p50": 8199958,
+          "p95": 9665417,
+          "p99": 10354250,
+          "max": 13952333
+        },
+        "edits": {
+          "count": 0
+        },
+        "samples": 600,
+        "cells": [
+          22,
+          22
+        ],
+        "items": [
+          8,
+          8
+        ]
+      }
+    },
+    "run": {
+      "clock": "fixed 1/60, full render every host frame",
+      "elapsed_seconds": 40.650609,
+      "first_host_seconds": 0.233531875,
+      "gpu_timing": "not measured",
+      "samples_per_case": 600,
+      "warmup_per_case": 120
+    },
+    "maximum_rss_bytes": 343621632,
+    "peak_footprint_bytes": 732038368,
+    "idle": {
+      "forced_redraw": false,
+      "seconds_including_startup": 5.000074375,
+      "shared_updates": 564
+    },
+    "process_time": {
+      "real_seconds": 40.7,
+      "user_seconds": 18.97,
+      "system_seconds": 9.03
+    },
+    "idle_process_time": {
+      "real_seconds": 5.05,
+      "user_seconds": 0.93,
+      "system_seconds": 1.01
+    }
+  }
+}

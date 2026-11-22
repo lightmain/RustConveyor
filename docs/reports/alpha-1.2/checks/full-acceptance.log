@@ -1,0 +1,23 @@
+PASS eframe-final
+PASS native-final
+PASS eframe-min
+PASS native-min
+PASS eframe-large
+PASS native-large
+PASS painter-final
+PASS resize-eframe
+PASS resize-native
+PASS load-eframe-to-native
+PASS load-eframe-to-native-conveyor_viewer
+PASS load-eframe-to-native-conveyor_viewer_bevy
+PASS load-native-to-eframe
+PASS load-native-to-eframe-conveyor_viewer
+PASS load-native-to-eframe-conveyor_viewer_bevy
+PASS profile-eframe
+PASS idle-eframe
+PASS profile-native
+PASS idle-native
+PASS profile-painter
+PASS idle-painter
+PASS paired profile states and natural idle probes
+PASS all real-window acceptance, reciprocal snapshots and paired profile states

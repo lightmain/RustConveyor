@@ -1,0 +1,23 @@
+[2m2026-11-21T18:40:03.782619Z[0m [32m INFO[0m [2mbevy_render::renderer[0m[2m:[0m AdapterInfo { name: "Apple M4 Pro", vendor: 0, device: 0, device_type: IntegratedGpu, driver: "", driver_info: "", backend: Metal }
+[2m2026-11-21T18:40:03.797464Z[0m [32m INFO[0m [2mbevy_render::batching::gpu_preprocessing[0m[2m:[0m GPU preprocessing is fully supported on this device.
+[2m2026-11-21T18:40:03.850431Z[0m [32m INFO[0m [2mbevy_winit::system[0m[2m:[0m Creating new window RustConveyor · 方格世界 · Bevy (0v0)
+2026-11-22 02:40:03.984 conveyor_viewer_bevy[45733:915125] error messaging the mach port for IMKCFRunLoopWakeUpReliable
+PASS natural idle probe: 564 updates
+        5.05 real         0.93 user         1.01 sys
+           275677184  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               27332  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   5  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+              113586  involuntary context switches
+          7057679421  instructions retired
+          5729134993  cycles elapsed
+           670467296  peak memory footprint

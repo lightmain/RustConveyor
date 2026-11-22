@@ -1,0 +1,4313 @@
+{
+  "baseline_static": [
+    {
+      "image": "scene-0.png",
+      "canvas_max_channel_delta": 0,
+      "panel_top_height_logical_pixels": 580,
+      "panel_top_max_channel_delta": 0,
+      "panel_top_difference_bounds_physical_pixels": null
+    },
+    {
+      "image": "scene-1.png",
+      "canvas_max_channel_delta": 0,
+      "panel_top_height_logical_pixels": 580,
+      "panel_top_max_channel_delta": 0,
+      "panel_top_difference_bounds_physical_pixels": null
+    },
+    {
+      "image": "scene-2.png",
+      "canvas_max_channel_delta": 0,
+      "panel_top_height_logical_pixels": 580,
+      "panel_top_max_channel_delta": 0,
+      "panel_top_difference_bounds_physical_pixels": null
+    },
+    {
+      "image": "scene-3.png",
+      "canvas_max_channel_delta": 0,
+      "panel_top_height_logical_pixels": 580,
+      "panel_top_max_channel_delta": 0,
+      "panel_top_difference_bounds_physical_pixels": null
+    },
+    {
+      "image": "scene-4.png",
+      "canvas_max_channel_delta": 0,
+      "panel_top_height_logical_pixels": 580,
+      "panel_top_max_channel_delta": 0,
+      "panel_top_difference_bounds_physical_pixels": null
+    },
+    {
+      "image": "scene-5.png",
+      "canvas_max_channel_delta": 0,
+      "panel_top_height_logical_pixels": 580,
+      "panel_top_max_channel_delta": 0,
+      "panel_top_difference_bounds_physical_pixels": null
+    },
+    {
+      "image": "scene-6.png",
+      "canvas_max_channel_delta": 0,
+      "panel_top_height_logical_pixels": 580,
+      "panel_top_max_channel_delta": 0,
+      "panel_top_difference_bounds_physical_pixels": null
+    },
+    {
+      "image": "scene-7.png",
+      "canvas_max_channel_delta": 0,
+      "panel_top_height_logical_pixels": 580,
+      "panel_top_max_channel_delta": 0,
+      "panel_top_difference_bounds_physical_pixels": null
+    },
+    {
+      "image": "scene-8.png",
+      "canvas_max_channel_delta": 0,
+      "panel_top_height_logical_pixels": 580,
+      "panel_top_max_channel_delta": 0,
+      "panel_top_difference_bounds_physical_pixels": null
+    },
+    {
+      "image": "scene-9.png",
+      "canvas_max_channel_delta": 0,
+      "panel_top_height_logical_pixels": 580,
+      "panel_top_max_channel_delta": 0,
+      "panel_top_difference_bounds_physical_pixels": null
+    },
+    {
+      "image": "merge-selection.png",
+      "canvas_max_channel_delta": 0,
+      "panel_top_height_logical_pixels": 580,
+      "panel_top_max_channel_delta": 0,
+      "panel_top_difference_bounds_physical_pixels": null
+    },
+    {
+      "image": "merge-priorities.png",
+      "canvas_max_channel_delta": 0,
+      "panel_top_height_logical_pixels": 580,
+      "panel_top_max_channel_delta": 10,
+      "panel_top_difference_bounds_physical_pixels": [
+        500,
+        36,
+        503,
+        1159
+      ]
+    }
+  ],
+  "geometric_color_masks": {
+    "final": [
+      {
+        "image": "branch-erased.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 41722,
+            "candidate_pixels": 41050,
+            "reference_interior_pixels": 37373,
+            "candidate_interior_pixels": 37352,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 18831,
+            "candidate_pixels": 18848,
+            "reference_interior_pixels": 16173,
+            "candidate_interior_pixels": 16192,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 4674,
+            "candidate_pixels": 4674,
+            "reference_interior_pixels": 3400,
+            "candidate_interior_pixels": 3400,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 284,
+            "candidate_pixels": 284,
+            "reference_interior_pixels": 208,
+            "candidate_interior_pixels": 208,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 284,
+            "candidate_pixels": 284,
+            "reference_interior_pixels": 208,
+            "candidate_interior_pixels": 208,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "build-preview.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 10,
+            "candidate_pixels": 2,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 8372,
+            "candidate_pixels": 8372,
+            "reference_interior_pixels": 2632,
+            "candidate_interior_pixels": 2632,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "building-while-running.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 73366,
+            "candidate_pixels": 72146,
+            "reference_interior_pixels": 65465,
+            "candidate_interior_pixels": 65436,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 18831,
+            "candidate_pixels": 18848,
+            "reference_interior_pixels": 16173,
+            "candidate_interior_pixels": 16192,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 7232,
+            "candidate_pixels": 7232,
+            "reference_interior_pixels": 5272,
+            "candidate_interior_pixels": 5272,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 644,
+            "candidate_pixels": 644,
+            "reference_interior_pixels": 456,
+            "candidate_interior_pixels": 456,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 962,
+            "candidate_pixels": 962,
+            "reference_interior_pixels": 568,
+            "candidate_interior_pixels": 568,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 2574,
+            "candidate_pixels": 2574,
+            "reference_interior_pixels": 677,
+            "candidate_interior_pixels": 677,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "debug-off.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 54729,
+            "candidate_pixels": 53808,
+            "reference_interior_pixels": 48739,
+            "candidate_interior_pixels": 48724,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 4672,
+            "candidate_pixels": 4672,
+            "reference_interior_pixels": 1440,
+            "candidate_interior_pixels": 1440,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "diagnostic-export.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 41722,
+            "candidate_pixels": 41050,
+            "reference_interior_pixels": 37373,
+            "candidate_interior_pixels": 37352,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 18831,
+            "candidate_pixels": 18848,
+            "reference_interior_pixels": 16173,
+            "candidate_interior_pixels": 16192,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 4434,
+            "candidate_pixels": 4434,
+            "reference_interior_pixels": 3182,
+            "candidate_interior_pixels": 3182,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 284,
+            "candidate_pixels": 284,
+            "reference_interior_pixels": 208,
+            "candidate_interior_pixels": 208,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 284,
+            "candidate_pixels": 284,
+            "reference_interior_pixels": 208,
+            "candidate_interior_pixels": 208,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "drag-branch.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 54123,
+            "candidate_pixels": 53208,
+            "reference_interior_pixels": 48159,
+            "candidate_interior_pixels": 48148,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 360,
+            "candidate_pixels": 360,
+            "reference_interior_pixels": 248,
+            "candidate_interior_pixels": 248,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 678,
+            "candidate_pixels": 678,
+            "reference_interior_pixels": 360,
+            "candidate_interior_pixels": 360,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 4524,
+            "candidate_pixels": 4524,
+            "reference_interior_pixels": 1372,
+            "candidate_interior_pixels": 1372,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "erase-preview.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 34869,
+            "candidate_pixels": 34253,
+            "reference_interior_pixels": 30757,
+            "candidate_interior_pixels": 30757,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 112,
+            "candidate_pixels": 112,
+            "reference_interior_pixels": 64,
+            "candidate_interior_pixels": 64,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 180,
+            "candidate_pixels": 180,
+            "reference_interior_pixels": 120,
+            "candidate_interior_pixels": 120,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 8021,
+            "candidate_pixels": 8021,
+            "reference_interior_pixels": 2436,
+            "candidate_interior_pixels": 2436,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "merge-priorities.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 86141,
+            "candidate_pixels": 86090,
+            "reference_interior_pixels": 77349,
+            "candidate_interior_pixels": 77310,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 30202,
+            "candidate_pixels": 30236,
+            "reference_interior_pixels": 25470,
+            "candidate_interior_pixels": 25504,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 1232,
+            "candidate_pixels": 1232,
+            "reference_interior_pixels": 880,
+            "candidate_interior_pixels": 880,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 740,
+            "candidate_pixels": 740,
+            "reference_interior_pixels": 516,
+            "candidate_interior_pixels": 516,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 361,
+            "candidate_pixels": 362,
+            "reference_interior_pixels": 165,
+            "candidate_interior_pixels": 166,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 6128,
+            "candidate_pixels": 6128,
+            "reference_interior_pixels": 1848,
+            "candidate_interior_pixels": 1848,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "merge-selection.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 100433,
+            "candidate_pixels": 100368,
+            "reference_interior_pixels": 90238,
+            "candidate_interior_pixels": 90183,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 29021,
+            "candidate_pixels": 29084,
+            "reference_interior_pixels": 24371,
+            "candidate_interior_pixels": 24428,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 1480,
+            "candidate_pixels": 1480,
+            "reference_interior_pixels": 1032,
+            "candidate_interior_pixels": 1032,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 552,
+            "candidate_pixels": 552,
+            "reference_interior_pixels": 376,
+            "candidate_interior_pixels": 376,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 696,
+            "candidate_pixels": 696,
+            "reference_interior_pixels": 312,
+            "candidate_interior_pixels": 312,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 1329,
+            "candidate_pixels": 1329,
+            "reference_interior_pixels": 307,
+            "candidate_interior_pixels": 307,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "panned.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 46102,
+            "candidate_pixels": 45338,
+            "reference_interior_pixels": 40909,
+            "candidate_interior_pixels": 40909,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 284,
+            "candidate_pixels": 284,
+            "reference_interior_pixels": 208,
+            "candidate_interior_pixels": 208,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 284,
+            "candidate_pixels": 284,
+            "reference_interior_pixels": 208,
+            "candidate_interior_pixels": 208,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 10216,
+            "candidate_pixels": 10216,
+            "reference_interior_pixels": 3104,
+            "candidate_interior_pixels": 3104,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "priority-merge-running.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 86138,
+            "candidate_pixels": 86088,
+            "reference_interior_pixels": 77349,
+            "candidate_interior_pixels": 77310,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 30192,
+            "candidate_pixels": 30226,
+            "reference_interior_pixels": 25470,
+            "candidate_interior_pixels": 25504,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 15496,
+            "candidate_pixels": 15496,
+            "reference_interior_pixels": 11018,
+            "candidate_interior_pixels": 11018,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 740,
+            "candidate_pixels": 740,
+            "reference_interior_pixels": 516,
+            "candidate_interior_pixels": 516,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 361,
+            "candidate_pixels": 362,
+            "reference_interior_pixels": 165,
+            "candidate_interior_pixels": 166,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 5600,
+            "candidate_pixels": 5600,
+            "reference_interior_pixels": 1616,
+            "candidate_interior_pixels": 1616,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "rejected-input.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 34598,
+            "candidate_pixels": 34591,
+            "reference_interior_pixels": 28480,
+            "candidate_interior_pixels": 28480,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 6034,
+            "candidate_pixels": 6046,
+            "reference_interior_pixels": 4518,
+            "candidate_interior_pixels": 4530,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 500,
+            "candidate_pixels": 500,
+            "reference_interior_pixels": 268,
+            "candidate_interior_pixels": 268,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 92,
+            "candidate_pixels": 92,
+            "reference_interior_pixels": 54,
+            "candidate_interior_pixels": 54,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 92,
+            "candidate_pixels": 94,
+            "reference_interior_pixels": 54,
+            "candidate_interior_pixels": 56,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 13765,
+            "candidate_pixels": 13765,
+            "reference_interior_pixels": 3862,
+            "candidate_interior_pixels": 3862,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-0.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 45826,
+            "candidate_pixels": 45759,
+            "reference_interior_pixels": 38916,
+            "candidate_interior_pixels": 38856,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 6034,
+            "candidate_pixels": 6056,
+            "reference_interior_pixels": 4518,
+            "candidate_interior_pixels": 4536,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 560,
+            "candidate_pixels": 560,
+            "reference_interior_pixels": 300,
+            "candidate_interior_pixels": 300,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 92,
+            "candidate_pixels": 92,
+            "reference_interior_pixels": 54,
+            "candidate_interior_pixels": 54,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 92,
+            "candidate_pixels": 94,
+            "reference_interior_pixels": 54,
+            "candidate_interior_pixels": 56,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-1.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 168955,
+            "candidate_pixels": 166415,
+            "reference_interior_pixels": 151713,
+            "candidate_interior_pixels": 151624,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 1856,
+            "candidate_pixels": 1856,
+            "reference_interior_pixels": 1360,
+            "candidate_interior_pixels": 1360,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 152,
+            "candidate_pixels": 152,
+            "reference_interior_pixels": 80,
+            "candidate_interior_pixels": 80,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 288,
+            "candidate_pixels": 288,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-2.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 156561,
+            "candidate_pixels": 156465,
+            "reference_interior_pixels": 141078,
+            "candidate_interior_pixels": 140989,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 7256,
+            "candidate_pixels": 7271,
+            "reference_interior_pixels": 6094,
+            "candidate_interior_pixels": 6107,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 2035,
+            "candidate_pixels": 2035,
+            "reference_interior_pixels": 1419,
+            "candidate_interior_pixels": 1419,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 336,
+            "candidate_pixels": 336,
+            "reference_interior_pixels": 220,
+            "candidate_interior_pixels": 220,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 264,
+            "candidate_pixels": 264,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-3.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 251933,
+            "candidate_pixels": 248169,
+            "reference_interior_pixels": 226210,
+            "candidate_interior_pixels": 226087,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 3016,
+            "candidate_pixels": 3016,
+            "reference_interior_pixels": 2210,
+            "candidate_interior_pixels": 2210,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 152,
+            "candidate_pixels": 152,
+            "reference_interior_pixels": 80,
+            "candidate_interior_pixels": 80,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 288,
+            "candidate_pixels": 288,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-4.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 168955,
+            "candidate_pixels": 166415,
+            "reference_interior_pixels": 151713,
+            "candidate_interior_pixels": 151624,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 23824,
+            "candidate_pixels": 23824,
+            "reference_interior_pixels": 17128,
+            "candidate_interior_pixels": 17128,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 152,
+            "candidate_pixels": 152,
+            "reference_interior_pixels": 80,
+            "candidate_interior_pixels": 80,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 288,
+            "candidate_pixels": 288,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-5.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 168955,
+            "candidate_pixels": 166415,
+            "reference_interior_pixels": 151713,
+            "candidate_interior_pixels": 151624,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 24482,
+            "candidate_pixels": 24482,
+            "reference_interior_pixels": 17738,
+            "candidate_interior_pixels": 17738,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 152,
+            "candidate_pixels": 152,
+            "reference_interior_pixels": 80,
+            "candidate_interior_pixels": 80,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 288,
+            "candidate_pixels": 288,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-6.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 101768,
+            "candidate_pixels": 101698,
+            "reference_interior_pixels": 91489,
+            "candidate_interior_pixels": 91429,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 29021,
+            "candidate_pixels": 29084,
+            "reference_interior_pixels": 24371,
+            "candidate_interior_pixels": 24428,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 1850,
+            "candidate_pixels": 1850,
+            "reference_interior_pixels": 1290,
+            "candidate_interior_pixels": 1290,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 552,
+            "candidate_pixels": 552,
+            "reference_interior_pixels": 376,
+            "candidate_interior_pixels": 376,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 696,
+            "candidate_pixels": 696,
+            "reference_interior_pixels": 312,
+            "candidate_interior_pixels": 312,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-7.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 90754,
+            "candidate_pixels": 90680,
+            "reference_interior_pixels": 81734,
+            "candidate_interior_pixels": 81672,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 30202,
+            "candidate_pixels": 30236,
+            "reference_interior_pixels": 25470,
+            "candidate_interior_pixels": 25504,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 1848,
+            "candidate_pixels": 1848,
+            "reference_interior_pixels": 1320,
+            "candidate_interior_pixels": 1320,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 740,
+            "candidate_pixels": 740,
+            "reference_interior_pixels": 516,
+            "candidate_interior_pixels": 516,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 361,
+            "candidate_pixels": 362,
+            "reference_interior_pixels": 165,
+            "candidate_interior_pixels": 166,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-8.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 90753,
+            "candidate_pixels": 90680,
+            "reference_interior_pixels": 81734,
+            "candidate_interior_pixels": 81672,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 30202,
+            "candidate_pixels": 30236,
+            "reference_interior_pixels": 25470,
+            "candidate_interior_pixels": 25504,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 1416,
+            "candidate_pixels": 1416,
+            "reference_interior_pixels": 1008,
+            "candidate_interior_pixels": 1008,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 288,
+            "candidate_pixels": 288,
+            "reference_interior_pixels": 196,
+            "candidate_interior_pixels": 196,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 813,
+            "candidate_pixels": 814,
+            "reference_interior_pixels": 485,
+            "candidate_interior_pixels": 486,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-9.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 10,
+            "candidate_pixels": 2,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "sources-and-queue.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 54729,
+            "candidate_pixels": 53808,
+            "reference_interior_pixels": 48739,
+            "candidate_interior_pixels": 48724,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 18831,
+            "candidate_pixels": 18848,
+            "reference_interior_pixels": 16173,
+            "candidate_interior_pixels": 16192,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 7046,
+            "candidate_pixels": 7046,
+            "reference_interior_pixels": 5058,
+            "candidate_interior_pixels": 5058,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 360,
+            "candidate_pixels": 360,
+            "reference_interior_pixels": 248,
+            "candidate_interior_pixels": 248,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 712,
+            "candidate_pixels": 712,
+            "reference_interior_pixels": 416,
+            "candidate_interior_pixels": 416,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 3558,
+            "candidate_pixels": 3558,
+            "reference_interior_pixels": 939,
+            "candidate_interior_pixels": 939,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "split-selection.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 100433,
+            "candidate_pixels": 100368,
+            "reference_interior_pixels": 90238,
+            "candidate_interior_pixels": 90183,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 29019,
+            "candidate_pixels": 29082,
+            "reference_interior_pixels": 24371,
+            "candidate_interior_pixels": 24428,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 11882,
+            "candidate_pixels": 11882,
+            "reference_interior_pixels": 8247,
+            "candidate_interior_pixels": 8247,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 552,
+            "candidate_pixels": 552,
+            "reference_interior_pixels": 376,
+            "candidate_interior_pixels": 376,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 696,
+            "candidate_pixels": 696,
+            "reference_interior_pixels": 312,
+            "candidate_interior_pixels": 312,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 1825,
+            "candidate_pixels": 1825,
+            "reference_interior_pixels": 517,
+            "candidate_interior_pixels": 517,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "zoom-max.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 290327,
+            "candidate_pixels": 290318,
+            "reference_interior_pixels": 279149,
+            "candidate_interior_pixels": 279149,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 1696,
+            "candidate_pixels": 1696,
+            "reference_interior_pixels": 1516,
+            "candidate_interior_pixels": 1516,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 23730,
+            "candidate_pixels": 23730,
+            "reference_interior_pixels": 7634,
+            "candidate_interior_pixels": 7634,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "zoom-min.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 65,
+            "candidate_pixels": 55,
+            "reference_interior_pixels": 3,
+            "candidate_interior_pixels": 3,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 88,
+            "candidate_pixels": 88,
+            "reference_interior_pixels": 52,
+            "candidate_interior_pixels": 52,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 88,
+            "candidate_pixels": 88,
+            "reference_interior_pixels": 52,
+            "candidate_interior_pixels": 52,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 608,
+            "candidate_pixels": 608,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      }
+    ],
+    "min": [
+      {
+        "image": "branch-erased.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 15784,
+            "candidate_pixels": 15749,
+            "reference_interior_pixels": 13446,
+            "candidate_interior_pixels": 13422,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 6578,
+            "candidate_pixels": 6604,
+            "reference_interior_pixels": 5008,
+            "candidate_interior_pixels": 5030,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 1370,
+            "candidate_pixels": 1370,
+            "reference_interior_pixels": 742,
+            "candidate_interior_pixels": 742,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 104,
+            "candidate_pixels": 104,
+            "reference_interior_pixels": 60,
+            "candidate_interior_pixels": 60,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 104,
+            "candidate_pixels": 106,
+            "reference_interior_pixels": 60,
+            "candidate_interior_pixels": 62,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "build-preview.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 25,
+            "candidate_pixels": 13,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 5024,
+            "candidate_pixels": 5024,
+            "reference_interior_pixels": 1516,
+            "candidate_interior_pixels": 1516,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "building-while-running.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 27314,
+            "candidate_pixels": 27267,
+            "reference_interior_pixels": 23133,
+            "candidate_interior_pixels": 23096,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 6578,
+            "candidate_pixels": 6604,
+            "reference_interior_pixels": 5008,
+            "candidate_interior_pixels": 5030,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 2190,
+            "candidate_pixels": 2190,
+            "reference_interior_pixels": 1186,
+            "candidate_interior_pixels": 1186,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 238,
+            "candidate_pixels": 237,
+            "reference_interior_pixels": 134,
+            "candidate_interior_pixels": 133,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 397,
+            "candidate_pixels": 409,
+            "reference_interior_pixels": 173,
+            "candidate_interior_pixels": 177,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 1511,
+            "candidate_pixels": 1511,
+            "reference_interior_pixels": 368,
+            "candidate_interior_pixels": 368,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "debug-off.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 19957,
+            "candidate_pixels": 19924,
+            "reference_interior_pixels": 16822,
+            "candidate_interior_pixels": 16797,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 2758,
+            "candidate_pixels": 2758,
+            "reference_interior_pixels": 802,
+            "candidate_interior_pixels": 802,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "diagnostic-export.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 15782,
+            "candidate_pixels": 15747,
+            "reference_interior_pixels": 13446,
+            "candidate_interior_pixels": 13422,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 6578,
+            "candidate_pixels": 6604,
+            "reference_interior_pixels": 5008,
+            "candidate_interior_pixels": 5030,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 1396,
+            "candidate_pixels": 1396,
+            "reference_interior_pixels": 746,
+            "candidate_interior_pixels": 746,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 104,
+            "candidate_pixels": 104,
+            "reference_interior_pixels": 60,
+            "candidate_interior_pixels": 60,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 104,
+            "candidate_pixels": 106,
+            "reference_interior_pixels": 60,
+            "candidate_interior_pixels": 62,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "drag-branch.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 19611,
+            "candidate_pixels": 19580,
+            "reference_interior_pixels": 16486,
+            "candidate_interior_pixels": 16465,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 136,
+            "candidate_pixels": 136,
+            "reference_interior_pixels": 72,
+            "candidate_interior_pixels": 72,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 294,
+            "candidate_pixels": 306,
+            "reference_interior_pixels": 108,
+            "candidate_interior_pixels": 112,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 2658,
+            "candidate_pixels": 2658,
+            "reference_interior_pixels": 742,
+            "candidate_interior_pixels": 742,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "erase-preview.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 10149,
+            "candidate_pixels": 10135,
+            "reference_interior_pixels": 8360,
+            "candidate_interior_pixels": 8359,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 65,
+            "candidate_pixels": 65,
+            "reference_interior_pixels": 35,
+            "candidate_interior_pixels": 35,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 71,
+            "candidate_pixels": 72,
+            "reference_interior_pixels": 37,
+            "candidate_interior_pixels": 38,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 4040,
+            "candidate_pixels": 4040,
+            "reference_interior_pixels": 1134,
+            "candidate_interior_pixels": 1134,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "merge-priorities.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 26702,
+            "candidate_pixels": 26655,
+            "reference_interior_pixels": 21706,
+            "candidate_interior_pixels": 21669,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 9062,
+            "candidate_pixels": 9108,
+            "reference_interior_pixels": 6461,
+            "candidate_interior_pixels": 6500,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 338,
+            "candidate_pixels": 328,
+            "reference_interior_pixels": 168,
+            "candidate_interior_pixels": 168,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 281,
+            "candidate_pixels": 280,
+            "reference_interior_pixels": 159,
+            "candidate_interior_pixels": 158,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 182,
+            "candidate_pixels": 182,
+            "reference_interior_pixels": 52,
+            "candidate_interior_pixels": 52,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 3310,
+            "candidate_pixels": 3310,
+            "reference_interior_pixels": 908,
+            "candidate_interior_pixels": 908,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "merge-selection.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 19857,
+            "candidate_pixels": 19779,
+            "reference_interior_pixels": 15108,
+            "candidate_interior_pixels": 15044,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 5537,
+            "candidate_pixels": 5572,
+            "reference_interior_pixels": 3507,
+            "candidate_interior_pixels": 3534,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 252,
+            "candidate_pixels": 252,
+            "reference_interior_pixels": 96,
+            "candidate_interior_pixels": 96,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 210,
+            "candidate_pixels": 210,
+            "reference_interior_pixels": 108,
+            "candidate_interior_pixels": 108,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 358,
+            "candidate_pixels": 360,
+            "reference_interior_pixels": 100,
+            "candidate_interior_pixels": 102,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 540,
+            "candidate_pixels": 540,
+            "reference_interior_pixels": 105,
+            "candidate_interior_pixels": 105,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "panned.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 14053,
+            "candidate_pixels": 14041,
+            "reference_interior_pixels": 11690,
+            "candidate_interior_pixels": 11689,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 101,
+            "candidate_pixels": 101,
+            "reference_interior_pixels": 61,
+            "candidate_interior_pixels": 61,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 105,
+            "candidate_pixels": 107,
+            "reference_interior_pixels": 63,
+            "candidate_interior_pixels": 65,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 5329,
+            "candidate_pixels": 5329,
+            "reference_interior_pixels": 1496,
+            "candidate_interior_pixels": 1496,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "priority-merge-running.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 26702,
+            "candidate_pixels": 26655,
+            "reference_interior_pixels": 21706,
+            "candidate_interior_pixels": 21669,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 9059,
+            "candidate_pixels": 9104,
+            "reference_interior_pixels": 6459,
+            "candidate_interior_pixels": 6498,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 4317,
+            "candidate_pixels": 4232,
+            "reference_interior_pixels": 2184,
+            "candidate_interior_pixels": 2184,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 281,
+            "candidate_pixels": 280,
+            "reference_interior_pixels": 159,
+            "candidate_interior_pixels": 158,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 182,
+            "candidate_pixels": 182,
+            "reference_interior_pixels": 52,
+            "candidate_interior_pixels": 52,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 2804,
+            "candidate_pixels": 2804,
+            "reference_interior_pixels": 720,
+            "candidate_interior_pixels": 720,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "rejected-input.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 3589,
+            "candidate_pixels": 3580,
+            "reference_interior_pixels": 1424,
+            "candidate_interior_pixels": 1424,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 848,
+            "candidate_pixels": 858,
+            "reference_interior_pixels": 402,
+            "candidate_interior_pixels": 412,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 128,
+            "candidate_pixels": 128,
+            "reference_interior_pixels": 32,
+            "candidate_interior_pixels": 32,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 89,
+            "candidate_pixels": 88,
+            "reference_interior_pixels": 51,
+            "candidate_interior_pixels": 50,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 90,
+            "candidate_pixels": 90,
+            "reference_interior_pixels": 52,
+            "candidate_interior_pixels": 52,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 5185,
+            "candidate_pixels": 5185,
+            "reference_interior_pixels": 1056,
+            "candidate_interior_pixels": 1056,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-0.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 7809,
+            "candidate_pixels": 7740,
+            "reference_interior_pixels": 4843,
+            "candidate_interior_pixels": 4792,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 848,
+            "candidate_pixels": 864,
+            "reference_interior_pixels": 402,
+            "candidate_interior_pixels": 412,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 136,
+            "candidate_pixels": 136,
+            "reference_interior_pixels": 32,
+            "candidate_interior_pixels": 32,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 89,
+            "candidate_pixels": 88,
+            "reference_interior_pixels": 51,
+            "candidate_interior_pixels": 50,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 90,
+            "candidate_pixels": 90,
+            "reference_interior_pixels": 52,
+            "candidate_interior_pixels": 52,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-1.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 76759,
+            "candidate_pixels": 76669,
+            "reference_interior_pixels": 66709,
+            "candidate_interior_pixels": 66630,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 808,
+            "candidate_pixels": 808,
+            "reference_interior_pixels": 464,
+            "candidate_interior_pixels": 464,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 70,
+            "candidate_pixels": 70,
+            "reference_interior_pixels": 24,
+            "candidate_interior_pixels": 24,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 208,
+            "candidate_pixels": 212,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-2.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 32348,
+            "candidate_pixels": 32236,
+            "reference_interior_pixels": 25029,
+            "candidate_interior_pixels": 24927,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 1389,
+            "candidate_pixels": 1397,
+            "reference_interior_pixels": 880,
+            "candidate_interior_pixels": 886,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 338,
+            "candidate_pixels": 338,
+            "reference_interior_pixels": 132,
+            "candidate_interior_pixels": 132,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 130,
+            "candidate_pixels": 129,
+            "reference_interior_pixels": 60,
+            "candidate_interior_pixels": 59,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 182,
+            "candidate_pixels": 182,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-3.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 68240,
+            "candidate_pixels": 68106,
+            "reference_interior_pixels": 56595,
+            "candidate_interior_pixels": 56472,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 661,
+            "candidate_pixels": 634,
+            "reference_interior_pixels": 308,
+            "candidate_interior_pixels": 308,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 36,
+            "candidate_pixels": 34,
+            "reference_interior_pixels": 9,
+            "candidate_interior_pixels": 8,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 182,
+            "candidate_pixels": 182,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-4.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 76760,
+            "candidate_pixels": 76669,
+            "reference_interior_pixels": 66709,
+            "candidate_interior_pixels": 66630,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 10606,
+            "candidate_pixels": 10606,
+            "reference_interior_pixels": 5990,
+            "candidate_interior_pixels": 5990,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 70,
+            "candidate_pixels": 70,
+            "reference_interior_pixels": 24,
+            "candidate_interior_pixels": 24,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 208,
+            "candidate_pixels": 212,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-5.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 76759,
+            "candidate_pixels": 76669,
+            "reference_interior_pixels": 66709,
+            "candidate_interior_pixels": 66630,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 10535,
+            "candidate_pixels": 10535,
+            "reference_interior_pixels": 5955,
+            "candidate_interior_pixels": 5955,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 70,
+            "candidate_pixels": 70,
+            "reference_interior_pixels": 24,
+            "candidate_interior_pixels": 24,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 208,
+            "candidate_pixels": 212,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-6.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 20381,
+            "candidate_pixels": 20299,
+            "reference_interior_pixels": 15548,
+            "candidate_interior_pixels": 15480,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 5537,
+            "candidate_pixels": 5572,
+            "reference_interior_pixels": 3507,
+            "candidate_interior_pixels": 3534,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 318,
+            "candidate_pixels": 318,
+            "reference_interior_pixels": 120,
+            "candidate_interior_pixels": 120,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 210,
+            "candidate_pixels": 210,
+            "reference_interior_pixels": 108,
+            "candidate_interior_pixels": 108,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 358,
+            "candidate_pixels": 360,
+            "reference_interior_pixels": 100,
+            "candidate_interior_pixels": 102,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-7.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 29187,
+            "candidate_pixels": 29121,
+            "reference_interior_pixels": 23963,
+            "candidate_interior_pixels": 23907,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 9062,
+            "candidate_pixels": 9108,
+            "reference_interior_pixels": 6461,
+            "candidate_interior_pixels": 6500,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 508,
+            "candidate_pixels": 492,
+            "reference_interior_pixels": 252,
+            "candidate_interior_pixels": 252,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 281,
+            "candidate_pixels": 280,
+            "reference_interior_pixels": 159,
+            "candidate_interior_pixels": 158,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 182,
+            "candidate_pixels": 182,
+            "reference_interior_pixels": 52,
+            "candidate_interior_pixels": 52,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-8.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 29187,
+            "candidate_pixels": 29121,
+            "reference_interior_pixels": 23963,
+            "candidate_interior_pixels": 23907,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 9062,
+            "candidate_pixels": 9108,
+            "reference_interior_pixels": 6461,
+            "candidate_interior_pixels": 6500,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 397,
+            "candidate_pixels": 388,
+            "reference_interior_pixels": 200,
+            "candidate_interior_pixels": 200,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 105,
+            "candidate_pixels": 104,
+            "reference_interior_pixels": 55,
+            "candidate_interior_pixels": 54,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 358,
+            "candidate_pixels": 358,
+            "reference_interior_pixels": 156,
+            "candidate_interior_pixels": 156,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-9.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 25,
+            "candidate_pixels": 13,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "sources-and-queue.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 19970,
+            "candidate_pixels": 19934,
+            "reference_interior_pixels": 16822,
+            "candidate_interior_pixels": 16797,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 6578,
+            "candidate_pixels": 6604,
+            "reference_interior_pixels": 5008,
+            "candidate_interior_pixels": 5030,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 2098,
+            "candidate_pixels": 2098,
+            "reference_interior_pixels": 1122,
+            "candidate_interior_pixels": 1122,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 136,
+            "candidate_pixels": 136,
+            "reference_interior_pixels": 72,
+            "candidate_interior_pixels": 72,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 308,
+            "candidate_pixels": 320,
+            "reference_interior_pixels": 120,
+            "candidate_interior_pixels": 124,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 2038,
+            "candidate_pixels": 2038,
+            "reference_interior_pixels": 497,
+            "candidate_interior_pixels": 497,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "split-selection.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 19855,
+            "candidate_pixels": 19779,
+            "reference_interior_pixels": 15108,
+            "candidate_interior_pixels": 15044,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 5537,
+            "candidate_pixels": 5572,
+            "reference_interior_pixels": 3507,
+            "candidate_interior_pixels": 3534,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 1986,
+            "candidate_pixels": 1986,
+            "reference_interior_pixels": 744,
+            "candidate_interior_pixels": 744,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 210,
+            "candidate_pixels": 210,
+            "reference_interior_pixels": 108,
+            "candidate_interior_pixels": 108,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 358,
+            "candidate_pixels": 360,
+            "reference_interior_pixels": 100,
+            "candidate_interior_pixels": 102,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 691,
+            "candidate_pixels": 691,
+            "reference_interior_pixels": 155,
+            "candidate_interior_pixels": 155,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "zoom-max.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 153346,
+            "candidate_pixels": 153339,
+            "reference_interior_pixels": 147540,
+            "candidate_interior_pixels": 147540,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 12544,
+            "candidate_pixels": 12544,
+            "reference_interior_pixels": 4036,
+            "candidate_interior_pixels": 4036,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "zoom-min.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 54,
+            "candidate_pixels": 42,
+            "reference_interior_pixels": 3,
+            "candidate_interior_pixels": 3,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 88,
+            "candidate_pixels": 88,
+            "reference_interior_pixels": 52,
+            "candidate_interior_pixels": 52,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 88,
+            "candidate_pixels": 88,
+            "reference_interior_pixels": 52,
+            "candidate_interior_pixels": 52,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 536,
+            "candidate_pixels": 536,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      }
+    ],
+    "large": [
+      {
+        "image": "branch-erased.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 41723,
+            "candidate_pixels": 41049,
+            "reference_interior_pixels": 37372,
+            "candidate_interior_pixels": 37352,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 18834,
+            "candidate_pixels": 18848,
+            "reference_interior_pixels": 16176,
+            "candidate_interior_pixels": 16192,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 4674,
+            "candidate_pixels": 4674,
+            "reference_interior_pixels": 3400,
+            "candidate_interior_pixels": 3400,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 284,
+            "candidate_pixels": 284,
+            "reference_interior_pixels": 208,
+            "candidate_interior_pixels": 208,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 284,
+            "candidate_pixels": 284,
+            "reference_interior_pixels": 208,
+            "candidate_interior_pixels": 208,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "build-preview.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 9,
+            "candidate_pixels": 1,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 8372,
+            "candidate_pixels": 8372,
+            "reference_interior_pixels": 2632,
+            "candidate_interior_pixels": 2632,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "building-while-running.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 73369,
+            "candidate_pixels": 72145,
+            "reference_interior_pixels": 65465,
+            "candidate_interior_pixels": 65436,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 18834,
+            "candidate_pixels": 18848,
+            "reference_interior_pixels": 16176,
+            "candidate_interior_pixels": 16192,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 7232,
+            "candidate_pixels": 7232,
+            "reference_interior_pixels": 5272,
+            "candidate_interior_pixels": 5272,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 644,
+            "candidate_pixels": 644,
+            "reference_interior_pixels": 456,
+            "candidate_interior_pixels": 456,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 962,
+            "candidate_pixels": 962,
+            "reference_interior_pixels": 568,
+            "candidate_interior_pixels": 568,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 2574,
+            "candidate_pixels": 2574,
+            "reference_interior_pixels": 677,
+            "candidate_interior_pixels": 677,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "debug-off.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 54737,
+            "candidate_pixels": 53807,
+            "reference_interior_pixels": 48741,
+            "candidate_interior_pixels": 48724,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 4672,
+            "candidate_pixels": 4672,
+            "reference_interior_pixels": 1440,
+            "candidate_interior_pixels": 1440,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "diagnostic-export.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 41723,
+            "candidate_pixels": 41049,
+            "reference_interior_pixels": 37372,
+            "candidate_interior_pixels": 37352,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 18834,
+            "candidate_pixels": 18848,
+            "reference_interior_pixels": 16176,
+            "candidate_interior_pixels": 16192,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 4434,
+            "candidate_pixels": 4434,
+            "reference_interior_pixels": 3182,
+            "candidate_interior_pixels": 3182,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 284,
+            "candidate_pixels": 284,
+            "reference_interior_pixels": 208,
+            "candidate_interior_pixels": 208,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 284,
+            "candidate_pixels": 284,
+            "reference_interior_pixels": 208,
+            "candidate_interior_pixels": 208,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "drag-branch.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 54129,
+            "candidate_pixels": 53207,
+            "reference_interior_pixels": 48161,
+            "candidate_interior_pixels": 48148,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 360,
+            "candidate_pixels": 360,
+            "reference_interior_pixels": 248,
+            "candidate_interior_pixels": 248,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 678,
+            "candidate_pixels": 678,
+            "reference_interior_pixels": 360,
+            "candidate_interior_pixels": 360,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 4524,
+            "candidate_pixels": 4524,
+            "reference_interior_pixels": 1372,
+            "candidate_interior_pixels": 1372,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "erase-preview.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 49563,
+            "candidate_pixels": 48706,
+            "reference_interior_pixels": 43817,
+            "candidate_interior_pixels": 43817,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 112,
+            "candidate_pixels": 112,
+            "reference_interior_pixels": 64,
+            "candidate_interior_pixels": 64,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 11341,
+            "candidate_pixels": 11341,
+            "reference_interior_pixels": 3445,
+            "candidate_interior_pixels": 3445,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "merge-priorities.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 105314,
+            "candidate_pixels": 103541,
+            "reference_interior_pixels": 93868,
+            "candidate_interior_pixels": 93832,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 37673,
+            "candidate_pixels": 37696,
+            "reference_interior_pixels": 32355,
+            "candidate_interior_pixels": 32384,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 1296,
+            "candidate_pixels": 1296,
+            "reference_interior_pixels": 936,
+            "candidate_interior_pixels": 936,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 928,
+            "candidate_pixels": 928,
+            "reference_interior_pixels": 664,
+            "candidate_interior_pixels": 664,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 428,
+            "candidate_pixels": 428,
+            "reference_interior_pixels": 208,
+            "candidate_interior_pixels": 208,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 6815,
+            "candidate_pixels": 6815,
+            "reference_interior_pixels": 2067,
+            "candidate_interior_pixels": 2067,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "merge-selection.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 126791,
+            "candidate_pixels": 124717,
+            "reference_interior_pixels": 113332,
+            "candidate_interior_pixels": 113280,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 37673,
+            "candidate_pixels": 37696,
+            "reference_interior_pixels": 32355,
+            "candidate_interior_pixels": 32384,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 1728,
+            "candidate_pixels": 1728,
+            "reference_interior_pixels": 1248,
+            "candidate_interior_pixels": 1248,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 720,
+            "candidate_pixels": 720,
+            "reference_interior_pixels": 496,
+            "candidate_interior_pixels": 496,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 856,
+            "candidate_pixels": 856,
+            "reference_interior_pixels": 416,
+            "candidate_interior_pixels": 416,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 1500,
+            "candidate_pixels": 1500,
+            "reference_interior_pixels": 345,
+            "candidate_interior_pixels": 345,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "panned.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 61282,
+            "candidate_pixels": 60249,
+            "reference_interior_pixels": 54337,
+            "candidate_interior_pixels": 54337,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 284,
+            "candidate_pixels": 284,
+            "reference_interior_pixels": 208,
+            "candidate_interior_pixels": 208,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 284,
+            "candidate_pixels": 284,
+            "reference_interior_pixels": 208,
+            "candidate_interior_pixels": 208,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 13666,
+            "candidate_pixels": 13666,
+            "reference_interior_pixels": 4154,
+            "candidate_interior_pixels": 4154,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "priority-merge-running.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 105314,
+            "candidate_pixels": 103541,
+            "reference_interior_pixels": 93868,
+            "candidate_interior_pixels": 93832,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 37669,
+            "candidate_pixels": 37692,
+            "reference_interior_pixels": 32355,
+            "candidate_interior_pixels": 32384,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 17076,
+            "candidate_pixels": 17076,
+            "reference_interior_pixels": 12372,
+            "candidate_interior_pixels": 12372,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 928,
+            "candidate_pixels": 928,
+            "reference_interior_pixels": 664,
+            "candidate_interior_pixels": 664,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 428,
+            "candidate_pixels": 428,
+            "reference_interior_pixels": 208,
+            "candidate_interior_pixels": 208,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 6284,
+            "candidate_pixels": 6284,
+            "reference_interior_pixels": 1840,
+            "candidate_interior_pixels": 1840,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "rejected-input.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 71313,
+            "candidate_pixels": 71299,
+            "reference_interior_pixels": 62512,
+            "candidate_interior_pixels": 62512,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 12558,
+            "candidate_pixels": 12572,
+            "reference_interior_pixels": 10398,
+            "candidate_interior_pixels": 10412,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 1248,
+            "candidate_pixels": 1248,
+            "reference_interior_pixels": 832,
+            "candidate_interior_pixels": 832,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 196,
+            "candidate_pixels": 196,
+            "reference_interior_pixels": 136,
+            "candidate_interior_pixels": 136,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 196,
+            "candidate_pixels": 196,
+            "reference_interior_pixels": 136,
+            "candidate_interior_pixels": 136,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 19953,
+            "candidate_pixels": 19953,
+            "reference_interior_pixels": 5892,
+            "candidate_interior_pixels": 5892,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-0.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 87363,
+            "candidate_pixels": 87291,
+            "reference_interior_pixels": 77770,
+            "candidate_interior_pixels": 77712,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 12558,
+            "candidate_pixels": 12584,
+            "reference_interior_pixels": 10398,
+            "candidate_interior_pixels": 10424,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 1404,
+            "candidate_pixels": 1404,
+            "reference_interior_pixels": 936,
+            "candidate_interior_pixels": 936,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 196,
+            "candidate_pixels": 196,
+            "reference_interior_pixels": 136,
+            "candidate_interior_pixels": 136,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 196,
+            "candidate_pixels": 196,
+            "reference_interior_pixels": 136,
+            "candidate_interior_pixels": 136,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-1.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 168959,
+            "candidate_pixels": 166411,
+            "reference_interior_pixels": 151710,
+            "candidate_interior_pixels": 151624,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 1856,
+            "candidate_pixels": 1856,
+            "reference_interior_pixels": 1360,
+            "candidate_interior_pixels": 1360,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 152,
+            "candidate_pixels": 152,
+            "reference_interior_pixels": 80,
+            "candidate_interior_pixels": 80,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 288,
+            "candidate_pixels": 288,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-2.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 197522,
+            "candidate_pixels": 194510,
+            "reference_interior_pixels": 177228,
+            "candidate_interior_pixels": 177129,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 9419,
+            "candidate_pixels": 9424,
+            "reference_interior_pixels": 8092,
+            "candidate_interior_pixels": 8096,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 2552,
+            "candidate_pixels": 2552,
+            "reference_interior_pixels": 1870,
+            "candidate_interior_pixels": 1870,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 436,
+            "candidate_pixels": 436,
+            "reference_interior_pixels": 288,
+            "candidate_interior_pixels": 288,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 288,
+            "candidate_pixels": 288,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-3.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 251963,
+            "candidate_pixels": 248170,
+            "reference_interior_pixels": 226215,
+            "candidate_interior_pixels": 226087,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 3016,
+            "candidate_pixels": 3016,
+            "reference_interior_pixels": 2210,
+            "candidate_interior_pixels": 2210,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 152,
+            "candidate_pixels": 152,
+            "reference_interior_pixels": 80,
+            "candidate_interior_pixels": 80,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 288,
+            "candidate_pixels": 288,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-4.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 168960,
+            "candidate_pixels": 166411,
+            "reference_interior_pixels": 151710,
+            "candidate_interior_pixels": 151624,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 23824,
+            "candidate_pixels": 23824,
+            "reference_interior_pixels": 17128,
+            "candidate_interior_pixels": 17128,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 152,
+            "candidate_pixels": 152,
+            "reference_interior_pixels": 80,
+            "candidate_interior_pixels": 80,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 288,
+            "candidate_pixels": 288,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-5.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 168962,
+            "candidate_pixels": 166411,
+            "reference_interior_pixels": 151710,
+            "candidate_interior_pixels": 151624,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 24482,
+            "candidate_pixels": 24482,
+            "reference_interior_pixels": 17738,
+            "candidate_interior_pixels": 17738,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 152,
+            "candidate_pixels": 152,
+            "reference_interior_pixels": 80,
+            "candidate_interior_pixels": 80,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 288,
+            "candidate_pixels": 288,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-6.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 128306,
+            "candidate_pixels": 126209,
+            "reference_interior_pixels": 114747,
+            "candidate_interior_pixels": 114688,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 37673,
+            "candidate_pixels": 37696,
+            "reference_interior_pixels": 32355,
+            "candidate_interior_pixels": 32384,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 2320,
+            "candidate_pixels": 2320,
+            "reference_interior_pixels": 1700,
+            "candidate_interior_pixels": 1700,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 720,
+            "candidate_pixels": 720,
+            "reference_interior_pixels": 496,
+            "candidate_interior_pixels": 496,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 856,
+            "candidate_pixels": 856,
+            "reference_interior_pixels": 416,
+            "candidate_interior_pixels": 416,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-7.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 110443,
+            "candidate_pixels": 108617,
+            "reference_interior_pixels": 98734,
+            "candidate_interior_pixels": 98680,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 37673,
+            "candidate_pixels": 37696,
+            "reference_interior_pixels": 32355,
+            "candidate_interior_pixels": 32384,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 2088,
+            "candidate_pixels": 2088,
+            "reference_interior_pixels": 1530,
+            "candidate_interior_pixels": 1530,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 928,
+            "candidate_pixels": 928,
+            "reference_interior_pixels": 664,
+            "candidate_interior_pixels": 664,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 428,
+            "candidate_pixels": 428,
+            "reference_interior_pixels": 208,
+            "candidate_interior_pixels": 208,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-8.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 110443,
+            "candidate_pixels": 108617,
+            "reference_interior_pixels": 98734,
+            "candidate_interior_pixels": 98680,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 37673,
+            "candidate_pixels": 37696,
+            "reference_interior_pixels": 32355,
+            "candidate_interior_pixels": 32384,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 1624,
+            "candidate_pixels": 1624,
+            "reference_interior_pixels": 1190,
+            "candidate_interior_pixels": 1190,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 360,
+            "candidate_pixels": 360,
+            "reference_interior_pixels": 248,
+            "candidate_interior_pixels": 248,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 996,
+            "candidate_pixels": 996,
+            "reference_interior_pixels": 624,
+            "candidate_interior_pixels": 624,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "scene-9.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 9,
+            "candidate_pixels": 1,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "sources-and-queue.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 54737,
+            "candidate_pixels": 53807,
+            "reference_interior_pixels": 48741,
+            "candidate_interior_pixels": 48724,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 18834,
+            "candidate_pixels": 18848,
+            "reference_interior_pixels": 16176,
+            "candidate_interior_pixels": 16192,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 7046,
+            "candidate_pixels": 7046,
+            "reference_interior_pixels": 5058,
+            "candidate_interior_pixels": 5058,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 360,
+            "candidate_pixels": 360,
+            "reference_interior_pixels": 248,
+            "candidate_interior_pixels": 248,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 712,
+            "candidate_pixels": 712,
+            "reference_interior_pixels": 416,
+            "candidate_interior_pixels": 416,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 3558,
+            "candidate_pixels": 3558,
+            "reference_interior_pixels": 939,
+            "candidate_interior_pixels": 939,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "split-selection.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 126791,
+            "candidate_pixels": 124717,
+            "reference_interior_pixels": 113332,
+            "candidate_interior_pixels": 113280,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 37671,
+            "candidate_pixels": 37694,
+            "reference_interior_pixels": 32355,
+            "candidate_interior_pixels": 32384,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 14526,
+            "candidate_pixels": 14526,
+            "reference_interior_pixels": 10506,
+            "candidate_interior_pixels": 10506,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 720,
+            "candidate_pixels": 720,
+            "reference_interior_pixels": 496,
+            "candidate_interior_pixels": 496,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 856,
+            "candidate_pixels": 856,
+            "reference_interior_pixels": 416,
+            "candidate_interior_pixels": 416,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 2081,
+            "candidate_pixels": 2081,
+            "reference_interior_pixels": 603,
+            "candidate_interior_pixels": 603,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "zoom-max.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 363532,
+            "candidate_pixels": 363524,
+            "reference_interior_pixels": 349793,
+            "candidate_interior_pixels": 349793,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 1298,
+            "candidate_pixels": 1298,
+            "reference_interior_pixels": 1144,
+            "candidate_interior_pixels": 1144,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 31353,
+            "candidate_pixels": 31353,
+            "reference_interior_pixels": 10071,
+            "candidate_interior_pixels": 10071,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      },
+      {
+        "image": "zoom-min.png",
+        "masks": {
+          "belt": {
+            "reference_pixels": 54,
+            "candidate_pixels": 44,
+            "reference_interior_pixels": 3,
+            "candidate_interior_pixels": 3,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "source": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "item": {
+            "reference_pixels": 0,
+            "candidate_pixels": 0,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "entrance": {
+            "reference_pixels": 88,
+            "candidate_pixels": 88,
+            "reference_interior_pixels": 52,
+            "candidate_interior_pixels": 52,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "exit": {
+            "reference_pixels": 88,
+            "candidate_pixels": 88,
+            "reference_interior_pixels": 52,
+            "candidate_interior_pixels": 52,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          },
+          "selection": {
+            "reference_pixels": 824,
+            "candidate_pixels": 824,
+            "reference_interior_pixels": 0,
+            "candidate_interior_pixels": 0,
+            "unmatched_reference": 0,
+            "unmatched_candidate": 0
+          }
+        },
+        "tolerance_logical_pixels": 1
+      }
+    ]
+  }
+}
