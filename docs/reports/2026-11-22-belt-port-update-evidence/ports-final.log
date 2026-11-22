@@ -1,0 +1,19 @@
+[1m[92m   Compiling[0m rust_conveyor v0.1.1 (/Users/bytedance/home/Develop/PlayGround/RustConveyor)
+[1m[92m    Finished[0m ]8;;https://doc.rust-lang.org/cargo/reference/profiles.html#default-profiles\`test` profile [unoptimized + debuginfo]]8;;\ target(s) in 2.68s
+[1m[92m     Running[0m tests/belt_operation.rs (target/debug/deps/belt_operation-e3befa31e2044e13)
+
+running 11 tests
+test all_eighty_one_port_combinations_have_exactly_forty_four_legal_states ... ok
+test conflicting_repeated_cell_and_box_collision_reject_whole_build ... ok
+test two_inputs_two_outputs_keep_confirmed_input_and_extra_output ... ok
+test endpoint_turn_and_closed_extra_ports_use_opposite_neighbor_ports_only ... ok
+test same_gesture_opens_matching_extra_pair_without_iteration_or_history_order ... ok
+test deletion_processes_all_neighbors_once_and_uses_the_old_type ... ok
+test full_reconstruction_remaps_the_split_cursor_by_direction ... ok
+test every_actual_shape_change_clears_all_old_arms_and_noop_keeps_items ... ok
+test splitter_approaches_and_crosses_open_exit_while_other_exit_is_full ... ok
+test equivalent_ring_cuts_and_allocated_identities_have_identical_motion ... ok
+test a_junction_returning_to_itself_moves_equally_after_full_and_local_construction ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+

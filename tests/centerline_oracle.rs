@@ -218,9 +218,9 @@ fn junction_direction_reorder_retains_valid_hold_and_removed_approach_invalidate
             .merge_priorities(),
         &[2, 0]
     );
-    // Its old west incoming half-arm at J was removed.
+    // Both old input and output items belong to the changed cell.
     assert!(sim.locate(item).is_err());
-    assert_eq!(sim.stats().removed, 1);
+    assert_eq!(sim.stats().removed, 2);
     sim.validate().unwrap();
 }
 
@@ -306,13 +306,27 @@ fn public_policy_updates_reject_centerline_geometry_mismatch_before_mutating() {
     assert_eq!(sim.object(id).unwrap().entry, EntryPolicy::Single);
     assert_eq!(sim.object(id).unwrap().exit, ExitPolicy::Single);
     assert_eq!(sim.stats(), stats);
-    sim.set_input(
-        id,
-        0,
-        Input::Producer {
-            enabled: true,
-            quota: 1,
+    assert_eq!(
+        sim.set_input(
+            id,
+            0,
+            Input::Producer {
+                enabled: true,
+                quota: 1,
+            },
+        ),
+        Err(Error::UnsupportedObject)
+    );
+    sim.apply_centerline_delta(
+        CenterlineDelta {
+            cells: vec![],
+            sources: vec![rust_conveyor::centerline_delta::SourceChange {
+                position: Coord { x: -1, y: 0 },
+                before: false,
+                after: true,
+            }],
         },
+        None,
     )
     .unwrap();
     sim.step_centerline(None, None).unwrap();
@@ -346,7 +360,7 @@ fn merge_to_split_removes_deleted_hold() {
     sim.apply_centerline_delta(delta, None).unwrap();
     assert!(sim.locate(item).is_err());
     assert_eq!(sim.junction_state(jid).unwrap().hold, None);
-    assert_eq!(sim.stats().removed, 1);
+    assert_eq!(sim.stats().removed, 2);
     for _ in 0..10 {
         sim.step_centerline(None, None).unwrap();
         assert_eq!(sim.junction_state(jid).unwrap().hold, None);

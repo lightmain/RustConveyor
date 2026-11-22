@@ -38,6 +38,7 @@ pub enum Direction {
     West,
 }
 impl Direction {
+    pub const ALL: [Self; 4] = [Self::North, Self::East, Self::South, Self::West];
     pub fn opposite(self) -> Self {
         match self {
             Self::North => Self::South,
@@ -49,12 +50,70 @@ impl Direction {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PortState {
+    Closed,
+    Input,
+    Output,
+}
+impl PortState {
+    pub fn opposite(self) -> Self {
+        match self {
+            Self::Closed => Self::Closed,
+            Self::Input => Self::Output,
+            Self::Output => Self::Input,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Cell {
     pub position: Coord,
     pub inputs: [Option<Direction>; 3],
     pub outputs: [Option<Direction>; 3],
 }
 impl Cell {
+    pub fn ports(self) -> [PortState; 4] {
+        let mut ports = [PortState::Closed; 4];
+        for side in self.inputs.into_iter().flatten() {
+            ports[side as usize] = PortState::Input;
+        }
+        for side in self.outputs.into_iter().flatten() {
+            ports[side as usize] = PortState::Output;
+        }
+        ports
+    }
+    pub fn from_ports(position: Coord, ports: [PortState; 4]) -> Result<Self, Error> {
+        let mut cell = Self {
+            position,
+            inputs: [None; 3],
+            outputs: [None; 3],
+        };
+        let (mut inputs, mut outputs) = (0, 0);
+        for side in Direction::ALL {
+            match ports[side as usize] {
+                PortState::Closed => {}
+                PortState::Input => {
+                    if inputs == 3 {
+                        return Err(Error::InvalidCell);
+                    }
+                    cell.inputs[inputs] = Some(side);
+                    inputs += 1;
+                }
+                PortState::Output => {
+                    if outputs == 3 {
+                        return Err(Error::InvalidCell);
+                    }
+                    cell.outputs[outputs] = Some(side);
+                    outputs += 1;
+                }
+            }
+        }
+        cell.validate()?;
+        Ok(cell)
+    }
+    pub fn same_ports(self, other: Self) -> bool {
+        self.position == other.position && self.ports() == other.ports()
+    }
     pub fn ordinary(position: Coord, input: Direction, output: Direction) -> Self {
         Self {
             position,

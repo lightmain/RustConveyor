@@ -81,7 +81,19 @@ impl Cache {
         work: &mut PlanningWork,
     ) -> Result<FrameViews<'a>, Error> {
         if self.topology.is_none() {
-            let ids: Rc<Vec<_>> = Rc::new(sim.logical_ids().collect());
+            let mut ids: Vec<_> = sim.logical_ids().collect();
+            // Centerline scheduling uses physical endpoints, never allocated
+            // segment/arm identities. Abstract experiments keep explicit keys.
+            ids.sort_by_key(|&id| {
+                let o = sim.object(id).unwrap();
+                let endpoint = o.line_path().map(|p| {
+                    let first = p.first().unwrap().arm;
+                    let last = p.last().unwrap().arm;
+                    (first, last)
+                });
+                (endpoint.is_none(), endpoint, o.key)
+            });
+            let ids = Rc::new(ids);
             let slots: Rc<BTreeMap<_, _>> =
                 Rc::new(ids.iter().enumerate().map(|(i, &id)| (id, i)).collect());
             let mut terminals = Vec::new();
@@ -90,7 +102,9 @@ impl Cache {
             let mut branch = false;
             for (i, &id) in ids.iter().enumerate() {
                 let o = sim.segment_view(id)?;
-                branch |= o.is_centerline() || o.output_count() > 1 || o.input_count() > 2;
+                branch |= o.output_count() > 1
+                    || o.input_count() > 2
+                    || (o.is_centerline() && o.entry.is_merge());
                 if !matches!(o.output, Output::Downstream { .. }) {
                     terminals.push(i);
                 }

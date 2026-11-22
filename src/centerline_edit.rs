@@ -522,7 +522,7 @@ impl Simulator {
     }
     pub(super) fn edit_centerlines(
         &mut self,
-        delta: CenterlineDelta,
+        mut delta: CenterlineDelta,
         tx: &mut Transaction,
         work: &mut EditWork,
     ) -> Result<CenterlineChangeSet, Error> {
@@ -535,6 +535,7 @@ impl Simulator {
         work.commands = delta.cells.len() + delta.sources.len();
         let mut positions = BTreeSet::new();
         let mut old_arms = BTreeSet::new();
+        let mut clear_arms = BTreeSet::new();
         let mut desired = BTreeSet::new();
         let mut dirty = BTreeSet::new();
         for change in &delta.cells {
@@ -552,13 +553,20 @@ impl Simulator {
                     arm.position.neighbor(arm.side)?;
                 }
             }
+            if change.before == change.after {
+                continue;
+            }
             if let Some(cell) = change.before {
                 old_arms.extend(arms(cell));
+                if !change.after.is_some_and(|after| cell.same_ports(after)) {
+                    clear_arms.extend(arms(cell));
+                }
             }
             if let Some(cell) = change.after {
                 desired.extend(arms(cell));
             }
         }
+        delta.cells.retain(|c| c.before != c.after);
         let mut source_positions = BTreeSet::new();
         for change in &delta.sources {
             if !source_positions.insert(change.position)
@@ -624,6 +632,17 @@ impl Simulator {
                 base = boundary;
             }
         }
+        // Only a physical port change clears items. Clear also the
+        // arms that survive the change; geometry identity can still survive.
+        for &arm in &clear_arms {
+            let id = self.locate_arm(self.grid.arms[&arm])?.segment;
+            let o = self.objects.get_mut(&id).ok_or(Error::Invariant)?;
+            tx.save(id, o);
+            let removed = o.queue.len();
+            o.queue.clear(&mut tx.nodes);
+            self.scalars.stats.removed += removed as u64;
+            result.removed_items += removed;
+        }
         for &arm in old_arms.difference(&desired) {
             let arm_id = self.grid.arms[&arm];
             let guard_tail = self.grid.guard_heads.get(&arm_id).copied();
@@ -634,11 +653,7 @@ impl Simulator {
             let id = self.locate_arm(arm_id)?.segment;
             self.port_neighbors(id, &mut dirty);
             let mut o = self.retire(id, tx)?;
-            let removed = o.queue.len();
-            o.queue.clear(&mut tx.nodes);
             path(&mut o)?.retire(&mut tx.lines);
-            self.scalars.stats.removed += removed as u64;
-            result.removed_items += removed;
             result.removed_arms.push(arm_id);
             self.grid.arms.remove(&arm);
             tx.map_writes += 1;

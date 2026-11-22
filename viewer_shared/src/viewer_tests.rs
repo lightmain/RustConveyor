@@ -1,5 +1,134 @@
+use crate::model::{coord, rectangle, route};
 use crate::{Viewer, ViewerCommand, configure_context};
 use rust_conveyor::simulation::Fault;
+
+#[test]
+fn shared_gestures_delete_the_rectangle_and_replay_the_same_port_intents() {
+    for native in [false, true] {
+        let mut v = Viewer::new(9);
+        if native {
+            v.enable_native_canvas(egui::TextureId::User(1));
+        }
+        for y in -1..=1 {
+            v.commit_gesture(crate::Gesture {
+                start: coord(-1, y),
+                end: coord(1, y),
+                erase: false,
+                vertical_first: false,
+            });
+            assert!(!v.error);
+        }
+        assert_eq!(v.model.cells.len(), 9);
+        v.commit_gesture(crate::Gesture {
+            start: coord(-1, -1),
+            end: coord(1, 1),
+            erase: true,
+            vertical_first: false,
+        });
+        assert!(v.model.world.is_empty());
+        assert_eq!(rectangle(coord(1, 1), coord(-1, -1)).unwrap().len(), 9);
+        v.diagnostic_snapshot().replay().unwrap();
+    }
+}
+
+#[test]
+fn boxes_do_not_update_ports_and_endpoint_overwrite_clears_only_that_cell() {
+    use rust_conveyor::grid::{Direction as D, PortState as P};
+    let mut v = Viewer::new(9);
+    v.model
+        .build(&route(coord(14, 4), coord(16, 4), false), D::East)
+        .unwrap();
+    v.model
+        .seed_items(&[
+            (coord(15, 4), 0.375),
+            (coord(16, 4), 0.25),
+            (coord(16, 4), 0.75),
+        ])
+        .unwrap();
+    let ports = v.model.cells[&coord(16, 4)].ports();
+    v.model
+        .apply_patch([(coord(16, 3), Some(crate::Tile::Source))].into())
+        .unwrap();
+    assert_eq!(v.model.cells[&coord(16, 4)].ports(), ports);
+    assert_eq!(v.model.sim.stats().removed, 0);
+    v.model.erase(&[coord(16, 3)]).unwrap();
+    assert_eq!(v.model.cells[&coord(16, 4)].ports(), ports);
+    v.commit_gesture(crate::Gesture {
+        start: coord(16, 4),
+        end: coord(16, 3),
+        erase: false,
+        vertical_first: false,
+    });
+    assert!(!v.error);
+    assert_eq!(
+        v.model.cells[&coord(16, 4)].ports(),
+        [P::Output, P::Closed, P::Closed, P::Input]
+    );
+    assert_eq!(v.model.sim.stats().removed, 2);
+    assert_eq!(v.model.sim.stats().items, 1);
+    // Failed route through a box keeps all items and ports.
+    v.model
+        .apply_patch([(coord(17, 4), Some(crate::Tile::Source))].into())
+        .unwrap();
+    let before = v.model.sim.export().unwrap();
+    let cells = v.model.cells.clone();
+    v.commit_gesture(crate::Gesture {
+        start: coord(16, 4),
+        end: coord(17, 4),
+        erase: false,
+        vertical_first: false,
+    });
+    assert!(v.error);
+    assert_eq!(v.model.sim.export().unwrap(), before);
+    assert_eq!(v.model.cells, cells);
+    v.diagnostic_snapshot().replay().unwrap();
+}
+
+#[test]
+fn original_endpoint_gesture_at_sixteen_four_builds_and_runs_the_open_west_exit() {
+    use rust_conveyor::grid::Direction as D;
+    let mut v = Viewer::new(9);
+    for (start, end) in [(coord(16, 6), coord(16, 3)), (coord(16, 4), coord(14, 4))] {
+        v.commit_gesture(crate::Gesture {
+            start,
+            end,
+            erase: false,
+            vertical_first: false,
+        });
+        assert!(!v.error, "{}", v.message);
+    }
+    let cell = v.model.cells[&coord(16, 4)];
+    assert_eq!(cell.inputs[0], Some(D::South));
+    assert_eq!(
+        cell.outputs.into_iter().flatten().collect::<Vec<_>>(),
+        vec![D::North, D::West]
+    );
+    v.model
+        .apply_patch([(coord(13, 4), Some(crate::Tile::Source))].into())
+        .unwrap();
+    v.model
+        .seed_items(&[
+            (coord(16, 4), 0.25),
+            (coord(16, 4), 0.5),
+            (coord(16, 4), 0.75),
+            (coord(16, 3), 0.0),
+            (coord(16, 3), 0.25),
+            (coord(16, 3), 0.5),
+            (coord(16, 3), 0.75),
+            (coord(16, 3), 1.0),
+        ])
+        .unwrap();
+    let head = rust_conveyor::ItemId(1);
+    let before = v.model.sim.grid_point(head).unwrap();
+    v.model.step().unwrap();
+    assert!(v.model.sim.grid_point(head).unwrap()[1] < before[1]);
+    for _ in 0..180 {
+        v.model.step().unwrap();
+    }
+    assert!(v.model.sim.locate(head).is_err());
+    assert_eq!(v.model.sim.stats().consumed, 1);
+    v.diagnostic_snapshot().replay().unwrap();
+}
 
 #[test]
 fn stopped_core_halts_run_and_keeps_original_failure_in_both_drawing_modes() {

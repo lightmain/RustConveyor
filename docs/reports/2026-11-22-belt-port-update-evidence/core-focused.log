@@ -1,0 +1,67 @@
+[1m[92m    Finished[0m ]8;;https://doc.rust-lang.org/cargo/reference/profiles.html#default-profiles\`test` profile [unoptimized + debuginfo]]8;;\ target(s) in 0.14s
+[1m[92m     Running[0m tests/belt_operation.rs (target/debug/deps/belt_operation-e3befa31e2044e13)
+
+running 11 tests
+test conflicting_repeated_cell_and_box_collision_reject_whole_build ... ok
+test all_eighty_one_port_combinations_have_exactly_forty_four_legal_states ... ok
+test two_inputs_two_outputs_keep_confirmed_input_and_extra_output ... ok
+test endpoint_turn_and_closed_extra_ports_use_opposite_neighbor_ports_only ... ok
+test deletion_processes_all_neighbors_once_and_uses_the_old_type ... ok
+test same_gesture_opens_matching_extra_pair_without_iteration_or_history_order ... ok
+test full_reconstruction_remaps_the_split_cursor_by_direction ... ok
+test every_actual_shape_change_clears_all_old_arms_and_noop_keeps_items ... ok
+test splitter_approaches_and_crosses_open_exit_while_other_exit_is_full ... ok
+test equivalent_ring_cuts_and_allocated_identities_have_identical_motion ... ok
+test a_junction_returning_to_itself_moves_equally_after_full_and_local_construction ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+[1m[92m     Running[0m tests/centerline.rs (target/debug/deps/centerline-e5f4c078f5de3539)
+
+running 16 tests
+test junction_centers_are_shared_and_have_no_queue_object ... ok
+test deleted_neighbor_arm_removes_its_items_without_requiring_source_history ... ok
+test seeds_reject_short_merge_seams_atomically_without_a_tolerance_allowance ... ok
+test center_reservation_failure_stops_the_world ... ok
+test blocked_split_exit_does_not_lock_the_available_route ... ok
+test side_merge_and_side_split_move_continuously_through_the_center ... ok
+test only_reserved_merge_input_can_approach_inside_quarter_cell ... ok
+test changing_split_ports_clears_the_cell_and_keeps_a_valid_cursor ... ok
+test three_merge_inputs_have_only_one_inner_approach ... ok
+test shared_merge_split_segment_keeps_input_hold_and_output_cursor_independent ... ok
+test c1_handoff_failures_after_motion_and_commit_stop_the_world ... ok
+test maximum_frame_travel_stays_valid_across_half_cell_segments ... ok
+test half_cell_boundaries_keep_compensated_positions_through_rebuilds ... ok
+test empty_high_priority_entrance_does_not_block_and_edits_remap_by_direction ... ok
+test higher_priority_wins_and_equal_high_priorities_rotate ... ok
+test saturated_equal_priority_merges_rotate_without_losing_c1_capacity ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+[1m[92m     Running[0m tests/centerline_delta.rs (target/debug/deps/centerline_delta-70e50cd218d977c1)
+
+running 10 tests
+test delete_old_exit_keeps_zero_distance_item_on_the_deleted_arm ... ok
+test source_delta_changes_only_neighbor_ports_and_stale_input_is_rejected ... ok
+test exact_and_adjacent_ulp_center_boundaries_use_old_arm_ownership ... ok
+test reserved_merge_failure_stops_combined_edit_and_fresh_replay_matches ... ok
+test independent_edit_failure_stops_without_reusing_world ... ok
+test cycle_guards_are_stable_local_and_removed_when_opened ... ok
+test every_frame_failure_stops_with_original_error_and_no_recovery ... ok
+test local_delete_and_rebuild_preserve_positions_and_invalidate_old_identities ... ok
+test repeated_local_edits_preserve_compensated_sub_ulp_motion ... ok
+test fixed_m_edit_work_grows_with_height_and_repeated_edits_leave_no_seams ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.23s
+
+[1m[92m     Running[0m tests/centerline_oracle.rs (target/debug/deps/centerline_oracle-ade9f3dc2f95a1ba)
+
+running 5 tests
+test centerline_and_abstract_or_legacy_geometry_cannot_mix ... ok
+test public_policy_updates_reject_centerline_geometry_mismatch_before_mutating ... ok
+test merge_to_split_removes_deleted_hold ... ok
+test junction_direction_reorder_retains_valid_hold_and_removed_approach_invalidates_it ... ok
+test random_batches_match_independent_graph_and_full_builder_and_keep_remote_identities ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.64s
+

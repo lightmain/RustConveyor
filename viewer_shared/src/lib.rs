@@ -10,7 +10,7 @@ mod viewer_tests;
 
 use canvas::{CanvasFrame, CanvasPainter};
 use egui::{self, Color32, Pos2, Rect, Stroke, Vec2};
-use model::{Model, SCENES, Tile, TilePatch, coord, direction, draw_patch, route, vector};
+use model::{Model, SCENES, Tile, TilePatch, coord, rectangle, route, vector};
 use rust_conveyor::grid::{Cell, Coord, Direction};
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
@@ -577,33 +577,28 @@ impl Viewer {
             self.selected = Some(gesture.start);
             return;
         }
-        let mut patch = TilePatch::new();
-        let path = route(gesture.start, gesture.end, gesture.vertical_first);
-        if !gesture.erase
-            && self.tool == Tool::Belt
-            && path.len() > 1
-            && let Some(cell) = self.model.cells.get(&gesture.start)
-            && cell.inputs.contains(&Some(direction(path[0], path[1])))
-        {
-            self.error = true;
-            self.message = "不能从输入侧拉出分支；请选择前方或侧面".into();
-            return;
-        }
-        if gesture.erase {
-            for p in &path {
-                patch.insert(*p, None);
-            }
+        let path = if gesture.erase {
+            rectangle(gesture.start, gesture.end)
         } else {
-            match self.tool {
-                Tool::Source => {
-                    for &p in &path {
-                        patch.insert(p, Some(Tile::Source));
+            Ok(route(gesture.start, gesture.end, gesture.vertical_first))
+        };
+        let count = path.as_ref().map_or(0, Vec::len);
+        let result = path.and_then(|path| {
+            if gesture.erase {
+                self.model.erase(&path)
+            } else {
+                match self.tool {
+                    Tool::Source => {
+                        let mut patch = TilePatch::new();
+                        for &p in &path {
+                            patch.insert(p, Some(Tile::Source));
+                        }
+                        self.model.apply_patch(patch)
                     }
+                    Tool::Belt => self.model.build(&path, self.facing),
                 }
-                Tool::Belt => patch = draw_patch(&self.model.world, &path, self.facing),
             }
-        }
-        let result = self.model.apply_patch(patch);
+        });
         let timing = self.model.edit_timing;
         self.timing_ns[0] = elapsed_ns(start);
         self.timing_ns[1] = timing.prepare_ns;
@@ -617,7 +612,7 @@ impl Viewer {
                 self.message = format!(
                     "已{} {} 格 · 自动更新段边界",
                     if gesture.erase { "删除" } else { "建造" },
-                    path.len()
+                    count
                 );
             }
             Err(e) => {
@@ -767,7 +762,9 @@ impl Viewer {
             }
             match tile {
                 Tile::Source => self.paint_source(&painter, p),
-                Tile::Belt { .. } => self.paint_belt(&painter, self.model.cells[&p]),
+                Tile::Belt { .. } | Tile::Ports { .. } => {
+                    self.paint_belt(&painter, self.model.cells[&p])
+                }
             }
             if selected.is_some_and(|id| self.model.segment_at(p) == Some(id)) {
                 painter.rect_stroke(
@@ -856,8 +853,22 @@ impl Viewer {
             );
         }
         if let Some(g) = &self.gesture {
-            for p in route(g.start, g.end, g.vertical_first) {
-                let color = if g.erase {
+            let region = if g.erase {
+                rectangle(g.start, g.end)
+            } else {
+                Ok(route(g.start, g.end, g.vertical_first))
+            };
+            let preview = region.as_ref().map_err(Clone::clone).and_then(|path| {
+                if g.erase {
+                    self.model.plan_delete(path)
+                } else if self.tool == Tool::Belt {
+                    self.model.plan_build(path, self.facing)
+                } else {
+                    Ok(TilePatch::new())
+                }
+            });
+            for p in region.unwrap_or_default() {
+                let color = if g.erase || preview.is_err() {
                     Color32::from_rgba_unmultiplied(250, 97, 97, 90)
                 } else {
                     Color32::from_rgba_unmultiplied(96, 220, 193, 70)
@@ -869,6 +880,15 @@ impl Viewer {
                     Stroke::new(1.5_f32, if g.erase { Color32::LIGHT_RED } else { TEAL }),
                     egui::StrokeKind::Inside,
                 );
+            }
+            if let Ok(patch) = preview {
+                for (p, tile) in patch {
+                    if let Some(tile) = tile
+                        && let Ok(Some(cell)) = tile.cell(p)
+                    {
+                        self.paint_belt(&painter, cell);
+                    }
+                }
             }
         }
         let state = if self.running {
@@ -890,7 +910,7 @@ impl Viewer {
             egui::FontId::proportional(12.0),
             MUTED,
         );
-        let help = "拖拽建造 / 拉出分支   ·   Shift 切换拐弯   ·   右键拖拽删除";
+        let help = "拖拽建造 / 拉出分支   ·   Shift 切换拐弯   ·   右键拖拽方框删除";
         painter.text(
             rect.left_bottom() + Vec2::new(24.0, -43.0),
             egui::Align2::LEFT_BOTTOM,
@@ -1157,8 +1177,18 @@ pub fn from_args(args: &[String]) -> Option<Viewer> {
     }
     let loaded = args
         .windows(2)
-        .find(|a| a[0] == "--load-snapshot")
-        .map(|a| diagnostics::Snapshot::read(std::path::Path::new(&a[1])).and_then(|s| s.resume()));
+        .find(|a| a[0] == "--load-snapshot" || a[0] == "--load-layout")
+        .map(|a| {
+            diagnostics::Snapshot::read(std::path::Path::new(&a[1])).and_then(|s| {
+                let legacy = s.is_legacy() || a[0] == "--load-layout";
+                (if a[0] == "--load-layout" {
+                    s.import_layout()
+                } else {
+                    s.resume()
+                })
+                .map(|m| (m, legacy))
+            })
+        });
     let loaded = loaded.map(|result| {
         result.unwrap_or_else(|error| {
             eprintln!("LOAD SNAPSHOT FAILED: {error}");
@@ -1227,7 +1257,7 @@ pub fn from_args(args: &[String]) -> Option<Viewer> {
     }
     let scene = loaded
         .as_ref()
-        .and_then(|m| m.recorder.as_ref().map(|r| r.scene))
+        .and_then(|(m, _)| m.recorder.as_ref().map(|r| r.scene))
         .unwrap_or_else(|| {
             args.windows(2)
                 .find(|a| a[0] == "--scene")
@@ -1251,7 +1281,7 @@ pub fn from_args(args: &[String]) -> Option<Viewer> {
         .or_else(|| verify.as_ref().map(std::path::PathBuf::from))
         .unwrap_or_else(diagnostics::default_directory);
     let mut viewer = Viewer::new(scene);
-    if let Some(model) = loaded {
+    if let Some((model, legacy)) = loaded {
         viewer.model = model;
         viewer.selected = viewer
             .model
@@ -1259,7 +1289,11 @@ pub fn from_args(args: &[String]) -> Option<Viewer> {
             .iter()
             .find(|(_, cell)| cell.is_merge())
             .map(|(&p, _)| p);
-        viewer.message = "已用当前规则重放快照操作；点击运行继续观察".into();
+        viewer.message = if legacy {
+            "已迁移旧快照布局与物品；帧、计数、身份和游标重新初始化".into()
+        } else {
+            "已重放快照操作；点击运行继续观察".into()
+        };
     }
     viewer.snapshot_directory = snapshot_directory;
     if let Some(path) = verify {

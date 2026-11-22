@@ -648,6 +648,17 @@ impl Simulator {
         Ok(id)
     }
     pub fn set_input(&mut self, id: SegmentId, slot: usize, input: Input) -> Result<(), Error> {
+        if self.object(id)?.is_centerline() {
+            return Err(Error::UnsupportedObject);
+        }
+        self.set_input_derived(id, slot, input)
+    }
+    pub(crate) fn set_input_derived(
+        &mut self,
+        id: SegmentId,
+        slot: usize,
+        input: Input,
+    ) -> Result<(), Error> {
         self.ensure_running()?;
         let object = self.object(id)?;
         if slot >= object.input_count() {
@@ -725,6 +736,18 @@ impl Simulator {
         output: Output,
     ) -> Result<(), Error> {
         self.ensure_running()?;
+        if self.object(id)?.is_centerline() {
+            return Err(Error::UnsupportedObject);
+        }
+        self.set_port_output_derived(id, slot, output)
+    }
+    pub(crate) fn set_port_output_derived(
+        &mut self,
+        id: SegmentId,
+        slot: usize,
+        output: Output,
+    ) -> Result<(), Error> {
+        self.ensure_running()?;
         if matches!(self.object(id)?.output_at(slot)?, Output::Downstream { .. })
             || matches!(output, Output::Downstream { .. })
         {
@@ -751,6 +774,18 @@ impl Simulator {
         self.link_ports(upstream, 0, downstream, input)
     }
     pub fn link_ports(
+        &mut self,
+        upstream: SegmentId,
+        output: usize,
+        downstream: SegmentId,
+        input: usize,
+    ) -> Result<(), Error> {
+        if self.object(upstream)?.is_centerline() || self.object(downstream)?.is_centerline() {
+            return Err(Error::UnsupportedObject);
+        }
+        self.link_ports_derived(upstream, output, downstream, input)
+    }
+    pub(crate) fn link_ports_derived(
         &mut self,
         upstream: SegmentId,
         output: usize,

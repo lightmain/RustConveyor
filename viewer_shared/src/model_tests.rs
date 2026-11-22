@@ -52,13 +52,8 @@ fn dragging_creates_branch_and_erasing_rejoins() {
         .map(|(i, _, _)| (i, m.sim.grid_location(i).unwrap()))
         .collect();
     let stable_cell = m.sim.cell_at(coord(0, 0)).unwrap().0;
-    let mut world = m.world.clone();
-    draw_belts(
-        &mut world,
-        &route(coord(0, 0), coord(0, 3), false),
-        Direction::South,
-    );
-    m.apply_world(world).unwrap();
+    m.build(&route(coord(0, 0), coord(0, 3), false), Direction::South)
+        .unwrap();
     assert!(m.cells[&coord(0, 0)].is_split());
     assert_eq!(m.sim.stats().segments, 3);
     assert_eq!(m.sim.cell_at(coord(0, 0)).unwrap().0, stable_cell);
@@ -68,11 +63,8 @@ fn dragging_creates_branch_and_erasing_rejoins() {
         assert_eq!(after.cell, location.cell);
         assert!((after.progress - location.progress).abs() < 1e-9);
     }
-    let mut world = m.world.clone();
-    for y in 1..=3 {
-        world.remove(&coord(0, y));
-    }
-    m.apply_world(world).unwrap();
+    m.erase(&(1..=3).map(|y| coord(0, y)).collect::<Vec<_>>())
+        .unwrap();
     assert!(!m.cells[&coord(0, 0)].is_split());
     assert_eq!(m.sim.stats().segments, 1);
     m.validate_layout().unwrap();
@@ -170,7 +162,7 @@ fn deleting_occupied_cells_accounts_for_items_and_failed_edit_is_atomic() {
 }
 
 #[test]
-fn editing_a_moving_gap_ring_preserves_every_item_and_cell() {
+fn editing_a_moving_gap_ring_clears_only_the_changed_cell() {
     let mut m = Model::new(5).unwrap();
     for _ in 0..113 {
         m.step().unwrap();
@@ -182,16 +174,19 @@ fn editing_a_moving_gap_ring_preserves_every_item_and_cell() {
         .into_iter()
         .map(|(id, _, _)| (id, m.sim.grid_location(id).unwrap()))
         .collect();
-    let mut world = m.world.clone();
-    draw_belts(
-        &mut world,
-        &route(coord(0, 2), coord(-3, 2), false),
-        Direction::West,
-    );
-    m.apply_world(world).unwrap();
+    m.build(&route(coord(0, 2), coord(-3, 2), false), Direction::West)
+        .unwrap();
     assert_eq!(m.sim.stats().frame, 113);
-    assert_eq!(m.sim.stats().removed, 0);
+    let removed = before
+        .iter()
+        .filter(|(_, loc)| loc.position == coord(0, 2))
+        .count();
+    assert_eq!(m.sim.stats().removed, removed as u64);
     for (id, location) in before {
+        if location.position == coord(0, 2) {
+            assert!(m.sim.locate(id).is_err());
+            continue;
+        }
         let after = m.sim.grid_location(id).unwrap();
         assert_eq!(after.cell, location.cell);
         assert!((after.progress - location.progress).abs() < 1e-9);
@@ -278,14 +273,17 @@ fn diagnostic_failed_edit_is_frozen_after_more_steps_and_edits() {
     for _ in 0..17 {
         m.step().unwrap();
     }
-    let mut invalid = m.world.clone();
-    invalid.insert(coord(10, -1), Tile::Source);
-    draw_belts(
-        &mut invalid,
-        &route(coord(10, 0), coord(10, 2), false),
-        Direction::South,
-    );
-    let error = m.apply_world(invalid).unwrap_err();
+    let error = m
+        .apply_patch(
+            [(
+                coord(10, 0),
+                Some(Tile::Ports {
+                    ports: [rust_conveyor::grid::PortState::Input; 4],
+                }),
+            )]
+            .into(),
+        )
+        .unwrap_err();
     let frozen = m
         .recorder
         .as_ref()
@@ -387,9 +385,7 @@ fn fed_full_ring_has_no_extra_node_slot_and_feeder_removal_rejoins() {
         })
         .count();
     assert!(count <= 112, "ring accepted {count} items");
-    let mut world = m.world.clone();
-    world.remove(&coord(-1, 2));
-    m.apply_world(world).unwrap();
+    m.erase(&[coord(-1, 2)]).unwrap();
     assert!(!m.cells[&coord(0, 2)].is_merge());
     m.validate_layout().unwrap();
     for _ in 0..120 {
@@ -538,7 +534,7 @@ fn user_snapshot_layout_with_unequal_input_lengths_rotates_with_current_behavior
 }
 
 #[test]
-fn patch_cleanup_rederives_neighbors_and_preserves_remote_identities() {
+fn player_delete_updates_neighbors_and_preserves_remote_identities() {
     let mut m = Model::new(9).unwrap();
     m.apply_patch(draw_patch(
         &m.world,
@@ -567,10 +563,9 @@ fn patch_cleanup_rederives_neighbors_and_preserves_remote_identities() {
     .unwrap();
     let remote_id = m.segment_at(remote).unwrap();
     let remote_cell = m.sim.cell_at(remote).unwrap().0;
-    m.apply_patch([(coord(0, 1), None), (coord(0, 2), None)].into())
-        .unwrap();
+    m.erase(&[coord(0, 1), coord(0, 2)]).unwrap();
     assert!(!m.cells[&coord(0, 0)].is_split());
-    assert!(matches!(&m.world[&coord(0, 0)], Tile::Belt { branches, .. } if branches.is_empty()));
+    assert!(matches!(&m.world[&coord(0, 0)], Tile::Ports { .. }));
     assert_eq!(m.segment_at(remote), Some(remote_id));
     assert_eq!(m.sim.cell_at(remote).unwrap().0, remote_cell);
     assert!(m.last_patch_work <= 100);
@@ -640,19 +635,64 @@ fn ten_thousand_successful_and_failed_patches_keep_history_and_indices_bounded()
 }
 
 #[test]
-fn schema_two_allows_operation_replay_and_refuses_strict_layout_comparison() {
+fn legacy_schema_refuses_replay_and_explicitly_migrates_final_physical_state() {
     use crate::diagnostics::Snapshot;
-    let mut m = Model::new(5).unwrap();
+    let mut m = Model::new(0).unwrap();
     m.step().unwrap();
     m.apply_patch([(coord(-1, 2), Some(Tile::Source))].into())
         .unwrap();
     let mut value = serde_json::to_value(Snapshot::capture(&m, None)).unwrap();
-    value["schema"] = 2.into();
+    value["schema"] = 3.into();
+    // A real legacy tile has only facing/input/branches; arm records retain
+    // the complete physical ports independently of that display shorthand.
+    for row in value["state"]["world"].as_array_mut().unwrap() {
+        let tile = &row[2];
+        if tile["kind"] == "ports" {
+            let ports = tile["ports"].as_array().unwrap();
+            let inputs: Vec<_> = ports
+                .iter()
+                .enumerate()
+                .filter(|(_, p)| p.as_u64() == Some(1))
+                .map(|(i, _)| i)
+                .collect();
+            let outputs: Vec<_> = ports
+                .iter()
+                .enumerate()
+                .filter(|(_, p)| p.as_u64() == Some(2))
+                .map(|(i, _)| i)
+                .collect();
+            row[2] = serde_json::json!({"kind":"belt","input":inputs[0],
+                "facing":outputs[0],"branches":outputs[1..]});
+        }
+    }
     value["state"]["frame"] = 999.into();
     let old = Snapshot::decode(&serde_json::to_vec(&value).unwrap()).unwrap();
-    assert!(old.replay().err().unwrap().contains("旧快照仅支持操作重放"));
-    assert_eq!(old.replay_operations().unwrap().sim.stats(), m.sim.stats());
-    Snapshot::capture(&old.resume().unwrap(), None)
-        .replay()
-        .unwrap();
+    assert!(old.replay().err().unwrap().contains("旧快照不支持严格重放"));
+    assert!(old.replay_operations().is_err());
+    let migrated = old.resume().unwrap();
+    assert_eq!(migrated.sim.stats().frame, 0);
+    assert_eq!(migrated.sim.stats().items, m.sim.stats().items);
+    assert_eq!(migrated.world, m.world);
+    let points = |m: &Model| {
+        let mut points: Vec<_> = m
+            .sim
+            .export()
+            .unwrap()
+            .iter()
+            .map(|i| m.sim.grid_point(i.0).unwrap())
+            .collect();
+        points.sort_by(|a, b| a[0].total_cmp(&b[0]).then(a[1].total_cmp(&b[1])));
+        points
+    };
+    assert!(
+        points(&migrated)
+            .iter()
+            .zip(points(&m))
+            .all(|(a, b)| a.iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-12))
+    );
+    Snapshot::capture(&migrated, None).replay().unwrap();
+    let layout = old.import_layout().unwrap();
+    assert_eq!(layout.world, m.world);
+    assert_eq!(layout.sim.stats().items, 0);
+    Snapshot::capture(&layout, None).replay().unwrap();
 }

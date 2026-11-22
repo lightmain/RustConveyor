@@ -1,0 +1,8 @@
+PASS UI assertion
+2026-11-22 21:31:30.150 conveyor_viewer[71545:2242045] error messaging the mach port for IMKCFRunLoopWakeUpReliable
+SCREENSHOT loaded-start.png
+SCREENSHOT loaded-step.png
+SNAPSHOT /tmp/rustconveyor-loaded-eframe/snapshot-1795354292252389000-frame-639.json
+PASS UI assertion
+PASS native grid UI: all presets, drag/branch, queue selection, sources, debug toggle, erase/rejoin
+PASS native grid UI: all presets, drag/branch, queue selection, sources, debug toggle, erase/rejoin

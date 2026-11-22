@@ -318,7 +318,7 @@ fn shared_merge_split_segment_keeps_input_hold_and_output_cursor_independent() {
 }
 
 #[test]
-fn deleting_another_split_arm_preserves_surviving_items_and_a_valid_cursor() {
+fn changing_split_ports_clears_the_cell_and_keeps_a_valid_cursor() {
     let mut cells = vec![
         Cell::ordinary(p(-1, 0), West, East),
         Cell::split3(p(0, 0), West, [East, North, South]),
@@ -344,13 +344,14 @@ fn deleting_another_split_arm_preserves_surviving_items_and_a_valid_cursor() {
         }
     }
     let item = departed.expect("third output receives an item");
-    let point = s.grid_point(item).unwrap();
+    assert_eq!(s.grid_location(item).unwrap().position, p(0, 0));
     cells.retain(|c| c.position != p(0, -1));
     cells[1] = Cell::split(p(0, 0), West, [East, South]);
     s.rebuild_centerlines(&cells, &[p(-2, 0), p(2, 0), p(0, 2)])
         .unwrap();
     let common = s.locate_cell(s.cell_at(p(0, 0)).unwrap().0).unwrap().0;
-    assert_eq!(s.grid_point(item).unwrap(), point);
+    assert!(s.locate(item).is_err());
+    assert!(s.stats().removed > 0);
     assert!(s.object(common).unwrap().output_priority < 2);
     for _ in 0..120 {
         s.step(None, None).unwrap();

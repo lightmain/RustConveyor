@@ -7,7 +7,7 @@ use std::collections::{BTreeSet, LinkedList};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-const SCHEMA: u32 = 3;
+const SCHEMA: u32 = 4;
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -18,12 +18,22 @@ pub enum TileData {
         input: usize,
         branches: Vec<usize>,
     },
+    Ports {
+        ports: [u8; 4],
+    },
 }
 impl TileData {
     fn from_tile(tile: &Tile) -> Self {
         let side = |d| SIDES.iter().position(|&s| s == d).unwrap();
         match tile {
             Tile::Source => Self::Source,
+            Tile::Ports { ports } => Self::Ports {
+                ports: ports.map(|p| match p {
+                    rust_conveyor::grid::PortState::Closed => 0,
+                    rust_conveyor::grid::PortState::Input => 1,
+                    rust_conveyor::grid::PortState::Output => 2,
+                }),
+            },
             Tile::Belt {
                 facing,
                 input,
@@ -39,6 +49,19 @@ impl TileData {
         let side = |i: usize| SIDES.get(i).copied().ok_or("无效方向编号".to_string());
         Ok(match self {
             Self::Source => Tile::Source,
+            Self::Ports { ports } => {
+                use rust_conveyor::grid::PortState as P;
+                let mut states = [P::Closed; 4];
+                for (i, &p) in ports.iter().enumerate() {
+                    states[i] = match p {
+                        0 => P::Closed,
+                        1 => P::Input,
+                        2 => P::Output,
+                        _ => return Err("无效端口状态".into()),
+                    };
+                }
+                Tile::Ports { ports: states }
+            }
             Self::Belt {
                 facing,
                 input,
@@ -52,6 +75,31 @@ impl TileData {
                     .collect::<Result<_, _>>()?,
             },
         })
+    }
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum EditIntent {
+    Build { path: Vec<[i32; 2]>, facing: usize },
+    Delete { region: Vec<[i32; 2]> },
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ItemPlacement {
+    cell: [i32; 2],
+    side: usize,
+    incoming: bool,
+    progress: f64,
+}
+impl ItemPlacement {
+    fn physical(&self) -> Result<(rust_conveyor::grid::LineArm, f64), String> {
+        Ok((
+            rust_conveyor::grid::LineArm {
+                position: coord(self.cell[0], self.cell[1]),
+                side: *SIDES.get(self.side).ok_or("无效方向编号")?,
+                incoming: self.incoming,
+            },
+            self.progress,
+        ))
     }
 }
 type Change = (i32, i32, Option<TileData>);
@@ -89,6 +137,14 @@ fn edited_patch(changes: &[Change]) -> Result<TilePatch, String> {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "operation", rename_all = "snake_case")]
 pub enum Operation {
+    SeedGrid {
+        items: Vec<(i32, i32, f64)>,
+    },
+    Gesture {
+        intent: EditIntent,
+        changes: Vec<Change>,
+        error: Option<String>,
+    },
     MergePriorities {
         cell: [i32; 2],
         levels: Vec<u32>,
@@ -102,6 +158,11 @@ pub enum Operation {
     Edit {
         changes: Vec<Change>,
         error: Option<String>,
+    },
+    /// A legacy snapshot imports its final geometry as a new initial state.
+    Import {
+        world: WorldData,
+        items: Vec<ItemPlacement>,
     },
 }
 pub struct Recorder {
@@ -333,6 +394,20 @@ pub struct Snapshot {
     pub view: Option<ViewContext>,
 }
 impl Snapshot {
+    pub fn is_legacy(&self) -> bool {
+        [2, 3].contains(&self.schema)
+    }
+    /// Deliberate layout-only import, useful when an old diagnostic lacks
+    /// enough information to recover tight item queues.
+    pub fn import_layout(&self) -> Result<Model, String> {
+        let mut layout = self.clone();
+        let state = layout.state.as_mut().ok_or("快照缺少最终布局")?;
+        state.items = 0;
+        for segment in &mut state.segments {
+            segment.queue.clear();
+        }
+        layout.migrate_legacy()
+    }
     pub fn capture(model: &Model, error: Option<String>) -> Self {
         let mut snapshot = Self::journal(model, error);
         let state = State::capture(model);
@@ -454,7 +529,9 @@ impl Snapshot {
     }
     pub fn replay(&self) -> Result<Model, String> {
         if self.schema != SCHEMA {
-            return Err("旧快照仅支持操作重放，请使用 --replay-updated 或 --load-snapshot".into());
+            return Err(
+                "旧快照不支持严格重放；--load-snapshot 显式迁移布局与物品，或使用原代码版本".into(),
+            );
         }
         let model = self.replay_operations()?;
         if let Some(expected) = &self.state {
@@ -472,9 +549,7 @@ impl Snapshot {
     /// remain strict; obsolete final item positions are deliberately ignored.
     pub fn replay_operations(&self) -> Result<Model, String> {
         let config = Config::default();
-        if ![2, SCHEMA].contains(&self.schema)
-            || self.config != [config.speed, config.dt, config.minimum]
-        {
+        if self.schema != SCHEMA || self.config != [config.speed, config.dt, config.minimum] {
             return Err("快照版本或模拟配置不兼容".into());
         }
         let mut model = Model::new(self.scene)?;
@@ -483,6 +558,50 @@ impl Snapshot {
         let mut last_error = None;
         for (i, operation) in self.operations.iter().enumerate() {
             match operation {
+                Operation::SeedGrid { items } => {
+                    model.seed_items(
+                        &items
+                            .iter()
+                            .map(|&(x, y, d)| (coord(x, y), d))
+                            .collect::<Vec<_>>(),
+                    )?;
+                    last_error = None;
+                }
+                Operation::Gesture {
+                    intent,
+                    changes,
+                    error,
+                } => {
+                    let prepared = model.intent_patch(intent);
+                    let actual_changes = prepared.as_ref().map(patch_data).unwrap_or_default();
+                    if actual_changes != *changes {
+                        return Err(format!("操作 {i}：手势推导的四口变更不一致"));
+                    }
+                    let actual = model.apply_intent(intent.clone()).err();
+                    if &actual != error {
+                        return Err(format!("操作 {i}：预期错误 {error:?}，实际 {actual:?}"));
+                    }
+                    last_error = actual;
+                }
+                Operation::Import { world, items } => {
+                    model = Model::new(9)?;
+                    model.recorder = None;
+                    let world = world
+                        .iter()
+                        .map(|(x, y, t)| Ok((coord(*x, *y), t.tile()?)))
+                        .collect::<Result<World, String>>()?;
+                    model.initialize(world)?;
+                    model
+                        .sim
+                        .seed_arm_items(
+                            &items
+                                .iter()
+                                .map(ItemPlacement::physical)
+                                .collect::<Result<Vec<_>, _>>()?,
+                        )
+                        .map_err(|e| format!("迁移物品失败：{e}"))?;
+                    last_error = None;
+                }
                 Operation::MergePriorities { cell, levels } => {
                     model.set_merge_priorities(coord(cell[0], cell[1]), levels)?;
                     last_error = None;
@@ -521,6 +640,9 @@ impl Snapshot {
         Ok(model)
     }
     pub fn resume(&self) -> Result<Model, String> {
+        if [2, 3].contains(&self.schema) {
+            return self.migrate_legacy();
+        }
         let mut model = self.replay_operations()?;
         model.recorder = Some(Recorder {
             scene: self.scene,
@@ -534,6 +656,94 @@ impl Snapshot {
                 operation_count: self.operations.len(),
                 view: self.view.clone(),
             });
+        }
+        Ok(model)
+    }
+    fn migrate_legacy(&self) -> Result<Model, String> {
+        let config = Config::default();
+        if self.config != [config.speed, config.dt, config.minimum] {
+            return Err("旧快照模拟配置不兼容，拒绝迁移".into());
+        }
+        let state = self
+            .state
+            .as_ref()
+            .ok_or("旧快照缺少最终布局，无法显式迁移；请使用原代码版本重放")?;
+        if state.validation_error.is_some() {
+            return Err("旧快照世界校验失败，不能迁移".into());
+        }
+        let world = state
+            .world
+            .iter()
+            .map(|(x, y, t)| Ok((coord(*x, *y), t.tile()?)))
+            .collect::<Result<World, String>>()?;
+        let mut world = crate::model::migrate_legacy_world(world)?;
+        let mut items = Vec::new();
+        let mut physical_ports = std::collections::BTreeMap::new();
+        for segment in &state.segments {
+            for arm in &segment.arm_records {
+                let ports = physical_ports
+                    .entry(coord(arm.cell[0], arm.cell[1]))
+                    .or_insert([rust_conveyor::grid::PortState::Closed; 4]);
+                let side = *SIDES.get(arm.side).ok_or("旧快照方向无效")?;
+                ports[side as usize] = if arm.incoming {
+                    rust_conveyor::grid::PortState::Input
+                } else {
+                    rust_conveyor::grid::PortState::Output
+                };
+            }
+            for item in &segment.queue {
+                if segment.arm_records.is_empty() {
+                    return Err("旧快照缺少物品所属半格臂，无法无歧义迁移；请使用原代码版本".into());
+                }
+                let rank =
+                    ((item.position * 2.0).floor() as usize).min(segment.arm_records.len() - 1);
+                let arm = &segment.arm_records[rank];
+                if arm.cell != item.cell {
+                    return Err("旧快照物品臂归属不一致，拒绝迁移".into());
+                }
+                items.push(ItemPlacement {
+                    cell: arm.cell,
+                    side: arm.side,
+                    incoming: arm.incoming,
+                    progress: item.position - rank as f64 * 0.5,
+                });
+            }
+        }
+        for (p, ports) in physical_ports {
+            let cell = rust_conveyor::grid::Cell::from_ports(p, ports)
+                .map_err(|e| format!("旧快照端口无效：{e}"))?;
+            world.insert(p, Tile::from_cell(cell));
+        }
+        if items.len() != state.items {
+            return Err("旧快照物品数与队列不符".into());
+        }
+        let mut model = Model::new(9)?;
+        model.recorder = None;
+        model.initialize(world)?;
+        model.sim.seed_arm_items(&items.iter().map(ItemPlacement::physical)
+            .collect::<Result<Vec<_>,_>>()?).map_err(|e| format!(
+                "旧快照物品位置无法满足当前间距，拒绝迁移：{e}；请使用原代码版本，或单独导入布局"))?;
+        model.recorder = Some(Recorder::new(9));
+        model
+            .recorder
+            .as_mut()
+            .unwrap()
+            .operations
+            .push_back(Operation::Import {
+                world: world_data(&model.world),
+                items,
+            });
+        for junction in &state.junctions {
+            let p = coord(junction.cell[0], junction.cell[1]);
+            if let Some(cell) = model.cells.get(&p).filter(|c| c.is_merge()) {
+                let levels: Vec<_> = cell
+                    .inputs
+                    .into_iter()
+                    .flatten()
+                    .map(|d| junction.levels[d as usize])
+                    .collect();
+                model.set_merge_priorities(p, &levels)?;
+            }
         }
         Ok(model)
     }

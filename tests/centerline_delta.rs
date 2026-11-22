@@ -95,10 +95,17 @@ fn every_frame_failure_stops_with_original_error_and_no_recovery() {
                 Cell::ordinary(Coord { x: 31, y: 30 }, D::West, D::South),
                 Cell::ordinary(Coord { x: 31, y: 31 }, D::North, D::West),
                 Cell::ordinary(Coord { x: 30, y: 31 }, D::East, D::North),
+                Cell::split(Coord { x: 40, y: 0 }, D::West, [D::East, D::South]),
+                Cell::ordinary(Coord { x: 41, y: 0 }, D::West, D::East),
+                Cell::ordinary(Coord { x: 40, y: 1 }, D::North, D::South),
             ]);
             sim.rebuild_centerlines(&cells, &[]).unwrap();
-            sim.seed_grid_items(&[(cell(1).position, 0.5), (cell(15).position, 1.0)])
-                .unwrap();
+            sim.seed_grid_items(&[
+                (cell(1).position, 0.5),
+                (cell(15).position, 1.0),
+                (Coord { x: 40, y: 0 }, 0.499),
+            ])
+            .unwrap();
             sim.apply_centerline_delta(
                 CenterlineDelta {
                     cells: vec![],
@@ -272,8 +279,8 @@ fn exact_and_adjacent_ulp_center_boundaries_use_old_arm_ownership() {
         let after = Cell::ordinary(cell(0).position, D::West, D::South);
         sim.apply_centerline_delta(change(Some(cell(0)), Some(after)), None)
             .unwrap();
-        assert_eq!(sim.stats().removed, u64::from(outgoing));
-        assert_eq!(sim.locate(item).is_err(), outgoing);
+        assert_eq!(sim.stats().removed, 1);
+        assert!(sim.locate(item).is_err());
         sim.validate().unwrap();
     }
 }

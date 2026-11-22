@@ -1,6 +1,6 @@
 use rust_conveyor::SegmentId;
 use rust_conveyor::centerline_delta::{CellChange, CenterlineDelta, SourceChange};
-use rust_conveyor::grid::{Cell, Coord, Direction};
+use rust_conveyor::grid::{Cell, Coord, Direction, PortState};
 use rust_conveyor::simulation::{Config, Simulator};
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Instant;
@@ -26,12 +26,51 @@ pub const SIDES: [Direction; 4] = [
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Tile {
+    /// Legacy import only. Published worlds always use explicit ports.
     Belt {
         facing: Direction,
         input: Direction,
         branches: Vec<Direction>,
     },
+    Ports {
+        ports: [PortState; 4],
+    },
     Source,
+}
+impl Tile {
+    pub fn from_cell(cell: Cell) -> Self {
+        Self::Ports {
+            ports: cell.ports(),
+        }
+    }
+    pub fn cell(&self, p: Coord) -> Result<Option<Cell>, String> {
+        match self {
+            Self::Source => Ok(None),
+            Self::Ports { ports } => Cell::from_ports(p, *ports)
+                .map(Some)
+                .map_err(|e| e.to_string()),
+            Self::Belt {
+                facing,
+                input,
+                branches,
+            } => {
+                if branches.len() > 2 {
+                    return Err("同一格最多三个出口".into());
+                }
+                let mut cell = Cell::ordinary(p, *input, *facing);
+                for (i, &d) in branches.iter().enumerate() {
+                    cell.outputs[i + 1] = Some(d);
+                }
+                let canonical = Cell::from_ports(p, cell.ports()).map_err(|e| e.to_string())?;
+                if canonical.inputs.into_iter().flatten().count() != 1
+                    || canonical.outputs.into_iter().flatten().count() != branches.len() + 1
+                {
+                    return Err("无效的传送带端口".into());
+                }
+                Ok(Some(canonical))
+            }
+        }
+    }
 }
 pub type World = BTreeMap<Coord, Tile>;
 pub type TilePatch = BTreeMap<Coord, Option<Tile>>;
@@ -46,7 +85,9 @@ pub struct EditTiming {
 /// Headless measurement of the production patch, publication and recorder.
 /// Initial construction and CSV formatting are outside the samples.
 pub fn benchmark_centerline_edits() {
-    println!("kind,B,prepare_ns,core_ns,publish_ns,total_ns,derived_coords");
+    println!(
+        "kind,B,prepare_ns,core_ns,publish_ns,total_ns,changed_coords,arms,removed_items,splits,joins,map_writes"
+    );
     for power in 10..=16 {
         let n = 1 << power;
         let mut model = Model::new(9).unwrap();
@@ -56,22 +97,57 @@ pub fn benchmark_centerline_edits() {
             .unwrap();
         let p = coord(n / 2, 0);
         let tile = model.world[&p].clone();
+        model
+            .seed_items(&[(p, 0.25), (p, 0.75), (coord(0, 0), 0.5)])
+            .unwrap();
         for _ in 0..5 {
             for remove in [true, false] {
                 model
                     .apply_patch([(p, (!remove).then(|| tile.clone()))].into())
                     .unwrap();
                 let t = model.edit_timing;
+                let f = model.sim.last_attempt().unwrap();
                 println!(
-                    "{},{n},{},{},{},{},{}",
+                    "{},{n},{},{},{},{},{},{},{},{},{},{}",
                     if remove { "delete" } else { "create" },
                     t.prepare_ns,
                     t.core_ns,
                     t.publish_ns,
                     t.total_ns,
-                    model.last_patch_work
+                    model.last_patch_work,
+                    f.edit_work.arms,
+                    f.centerline_edit.as_ref().unwrap().removed_items,
+                    f.edit_work.splits,
+                    f.edit_work.joins,
+                    f.edit_work.map_writes
                 );
             }
+        }
+        for split in [true, false] {
+            let cell = if split {
+                Cell::split(p, Direction::West, [Direction::East, Direction::North])
+            } else {
+                Cell::ordinary(p, Direction::West, Direction::East)
+            };
+            model
+                .apply_patch([(p, Some(Tile::from_cell(cell)))].into())
+                .unwrap();
+            let t = model.edit_timing;
+            let f = model.sim.last_attempt().unwrap();
+            println!(
+                "{},{n},{},{},{},{},{},{},{},{},{},{}",
+                if split { "split" } else { "ordinary" },
+                t.prepare_ns,
+                t.core_ns,
+                t.publish_ns,
+                t.total_ns,
+                model.last_patch_work,
+                f.edit_work.arms,
+                f.centerline_edit.as_ref().unwrap().removed_items,
+                f.edit_work.splits,
+                f.edit_work.joins,
+                f.edit_work.map_writes
+            );
         }
         model.validate_layout().unwrap();
     }
@@ -122,15 +198,14 @@ pub fn route(start: Coord, end: Coord, vertical_first: bool) -> Vec<Coord> {
     result
 }
 
-/// An existing belt keeps its forward route. Dragging out another side adds
-/// an output; the derived cell becomes a splitter only while that branch exists.
-pub fn draw_belts(world: &mut World, path: &[Coord], facing: Direction) {
-    let patch = draw_patch(world, path, facing);
+/// Legacy preset/fixture construction, converted once at explicit import.
+pub(crate) fn draw_belts(world: &mut World, path: &[Coord], facing: Direction) {
+    let patch = legacy_draw_patch(world, path, facing);
     for (p, tile) in patch {
         world.insert(p, tile.unwrap());
     }
 }
-pub fn draw_patch(world: &World, path: &[Coord], facing: Direction) -> TilePatch {
+fn legacy_draw_patch(world: &World, path: &[Coord], facing: Direction) -> TilePatch {
     let mut patch = TilePatch::new();
     for (i, &p) in path.iter().enumerate() {
         let next = path.get(i + 1).map(|&n| direction(p, n));
@@ -155,6 +230,12 @@ pub fn draw_patch(world: &World, path: &[Coord], facing: Direction) -> TilePatch
                     branches.push(d);
                 }
             }
+            Some(Tile::Ports { ports }) => {
+                if let Some(d) = next {
+                    ports[d as usize] = PortState::Output;
+                }
+                ports[input as usize] = PortState::Input;
+            }
             None => {
                 let end_facing = if i > 0 {
                     direction(path[i - 1], p)
@@ -174,15 +255,70 @@ pub fn draw_patch(world: &World, path: &[Coord], facing: Direction) -> TilePatch
     }
     patch
 }
+pub fn build_patch(world: &World, path: &[Coord], facing: Direction) -> Result<TilePatch, String> {
+    let delta = rust_conveyor::belt_operation::build(
+        path,
+        facing,
+        |p| world.get(&p).and_then(|t| t.cell(p).ok().flatten()),
+        |p| matches!(world.get(&p), Some(Tile::Source)),
+    )
+    .map_err(|e| format!("建造未应用：{e}"))?;
+    Ok(delta_patch(delta))
+}
+// Convenience for fixtures whose paths are known to be valid.
+pub fn draw_patch(world: &World, path: &[Coord], facing: Direction) -> TilePatch {
+    build_patch(world, path, facing).expect("valid fixture route")
+}
+fn delta_patch(delta: CenterlineDelta) -> TilePatch {
+    delta
+        .cells
+        .into_iter()
+        .map(|c| (c.position, c.after.map(Tile::from_cell)))
+        .chain(
+            delta
+                .sources
+                .into_iter()
+                .map(|s| (s.position, s.after.then_some(Tile::Source))),
+        )
+        .collect()
+}
+pub fn rectangle(a: Coord, b: Coord) -> Result<Vec<Coord>, String> {
+    let width = a.x.abs_diff(b.x) as u64 + 1;
+    let height = a.y.abs_diff(b.y) as u64 + 1;
+    if width * height > 65536 {
+        return Err("删除区域最多 65536 格".into());
+    }
+    Ok((a.y.min(b.y)..=a.y.max(b.y))
+        .flat_map(|y| (a.x.min(b.x)..=a.x.max(b.x)).map(move |x| coord(x, y)))
+        .collect())
+}
 fn overlaid<'a>(world: &'a World, patch: &'a TilePatch, p: &Coord) -> Option<&'a Tile> {
     patch.get(p).map_or_else(|| world.get(p), Option::as_ref)
 }
-fn neighborhood(positions: impl Iterator<Item = Coord>) -> BTreeSet<Coord> {
-    positions
-        .flat_map(|p| std::iter::once(p).chain(SIDES.map(|d| neighbor(p, d))))
-        .collect()
+/// Explicit legacy-layout import. It is never invoked by player operations.
+pub(crate) fn migrate_legacy_world(mut world: World) -> Result<World, String> {
+    let occupied: BTreeSet<_> = world.keys().copied().collect();
+    for (&p, tile) in &mut world {
+        if let Tile::Belt { branches, .. } = tile {
+            branches.retain(|&d| occupied.contains(&neighbor(p, d)));
+        }
+    }
+    let mut result = World::new();
+    for (&p, tile) in &world {
+        result.insert(
+            p,
+            match tile {
+                Tile::Source => Tile::Source,
+                _ => Tile::from_cell(derive_cell(&world, &TilePatch::new(), p)?.ok_or("缺失格子")?),
+            },
+        );
+    }
+    Ok(result)
 }
 fn derive_cell(world: &World, patch: &TilePatch, p: Coord) -> Result<Option<Cell>, String> {
+    if let Some(tile @ Tile::Ports { .. }) = overlaid(world, patch, &p) {
+        return tile.cell(p);
+    }
     let Some(Tile::Belt {
         facing,
         input,
@@ -206,6 +342,9 @@ fn derive_cell(world: &World, patch: &TilePatch, p: Coord) -> Result<Option<Cell
             Some(Tile::Belt {
                 facing, branches, ..
             }) if *facing == d.opposite() || branches.contains(&d.opposite()) => inputs.push(d),
+            Some(Tile::Ports { ports }) if ports[d.opposite() as usize] == PortState::Output => {
+                inputs.push(d)
+            }
             _ => {}
         }
     }
@@ -341,6 +480,7 @@ impl Model {
     /// Explicit full input for small-world reference tests only.
     #[cfg(test)]
     pub fn apply_world(&mut self, world: World) -> Result<(), String> {
+        let world = migrate_legacy_world(world)?;
         let keys: BTreeSet<_> = self.world.keys().chain(world.keys()).copied().collect();
         let patch = keys
             .into_iter()
@@ -348,6 +488,73 @@ impl Model {
             .map(|p| (p, world.get(&p).cloned()))
             .collect();
         self.apply_patch(patch)
+    }
+    pub fn plan_build(&self, path: &[Coord], facing: Direction) -> Result<TilePatch, String> {
+        let delta = rust_conveyor::belt_operation::build(
+            path,
+            facing,
+            |p| self.sim.cell_at(p).map(|(_, c)| *c),
+            |p| matches!(self.world.get(&p), Some(Tile::Source)),
+        )
+        .map_err(|e| format!("建造未应用：{e}"))?;
+        Ok(delta_patch(delta))
+    }
+    pub fn plan_delete(&self, region: &[Coord]) -> Result<TilePatch, String> {
+        let delta = rust_conveyor::belt_operation::delete(
+            region,
+            |p| self.sim.cell_at(p).map(|(_, c)| *c),
+            |p| matches!(self.world.get(&p), Some(Tile::Source)),
+        )
+        .map_err(|e| format!("删除未应用：{e}"))?;
+        Ok(delta_patch(delta))
+    }
+    pub fn build(&mut self, path: &[Coord], facing: Direction) -> Result<(), String> {
+        self.apply_intent(crate::diagnostics::EditIntent::Build {
+            path: path.iter().map(|p| [p.x, p.y]).collect(),
+            facing: facing as usize,
+        })
+    }
+    pub fn erase(&mut self, region: &[Coord]) -> Result<(), String> {
+        self.apply_intent(crate::diagnostics::EditIntent::Delete {
+            region: region.iter().map(|p| [p.x, p.y]).collect(),
+        })
+    }
+    pub fn intent_patch(
+        &self,
+        intent: &crate::diagnostics::EditIntent,
+    ) -> Result<TilePatch, String> {
+        use crate::diagnostics::EditIntent;
+        match intent {
+            EditIntent::Build { path, facing } => self.plan_build(
+                &path.iter().map(|p| coord(p[0], p[1])).collect::<Vec<_>>(),
+                *SIDES.get(*facing).ok_or("无效方向编号")?,
+            ),
+            EditIntent::Delete { region } => {
+                self.plan_delete(&region.iter().map(|p| coord(p[0], p[1])).collect::<Vec<_>>())
+            }
+        }
+    }
+    pub fn apply_intent(&mut self, intent: crate::diagnostics::EditIntent) -> Result<(), String> {
+        let total = Instant::now();
+        self.edit_timing = EditTiming::default();
+        let prepared = self.intent_patch(&intent);
+        let changes = prepared
+            .as_ref()
+            .map(crate::diagnostics::patch_data)
+            .unwrap_or_default();
+        let result = prepared.and_then(|patch| self.apply_patch_inner(patch));
+        if let Some(recorder) = &mut self.recorder {
+            recorder
+                .operations
+                .push_back(crate::diagnostics::Operation::Gesture {
+                    intent,
+                    changes,
+                    error: result.as_ref().err().cloned(),
+                });
+            self.capture_failure(&result);
+        }
+        self.edit_timing.total_ns = nanos(total);
+        result
     }
     pub fn apply_patch(&mut self, patch: TilePatch) -> Result<(), String> {
         let total = Instant::now();
@@ -385,41 +592,15 @@ impl Model {
     fn apply_patch_inner(&mut self, mut patch: TilePatch) -> Result<(), String> {
         let prepare = Instant::now();
         patch.retain(|p, tile| tile.as_ref() != self.world.get(p));
-        let cleanup = neighborhood(patch.keys().copied());
-        self.last_patch_work = cleanup.len();
-        // Cleanup can change a neighboring belt's outputs. Re-derive the
-        // inputs in that belt's own neighborhood only after cleanup is done.
-        for p in cleanup {
-            if let Some(Tile::Belt {
-                facing,
-                input,
-                branches,
-            }) = overlaid(&self.world, &patch, &p)
-            {
-                let kept: Vec<_> = branches
-                    .iter()
-                    .copied()
-                    .filter(|&d| overlaid(&self.world, &patch, &neighbor(p, d)).is_some())
-                    .collect();
-                if &kept != branches {
-                    patch.insert(
-                        p,
-                        Some(Tile::Belt {
-                            facing: *facing,
-                            input: *input,
-                            branches: kept,
-                        }),
-                    );
-                }
-            }
-        }
-        let derived = neighborhood(patch.keys().copied());
-        self.last_patch_work += derived.len();
+        self.last_patch_work = patch.len();
         let mut delta = CenterlineDelta::default();
-        for p in derived {
-            let before = self.cells.get(&p).copied();
-            let after = derive_cell(&self.world, &patch, p)?;
-            if before != after {
+        for (&p, tile) in &mut patch {
+            let before = self.sim.cell_at(p).map(|(_, c)| *c);
+            let after = tile.as_ref().map(|t| t.cell(p)).transpose()?.flatten();
+            if let Some(c) = after {
+                *tile = Some(Tile::from_cell(c));
+            }
+            if before != after && !before.zip(after).is_some_and(|(a, b)| a.same_ports(b)) {
                 delta.cells.push(CellChange {
                     position: p,
                     before,
@@ -463,18 +644,11 @@ impl Model {
         self.edit_timing.publish_ns = nanos(publish);
         Ok(())
     }
-    fn initialize(&mut self, mut world: World) -> Result<(), String> {
-        // Remove dangling automatic branches, including when their belt/source
-        // is erased. A user's main facing survives even at an open endpoint.
-        let occupied: BTreeSet<_> = world.keys().copied().collect();
-        for (&p, tile) in &mut world {
-            if let Tile::Belt { branches, .. } = tile {
-                branches.retain(|&d| occupied.contains(&neighbor(p, d)));
-            }
-        }
+    pub(crate) fn initialize(&mut self, world: World) -> Result<(), String> {
+        let world = migrate_legacy_world(world)?;
         let mut cells = BTreeMap::new();
         for &p in world.keys() {
-            if let Some(cell) = derive_cell(&world, &TilePatch::new(), p)? {
+            if let Some(cell) = world[&p].cell(p)? {
                 cells.insert(p, cell);
             }
         }
@@ -500,6 +674,17 @@ impl Model {
             self.capture_failure(&result);
         }
         result
+    }
+    pub fn seed_items(&mut self, items: &[(Coord, f64)]) -> Result<(), String> {
+        self.sim.seed_grid_items(items).map_err(|e| e.to_string())?;
+        if let Some(recorder) = &mut self.recorder {
+            recorder
+                .operations
+                .push_back(crate::diagnostics::Operation::SeedGrid {
+                    items: items.iter().map(|(p, d)| (p.x, p.y, *d)).collect(),
+                });
+        }
+        Ok(())
     }
     pub fn set_merge_priorities(&mut self, p: Coord, levels: &[u32]) -> Result<(), String> {
         let id = self.segment_at(p).ok_or("未找到合并格")?;

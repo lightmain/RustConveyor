@@ -19,6 +19,7 @@ struct Candidate {
     downstream: Option<usize>,
     time: Distance,
     permit: Permit,
+    crossing: bool,
 }
 type Candidates = crate::inline_vec::InlineVec<Candidate, 3>;
 type Held = (Option<usize>, usize, Distance);
@@ -174,12 +175,26 @@ impl Planner<'_> {
     fn static_frontier(&mut self, i: usize) -> Result<Position, Error> {
         let o = self.views[i];
         self.work.boundary_queries += 1;
+        let mut start = if o.queue.is_empty() {
+            Distance::new(o.metric_length()).combine(self.minimum)
+        } else {
+            o.queue.remaining_distance(o.metric_length())
+        };
+        if o.queue.is_empty()
+            && o.exit == ExitPolicy::Single
+            && let Some(down) = self.ports[i].outputs[0]
+        {
+            let down = self.views[down];
+            if down.entry == EntryPolicy::Single {
+                start = Distance::new(o.metric_length()).combine(if down.queue.is_empty() {
+                    Distance::new(down.metric_length())
+                } else {
+                    down.queue.remaining_distance(down.metric_length())
+                });
+            }
+        }
         Ok(Position {
-            start: if o.queue.is_empty() {
-                Distance::new(o.metric_length()).combine(self.minimum)
-            } else {
-                o.queue.remaining_distance(o.metric_length())
-            },
+            start,
             curve: Curve::uniform(self.duration, false, &mut self.work),
         })
     }
@@ -203,6 +218,7 @@ impl Planner<'_> {
         for outlet in 0..o.output_count() {
             self.work.outlet_probes += 1;
             let target = o.output_at(outlet)?;
+            let mut crossing = false;
             let (time, permit) = match target {
                 Output::Free | Output::Consumer { enabled: false, .. } => continue,
                 Output::Consumer {
@@ -231,10 +247,13 @@ impl Planner<'_> {
                             frontier.start.combine(head).minus(self.minimum),
                             &mut self.work,
                         );
-                        if head.cmp(self.duration).is_le() && !curve.end().cmp(head).is_gt() {
+                        if !curve.end().cmp(head).is_gt() {
                             continue;
                         }
-                        let time = curve.arrival(head, &mut self.work).unwrap_or(head);
+                        let Some(time) = curve.arrival(head, &mut self.work) else {
+                            continue;
+                        };
+                        crossing = true;
                         (time, Permit::Transparent(frontier))
                     } else if o.exit == ExitPolicy::Single && entry == EntryPolicy::Single {
                         // A transparent seam constrains movement even if the
@@ -271,6 +290,7 @@ impl Planner<'_> {
                 downstream: self.ports[i].outputs[outlet],
                 time,
                 permit,
+                crossing,
             })?;
             self.work.candidates += 1;
         }
@@ -291,6 +311,8 @@ impl Planner<'_> {
             return Ok(Permit::Closed);
         }
         let mut best: Option<Position> = None;
+        let mut best_motion = Distance::default();
+        let head = o.queue.head_compensated().unwrap_or_default();
         let mut junction = o.exit.is_split();
         for outlet in 0..o.output_count() {
             if let Some(down) = self.ports[i].outputs[outlet] {
@@ -300,10 +322,16 @@ impl Planner<'_> {
                     continue;
                 }
                 let frontier = self.frontier(down)?;
-                if best
-                    .as_ref()
-                    .is_none_or(|p| frontier.end().cmp(p.end()).is_gt())
-                {
+                let movement = frontier
+                    .curve
+                    .follow(
+                        frontier.start.combine(head).minus(self.minimum),
+                        &mut self.work,
+                    )
+                    .end()
+                    .min(head);
+                if best.is_none() || movement.cmp(best_motion).is_gt() {
+                    best_motion = movement;
                     best = Some(frontier);
                 }
             }
@@ -435,6 +463,7 @@ impl Planner<'_> {
             }
             let candidate = &candidates[local][choice];
             if matches!(candidate.permit, Permit::Transparent(_))
+                && !candidate.crossing
                 && self.views[members[local]]
                     .queue
                     .head_compensated()
@@ -908,7 +937,57 @@ pub(crate) fn plan<'a>(
                 p.work.conservative_components += 1;
                 p.work.seeds += 1;
             }
+            let ordinary_cycle = cyclic
+                && components[component].iter().all(|&g| {
+                    groups[g].len() == 1 && {
+                        let o = p.views[groups[g][0]];
+                        o.is_centerline()
+                            && o.entry == EntryPolicy::Single
+                            && o.exit == ExitPolicy::Single
+                    }
+                });
+            if ordinary_cycle {
+                // Choose a physically movable seed, then propagate backwards
+                // around transparent seams. A storage cut must not delay the
+                // release of an existing gap by one frame.
+                let members: Vec<_> = components[component]
+                    .iter()
+                    .map(|&g| groups[g][0])
+                    .collect();
+                let mut seed = members[0];
+                for &i in &members {
+                    let o = p.views[i];
+                    let down = p.ports[i].outputs[0].ok_or(Error::Invariant)?;
+                    let frontier = p.static_frontier(down)?;
+                    if o.queue.is_empty()
+                        || o.queue
+                            .excess_compensated()
+                            .cmp(Distance::default())
+                            .is_gt()
+                        || frontier
+                            .start
+                            .combine(o.queue.head_compensated().unwrap_or_default())
+                            .minus(p.minimum)
+                            .cmp(Distance::default())
+                            .is_gt()
+                    {
+                        seed = i;
+                        break;
+                    }
+                }
+                let mut current = seed;
+                loop {
+                    p.batch(graph.group_of[current], &graph)?;
+                    current = p.ports[current].inputs[0].ok_or(Error::Invariant)?;
+                    if current == seed {
+                        break;
+                    }
+                }
+            }
             for &group in &components[component] {
+                if ordinary_cycle {
+                    continue;
+                }
                 p.batch(group, &graph)?;
                 // A merge with only direct producers has no source cohort.
                 for &i in &groups[group] {

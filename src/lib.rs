@@ -2,6 +2,7 @@
 pub mod allocation;
 pub mod alpha_bench;
 mod avl_rope;
+pub mod belt_operation;
 mod branch_plan;
 pub mod centerline_delta;
 mod distance;

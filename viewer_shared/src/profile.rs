@@ -1,5 +1,6 @@
 //! Opt-in real-window paired CPU measurements; never reports GPU time.
-use crate::{Gesture, Viewer, coord, draw_patch};
+use crate::model::draw_patch;
+use crate::{Gesture, Viewer, coord};
 use rust_conveyor::grid::Direction;
 use serde::Serialize;
 use std::{path::PathBuf, time::Instant};
@@ -129,7 +130,7 @@ impl Profile {
                     .into_iter()
                     .flat_map(|p| [0.125, 0.375, 0.625, 0.875].map(|v| (p, v)))
                     .collect();
-                viewer.model.sim.seed_grid_items(&seeds).unwrap();
+                viewer.model.seed_items(&seeds).unwrap();
             }
             if self.case == 3 {
                 viewer.fit = false;

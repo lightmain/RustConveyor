@@ -290,14 +290,31 @@ impl Verification {
             Action::Key(egui::Key::F),
             Action::Click("预设".into()),
             Action::Click("preset-0".into()),
-            Action::ExpectError(true),
             Action::Drag(coord(10, 0), coord(9, 0), PointerButton::Primary),
             Action::Check(|v| {
-                assert!(v.error);
-                assert!(v.message.contains("输入侧"));
+                use rust_conveyor::grid::Direction as D;
+                assert!(!v.error);
+                let c = v.model.cells[&coord(10, 0)];
+                assert_eq!(c.inputs[0], Some(D::East));
+                assert_eq!(c.outputs[0], Some(D::West));
                 assert_eq!(v.model.sim.stats().frame, 0);
             }),
-            Action::Capture("rejected-input.png".into()),
+            Action::Capture("input-side-overwrite.png".into()),
+            Action::Click("预设".into()),
+            Action::Click("preset-9".into()),
+            Action::Drag(coord(-1, -1), coord(1, -1), PointerButton::Primary),
+            Action::Drag(coord(-1, 0), coord(1, 0), PointerButton::Primary),
+            Action::Drag(coord(-1, 1), coord(1, 1), PointerButton::Primary),
+            Action::HoldDrag(coord(-1, -1), coord(1, 1), PointerButton::Secondary),
+            Action::Capture("rectangle-delete-preview.png".into()),
+            Action::ReleaseDrag(coord(1, 1), PointerButton::Secondary),
+            Action::Check(|v| {
+                assert!(v.model.world.is_empty());
+                crate::diagnostics::Snapshot::capture(&v.model, None)
+                    .replay()
+                    .unwrap();
+            }),
+            Action::Capture("rectangle-deleted.png".into()),
             Action::Click("重置".into()),
             Action::ExpectError(false),
         ]);

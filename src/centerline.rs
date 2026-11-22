@@ -306,7 +306,7 @@ impl Simulator {
             let head = path.first().unwrap().arm;
             let tail = path.last().unwrap().arm;
             if head.incoming && sources.contains(&head.position.neighbor(head.side)?) {
-                next.set_input(
+                next.set_input_derived(
                     id,
                     0,
                     Input::Producer {
@@ -322,8 +322,9 @@ impl Simulator {
                     incoming: true,
                 };
                 if sources.contains(&target.position) {
-                    next.set_output(
+                    next.set_port_output_derived(
                         id,
+                        0,
                         Output::Consumer {
                             enabled: true,
                             quota: 64,
@@ -331,7 +332,7 @@ impl Simulator {
                     )?;
                 } else if let Some(&arm_id) = next.grid.arms.get(&target) {
                     let down = next.locate_arm(arm_id)?.segment;
-                    next.link(id, down, 0)?;
+                    next.link_ports_derived(id, 0, down, 0)?;
                 }
             } else {
                 let cell = *next.cell_at(tail.position).unwrap().1;
@@ -347,7 +348,12 @@ impl Simulator {
                         .iter()
                         .position(|&d| d == Some(tail.side))
                         .unwrap();
-                    next.link_ports(id, output, down, if cell.is_merge() { input } else { 0 })?;
+                    next.link_ports_derived(
+                        id,
+                        output,
+                        down,
+                        if cell.is_merge() { input } else { 0 },
+                    )?;
                 }
             }
         }
@@ -370,6 +376,13 @@ impl Simulator {
                 let (position, rank) =
                     Self::line_position(o, o.queue.prefix_compensated(ordinal + 1)?);
                 let arm = o.line_path().unwrap().arm_at(rank)?.arm;
+                if !self
+                    .cell_at(arm.position)
+                    .zip(next.cell_at(arm.position))
+                    .is_some_and(|((_, before), (_, after))| before.same_ports(*after))
+                {
+                    continue;
+                }
                 if let Some(&arm_id) = next.grid.arms.get(&arm) {
                     let ArmLocation {
                         segment,
@@ -428,7 +441,12 @@ impl Simulator {
                                 .into();
                         }
                     } else {
-                        o.output_priority = old.output_priority % o.output_count();
+                        o.output_priority = before
+                            .outputs
+                            .get(old.output_priority)
+                            .and_then(|side| after.outputs.iter().position(|s| s == side))
+                            .unwrap_or(0)
+                            % o.output_count();
                     }
                     if entrance && o.entry.is_merge() {
                         o.node_hold = input_hold;
@@ -470,6 +488,41 @@ impl Simulator {
         let mut position = Distance::new(rank as f64 * 0.5);
         position.add(if incoming { progress } else { progress - 0.5 });
         Ok((segment, position))
+    }
+
+    /// Explicit physical import into an empty initial world. The half-cell
+    /// identity is required so junction items do not switch sides on loading.
+    pub fn seed_arm_items(&mut self, items: &[(LineArm, f64)]) -> Result<(), Error> {
+        self.ensure_running()?;
+        if self.stats().frame != 0 || self.stats().items != 0 || self.stats().initial != 0 {
+            return Err(Error::InvalidConfig);
+        }
+        let last = self
+            .scalars
+            .last_item
+            .checked_add(items.len() as u64)
+            .ok_or(Error::IdExhausted)?;
+        let mut positioned = Vec::new();
+        for (i, &(arm, progress)) in items.iter().enumerate() {
+            if !progress.is_finite() || !(0.0..=0.5).contains(&progress) {
+                return Err(Error::InvalidCell);
+            }
+            let arm_id = *self.grid.arms.get(&arm).ok_or(Error::InvalidCell)?;
+            let at = self.locate_arm(arm_id)?;
+            let mut position = Distance::new(at.rank as f64 * 0.5);
+            position.add(progress);
+            positioned.push((
+                ItemId(self.scalars.last_item + i as u64 + 1),
+                at.segment,
+                position,
+            ));
+        }
+        self.load_positioned_items(&positioned)?;
+        self.scalars.last_item = last;
+        self.scalars.stats.initial = items.len() as u64;
+        self.planning_cache.get_mut().invalidate();
+        self.collect_stats()?;
+        self.validate()
     }
 
     pub(crate) fn center_input_allowed(
