@@ -1,7 +1,8 @@
 use godot::builtin::{
-    PackedByteArray, PackedFloat64Array, PackedInt64Array, PackedVector3Array, VarDictionary,
+    PackedByteArray, PackedFloat32Array, PackedFloat64Array, PackedInt64Array, PackedVector3Array,
+    VarDictionary,
 };
-use godot::classes::RefCounted;
+use godot::classes::{RefCounted, Resource};
 use godot::prelude::*;
 use rust_conveyor::api::{
     Config, DeviceCommand, EntryPolicy, Error, Event, ExitPolicy, ItemId, Network, Seed, SeedGap,
@@ -104,6 +105,71 @@ fn commands(values: &PackedInt64Array, producer: bool) -> Result<Vec<DeviceComma
 
 #[godot_api]
 impl RustConveyorNetwork {
+    /// Stateless presentation helper; never reads or mutates the transport network.
+    /// The host reserves capacity and supplies transforms in the batch's local space.
+    #[func]
+    fn upload_multimesh(mut multimesh: Gd<Resource>, transforms: Array<Transform3D>) -> bool {
+        // Resource is included in the minimal godot-rust bindings. These few
+        // dynamic property accesses avoid enabling codegen for the entire engine.
+        if !multimesh.is_class("MultiMesh") {
+            return false;
+        }
+        let Ok(capacity) = multimesh.get("instance_count").try_to::<i32>() else {
+            return false;
+        };
+        let capacity = capacity as usize;
+        if transforms.len() > capacity
+            || multimesh.get("transform_format").try_to::<i32>().ok() != Some(1)
+            || multimesh.get("use_colors").try_to::<bool>().ok() != Some(false)
+            || multimesh.get("use_custom_data").try_to::<bool>().ok() != Some(false)
+        {
+            return false;
+        }
+        let Ok(mut mesh) = multimesh.get("mesh").try_to::<Gd<Resource>>() else {
+            return false;
+        };
+        let Ok(mesh_bounds) = mesh.call("get_aabb", &[]).try_to::<Aabb>() else {
+            return false;
+        };
+        let mut bounds = Aabb::default();
+        let mut buffer = PackedFloat32Array::new();
+        buffer.resize(capacity * 12);
+        let slots = buffer.as_mut_slice();
+        for (index, transform) in transforms.iter_shared().enumerate() {
+            let [x, y, z] = transform.basis.rows;
+            let origin = transform.origin;
+            slots[index * 12..index * 12 + 12].copy_from_slice(&[
+                x.x, x.y, x.z, origin.x, y.x, y.y, y.z, origin.y, z.x, z.y, z.z, origin.z,
+            ]);
+            let item_bounds = transform * mesh_bounds;
+            bounds = if index == 0 {
+                item_bounds
+            } else {
+                bounds.merge(item_bounds)
+            };
+        }
+        if !transforms.is_empty() {
+            // Rust and Godot may round transformed AABBs in different orders.
+            // Keep culling conservative at the scale of these float coordinates.
+            let scale = bounds
+                .position
+                .x
+                .abs()
+                .max(bounds.position.y.abs())
+                .max(bounds.position.z.abs())
+                .max(bounds.size.length())
+                .max(1.0);
+            bounds = bounds.grow(8.0 * f32::EPSILON * scale);
+        }
+        multimesh.set("buffer", &buffer.to_variant());
+        multimesh.set("custom_aabb", &bounds.to_variant());
+        multimesh.set(
+            "visible_instance_count",
+            &(transforms.len() as i32).to_variant(),
+        );
+        true
+    }
+
     #[func]
     fn set_identity_limit(&mut self, maximum: i64) -> VarDictionary {
         status((|| {

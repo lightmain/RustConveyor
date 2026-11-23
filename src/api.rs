@@ -133,6 +133,52 @@ pub struct Network {
     paths: path::Paths,
     routes: std::collections::BTreeMap<ItemId, RememberedRoute>,
 }
+
+#[cfg(test)]
+mod sequential_sample_tests {
+    use super::*;
+
+    #[test]
+    fn finite_page_reads_only_intersecting_queue_blocks() {
+        let mut network = Network::new(Config::default()).unwrap();
+        let key = SegmentKey(1);
+        let seeds: Vec<Seed> = (0..4096)
+            .map(|rank| Seed {
+                id: ItemId(rank + 1),
+                position: 1024.0 - rank as f64 * 0.25,
+            })
+            .collect();
+        network
+            .add_segment(SegmentSpec::new(key, 1024.0), &seeds)
+            .unwrap();
+        let checkpoint = network.snapshot().unwrap();
+        let before = crate::item_queue::read_work();
+        let page = network.sample(key, 0.0, 1024.0, 1024).unwrap();
+        let after = crate::item_queue::read_work();
+        assert_eq!(page.required, 4096);
+        assert_eq!(page.items.len(), 1024);
+        for (rank, item) in page.items.iter().enumerate() {
+            assert_eq!(item.id, seeds[rank].id);
+            assert_eq!(item.position, seeds[rank].position);
+        }
+        assert!(
+            after.nodes - before.nodes < 300,
+            "nodes={}",
+            after.nodes - before.nodes
+        );
+        assert!(
+            after.blocks - before.blocks < 30,
+            "blocks={}",
+            after.blocks - before.blocks
+        );
+        assert!(
+            after.items - before.items < 1500,
+            "items={}",
+            after.items - before.items
+        );
+        assert_eq!(network.snapshot().unwrap(), checkpoint);
+    }
+}
 impl Network {
     pub fn new(config: Config) -> Result<Self, Error> {
         Ok(Self {
@@ -746,7 +792,7 @@ impl Network {
         let (_, first, last) = self.ordinals(key, start, end)?;
         Ok(last - first)
     }
-    /// Downstream-to-upstream page. O(log items + limit log items), no export.
+    /// Downstream-to-upstream page; visit only intersecting queue subtrees.
     pub fn sample(
         &self,
         key: SegmentKey,
@@ -757,13 +803,15 @@ impl Network {
         let (id, first, last) = self.ordinals(key, start, end)?;
         let object = self.sim.object(id)?;
         let required = if start == end { 0 } else { last - first };
-        let mut items = Vec::with_capacity(required.min(limit));
-        for rank in first..first + required.min(limit) {
-            items.push(Sample {
-                id: object.queue.at(rank)?.0,
-                position: object.metric_length() - object.queue.prefix_distance(rank + 1)?,
-            });
-        }
+        let items = object
+            .queue
+            .range_prefixes(first, first + required.min(limit))?
+            .into_iter()
+            .map(|(id, prefix)| Sample {
+                id,
+                position: object.metric_length() - prefix.value(),
+            })
+            .collect();
         Ok(SamplePage { items, required })
     }
     /// Sample consecutive nonempty ranges with shared exact ordinal boundaries.
@@ -781,7 +829,8 @@ impl Network {
             self.ordinals(key, boundaries[0], *boundaries.last().unwrap())?;
         let object = self.sim.object(id)?;
         let mut reads = Journal::new(Index::default());
-        let mut pages = Vec::with_capacity(boundaries.len() - 1);
+        let lower = last;
+        let mut windows = Vec::with_capacity(boundaries.len() - 1);
         for (row, &end) in boundaries[1..].iter().enumerate() {
             if !end.is_finite() {
                 return Err(Error::InvalidConfig);
@@ -793,16 +842,34 @@ impl Network {
                     .queue
                     .boundary_ordinal(object.metric_length(), end, &mut reads)?
             };
-            let required = last - first;
-            let mut items = Vec::with_capacity(required.min(limit));
-            for rank in first..first + required.min(limit) {
-                items.push(Sample {
-                    id: object.queue.at(rank)?.0,
-                    position: object.metric_length() - object.queue.prefix_distance(rank + 1)?,
-                });
-            }
-            pages.push(SamplePage { items, required });
+            windows.push((first, last));
             last = first;
+        }
+        // Every item in this interval belongs to a requested row. When each
+        // row fits its own limit, walk the shared queue interval just once.
+        // Truncated rows keep independent finite reads; never fetch their tail.
+        let shared = if windows.iter().all(|&(first, last)| last - first <= limit) {
+            Some(object.queue.range_prefixes(upper, lower)?)
+        } else {
+            None
+        };
+        let mut pages = Vec::with_capacity(windows.len());
+        for (first, last) in windows {
+            let required = last - first;
+            let prefix_items = match &shared {
+                Some(items) => items[first - upper..last - upper].to_vec(),
+                None => object
+                    .queue
+                    .range_prefixes(first, first + required.min(limit))?,
+            };
+            let items = prefix_items
+                .into_iter()
+                .map(|(id, prefix)| Sample {
+                    id,
+                    position: object.metric_length() - prefix.value(),
+                })
+                .collect();
+            pages.push(SamplePage { items, required });
         }
         Ok(pages)
     }

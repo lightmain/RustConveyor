@@ -16,6 +16,11 @@ func _initialize() -> void:
 		push_error("set_identity_limit is missing from the bridge")
 		quit(1)
 		return
+	if not network.has_method("upload_multimesh"):
+		push_error("upload_multimesh is missing from the bridge")
+		quit(1)
+		return
+	_test_multimesh_upload(network)
 	_test_identity_limit()
 	if not _identity_limit_passed:
 		quit(1)
@@ -53,6 +58,37 @@ func _initialize() -> void:
 	assert(sample["ids"] == ids)
 	print("RustConveyor GDExtension contract passed")
 	quit(0)
+
+
+func _test_multimesh_upload(network: Object) -> void:
+	var mesh: BoxMesh = BoxMesh.new()
+	mesh.size = Vector3(0.1, 0.2, 0.3)
+	var batch: MultiMesh = MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = mesh
+	batch.instance_count = 8
+	var transforms: Array[Transform3D] = [
+		Transform3D(Basis.from_euler(Vector3(0.3, -0.4, 0.5)).scaled(Vector3(2, 1, 3)),
+			Vector3(-10, 4, 3)),
+		Transform3D(Basis.IDENTITY, Vector3(12, -2, 5))
+	]
+	assert(network.call("upload_multimesh", batch, transforms))
+	assert(batch.visible_instance_count == 2)
+	var expected: AABB = (transforms[0] * mesh.get_aabb()).merge(
+		transforms[1] * mesh.get_aabb())
+	assert(batch.custom_aabb.encloses(expected))
+	assert(expected.grow(0.0001).encloses(batch.custom_aabb))
+	if DisplayServer.get_name() != "headless":
+		for index: int in range(transforms.size()):
+			assert(batch.get_instance_transform(index).is_equal_approx(transforms[index]))
+	batch.instance_count = 1
+	assert(not network.call("upload_multimesh", batch, transforms))
+	transforms.resize(1)
+	assert(network.call("upload_multimesh", batch, transforms))
+	assert(batch.custom_aabb.encloses(transforms[0] * mesh.get_aabb()))
+	transforms.clear()
+	assert(network.call("upload_multimesh", batch, transforms))
+	assert(batch.visible_instance_count == 0)
 
 
 func _test_identity_limit() -> void:

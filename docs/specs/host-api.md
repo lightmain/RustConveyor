@@ -147,6 +147,25 @@ entirely by the host.
 
 ## 查询与快照
 
+### 本轮顺序读取优化
+
+状态：**当前规则，2026-11-23 已实现并通过核心、桥接、宿主回归及
+百万固定／移动图形窗口验收**。`sample` 和 `sample_adjacent_ranges`
+沿相交 AVL 子树与叶块读取有限页，避免每个返回矿石重复定位身份和前缀。
+保持现有补偿精度、懒压缩、下游到上游顺序、完整匹配数量与每行独立上限；
+区间归属仍采用精确 ordinal，显示位置沿用原前缀求和结果。
+不导出完整段，不访问无关叶块，也不推进网络或更新来源身份。
+节点／叶块访问按相交范围缩减；为保持原前缀的位级结果，返回矿石仍需
+沿祖先合并补偿项，算术工作保留 `O(K log B)`，不能视为严格线性遍历。
+这里 `K` 是返回矿石数，`B` 是队列叶块数。
+
+先补大队列有限页访问量与补偿／懒标记结果测试并实际确认失败，再实现；
+既有邻接、间隙、重复、行上限和只读契约继续验收。
+执行 `cargo test -p rust_conveyor`、`cargo test -p rust_conveyor_godot`、
+`cargo fmt --all -- --check` 和
+`cargo clippy -p rust_conveyor -p rust_conveyor_godot --all-targets -- -D warnings`；
+独立审查后安装 release 桥接并执行 ProjectFactory 完整和百万图形验证。
+
 区间采用 `[start,end)`；当 `end` 等于段长时包含最终出口。
 内部边界归属于下游区间。空区间返回零；不合法数值/越界返回错误。
 采样按下游到上游顺序返回，`required` 表示完整匹配数量，
@@ -238,6 +257,7 @@ bash godot/install.sh /path/to/game release
 | `sample_ranges(keys,starts,ends,limit)` | 一次提交多个区间；limit 为每区间上限 |
 | `set_display_geometry(data)` | 成批几何与未知来源方向；原子绑定可重建缓存 |
 | `sample_display_cells(indices,limit,offset)` | 每行有限采样；返回矿石编号、三维位置、行归属、边界及完整数量 |
+| `upload_multimesh(multimesh,transforms)` | 无运输状态的显示辅助；返回是否完成一次容量缓冲区上传 |
 | `snapshot` / `restore(bytes)` | `PackedByteArray` 完整逻辑检查点 |
 
 tick 的 `produced` / `consumed` 为三整数成交行 `[key,slot,item_id]`，
@@ -249,6 +269,15 @@ tick 的 `produced` / `consumed` 为三整数成交行 `[key,slot,item_id]`，
 `item_entry_route(id)` 成功返回 `ok`、`known`、当前 `segment` 和 `input`；
 未知来源时 `known=false,input=-1`，无效身份返回错误字典。
 `stats`、`capabilities` 与 `remove_segment` 同步提供查询和身份清理。
+
+`upload_multimesh` 为可选静态方法，接收具有 mesh 的 3D `MultiMesh` 和
+批次局部坐标的 typed `Array[Transform3D]`。调用方预留足够容量，关闭颜色及
+custom data；不支持的 Resource、格式、容量或缺失 mesh 返回 `false`，
+不写入缓冲区。调用方保证变换和变换后边界为有限值。
+成功时打包三行四列矩阵，一次上传完整容量，将 visible count 设为有效前缀长度，
+自定义 AABB 只合并有效实例，并保留坐标尺度相关的浮点舍入余量。
+空数组隐藏全部实例；辅助接口不要求 configure，不读取或修改运输网络。
+旧扩展缺少此方法时宿主可使用引擎逐实例提交。
 
 ### Layout Manifest
 

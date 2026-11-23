@@ -517,6 +517,78 @@ fn item_at_compensated(
     }
 }
 
+/// Append node-local prefixes without exposing lazy covers or walking unrelated
+/// leaves. Combine right prefixes on return in exactly prefix_state's order.
+fn range_prefixes(
+    node: &Link,
+    first: usize,
+    last: usize,
+    inherited_tight: bool,
+    minimum: f64,
+    result: &mut Vec<(ItemId, Distance)>,
+) {
+    if first == last {
+        return;
+    }
+    read(1, 0, 0);
+    let n = node.borrow();
+    let is_tight = inherited_tight || n.lazy;
+    let output_start = result.len();
+    match &n.kind {
+        Kind::Leaf { records, .. } => {
+            read(0, 1, last as u64);
+            let mut prefix = Distance::default();
+            for (rank, item) in records.iter().take(last).enumerate() {
+                prefix = if is_tight {
+                    Distance::scaled(rank + 1, minimum)
+                } else {
+                    prefix.combine(item.distance)
+                };
+                if rank >= first {
+                    result.push((item.id, prefix));
+                }
+            }
+        }
+        Kind::Branch { left, right } => {
+            read(1, 0, 0);
+            let left_summary = left.borrow().summary;
+            if first < left_summary.count {
+                range_prefixes(
+                    left,
+                    first,
+                    last.min(left_summary.count),
+                    is_tight,
+                    minimum,
+                    result,
+                );
+            }
+            if last > left_summary.count {
+                let right_start = result.len();
+                range_prefixes(
+                    right,
+                    first.saturating_sub(left_summary.count),
+                    last - left_summary.count,
+                    is_tight,
+                    minimum,
+                    result,
+                );
+                if !is_tight {
+                    for (_, prefix) in &mut result[right_start..] {
+                        *prefix = left_summary.distance.combine(*prefix);
+                    }
+                }
+            }
+            // A covered ancestor uses one scaled prefix, rather than combining
+            // independently rounded child products.
+            if is_tight {
+                for (offset, (_, prefix)) in result[output_start..].iter_mut().enumerate() {
+                    *prefix = Distance::scaled(first + offset + 1, minimum);
+                }
+            }
+        }
+    }
+}
+
 // Find first excess strictly larger than budget and cover its entire prefix.
 // Head-excluding zero-excess branches are skipped without opening leaves.
 fn compress_node(
@@ -779,6 +851,27 @@ impl ItemQueue {
             false,
             self.minimum,
         )
+    }
+    pub(crate) fn range_prefixes(
+        &self,
+        first: usize,
+        last: usize,
+    ) -> Result<Vec<(ItemId, Distance)>, Error> {
+        if first > last || last > self.len() {
+            return Err(Error::InvalidItem);
+        }
+        let mut result = Vec::with_capacity(last - first);
+        if first != last {
+            range_prefixes(
+                self.root.as_ref().ok_or(Error::InvalidItem)?,
+                first,
+                last,
+                false,
+                self.minimum,
+                &mut result,
+            );
+        }
+        Ok(result)
     }
     pub fn head_distance(&self) -> Option<f64> {
         self.at(0).ok().map(|x| x.1)
@@ -1233,6 +1326,57 @@ fn validate_node(
 #[cfg(test)]
 mod seam_tests {
     use super::*;
+
+    #[test]
+    fn sequential_prefixes_preserve_compensation_and_lazy_tree_state() {
+        let index = Index::default();
+        let mut journal = Journal::new(index);
+        let mut next = 0;
+        let queue = built(&[64; 16], &mut next, &mut journal);
+        let root = queue.root.as_ref().unwrap();
+        if let Kind::Branch { right, .. } = &root.borrow().kind {
+            tight(right, 0.25, &mut journal);
+        }
+        refresh(root, 0.25, &mut journal);
+        journal.commit();
+        let mut original = Vec::new();
+        records(root, false, &mut original);
+        let mut original_leaves = Vec::new();
+        leaves(root, &mut original_leaves);
+        let flags: Vec<bool> = original_leaves
+            .iter()
+            .map(|leaf| leaf.borrow().lazy)
+            .collect();
+        for (first, last) in [(0, 0), (0, 1024), (61, 67), (125, 701), (1000, 1024)] {
+            let expected: Vec<_> = (first..last)
+                .map(|rank| {
+                    let prefix = queue.prefix_compensated(rank + 1).unwrap();
+                    (
+                        queue.at(rank).unwrap().0,
+                        prefix.main.to_bits(),
+                        prefix.correction.to_bits(),
+                    )
+                })
+                .collect();
+            let actual: Vec<_> = queue
+                .range_prefixes(first, last)
+                .unwrap()
+                .into_iter()
+                .map(|(id, prefix)| (id, prefix.main.to_bits(), prefix.correction.to_bits()))
+                .collect();
+            assert_eq!(actual, expected, "range {first}..{last}");
+        }
+        let mut after = Vec::new();
+        records(root, false, &mut after);
+        assert_eq!(after, original);
+        assert_eq!(
+            flags,
+            original_leaves
+                .iter()
+                .map(|leaf| leaf.borrow().lazy)
+                .collect::<Vec<_>>()
+        );
+    }
 
     fn leaves(node: &Link, result: &mut Vec<Link>) {
         match &node.borrow().kind {
