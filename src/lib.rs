@@ -19,6 +19,11 @@ pub mod scenarios;
 pub mod segment;
 pub mod segment_view;
 pub mod simulation;
+/// Supported host-facing transport API. Experimental modules above are not
+/// part of this contract.
+pub mod api {
+    pub use crate::simulation::host_api::*;
+}
 pub mod topology;
 mod trajectory;
 

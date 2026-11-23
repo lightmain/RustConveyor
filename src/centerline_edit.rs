@@ -916,7 +916,9 @@ impl Simulator {
                 }
             }
         }
-        self.scalars.stats.blocks = self.grid.cells.len() as u64;
+        if !self.grid.arms.is_empty() {
+            self.scalars.stats.blocks = self.grid.cells.len() as u64;
+        }
         self.scalars.stats.height = self.heights.last_key_value().map_or(0, |(&h, _)| h);
         if self.scalars.stats.items as u64
             != self.scalars.stats.initial + self.scalars.stats.produced

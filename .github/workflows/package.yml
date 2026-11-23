@@ -1,0 +1,21 @@
+name: Package contract
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy -p rust_conveyor -p rust_conveyor_godot --all-targets -- -D warnings
+      - run: cargo test -p rust_conveyor
+      - run: cargo test -p rust_conveyor --release
+      - run: cargo build -p rust_conveyor_godot --release
+      - run: cargo package -p rust_conveyor

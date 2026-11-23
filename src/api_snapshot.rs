@@ -1,0 +1,410 @@
+//! Versioned little-endian logical checkpoints. No pointers or engine data.
+use super::*;
+use crate::distance::Distance;
+use crate::ports::{Input, Output};
+
+const MAGIC: &[u8; 8] = b"RCNV\x01\0\0\0";
+const WEIGHTED_MAGIC: &[u8; 8] = b"RCNV\x02\0\0\0";
+struct Writer(Vec<u8>);
+impl Writer {
+    fn u64(&mut self, value: u64) {
+        self.0.extend(value.to_le_bytes());
+    }
+    fn f64(&mut self, value: f64) {
+        self.u64(value.to_bits());
+    }
+    fn port(&mut self, kind: u64, key: u64, slot: u64) {
+        self.u64(kind);
+        self.u64(key);
+        self.u64(slot);
+    }
+}
+struct Reader<'a> {
+    bytes: &'a [u8],
+    at: usize,
+}
+impl Reader<'_> {
+    fn u64(&mut self) -> Result<u64, Error> {
+        let end = self.at.checked_add(8).ok_or(Error::InvalidConfig)?;
+        let chunk = self.bytes.get(self.at..end).ok_or(Error::InvalidConfig)?;
+        self.at = end;
+        Ok(u64::from_le_bytes(
+            chunk.try_into().map_err(|_| Error::InvalidConfig)?,
+        ))
+    }
+    fn f64(&mut self) -> Result<f64, Error> {
+        let value = f64::from_bits(self.u64()?);
+        if !value.is_finite() {
+            return Err(Error::InvalidConfig);
+        }
+        Ok(value)
+    }
+    fn size(&mut self) -> Result<usize, Error> {
+        usize::try_from(self.u64()?).map_err(|_| Error::InvalidConfig)
+    }
+    fn port(&mut self) -> Result<(u64, u64, usize), Error> {
+        Ok((self.u64()?, self.u64()?, self.size()?))
+    }
+    fn bounded_count(&mut self, record_bytes: usize) -> Result<usize, Error> {
+        let count = self.size()?;
+        if count > (self.bytes.len() - self.at) / record_bytes {
+            return Err(Error::InvalidConfig);
+        }
+        Ok(count)
+    }
+}
+struct Record {
+    key: SegmentKey,
+    inputs: [(u64, u64, usize); 3],
+    outputs: [(u64, u64, usize); 3],
+    cursor: usize,
+    output_cursor: usize,
+    hold: Option<(ItemId, usize)>,
+    levels: Vec<u32>,
+}
+
+impl Network {
+    /// A full checkpoint is an explicit O(items log items + segments) operation,
+    /// never performed implicitly by a tick or range query.
+    pub fn snapshot(&self) -> Result<Vec<u8>, Error> {
+        self.sim.ensure_running()?;
+        let extended = !self.paths.is_empty() || !self.routes.is_empty();
+        let mut out = Writer(if extended { WEIGHTED_MAGIC } else { MAGIC }.to_vec());
+        let config = self.config();
+        out.f64(config.speed);
+        out.f64(config.dt);
+        out.f64(config.minimum);
+        let stats = self.stats();
+        for value in [
+            stats.frame,
+            stats.initial,
+            stats.produced,
+            stats.consumed,
+            stats.transferred,
+            stats.removed,
+            self.sim.item_limit,
+            self.sim.scalars.last_item,
+            u64::from(self.sim.scalars.last_segment),
+            stats.objects as u64,
+        ] {
+            out.u64(value);
+        }
+        for id in self.sim.active_ids() {
+            let o = self.sim.object(id)?;
+            out.u64(self.key(id)?.0);
+            out.f64(o.metric_length());
+            out.u64(o.input_count() as u64);
+            out.u64(o.output_count() as u64);
+            out.u64(o.priority as u64);
+            out.u64(o.output_priority as u64);
+            out.u64(o.node_hold.map_or(0, |hold| hold.0.0));
+            out.u64(o.node_hold.map_or(0, |hold| hold.1 as u64));
+            out.u64(o.merge_levels.len() as u64);
+            for &level in o.merge_levels.iter() {
+                out.u64(u64::from(level));
+            }
+            for input in o.inputs {
+                match input {
+                    Input::Free => out.port(0, 0, 0),
+                    Input::Producer { enabled, quota } => {
+                        out.port(1 + u64::from(enabled), 0, quota as u64)
+                    }
+                    input => {
+                        let (source, slot) = input.source().ok_or(Error::Invariant)?;
+                        out.port(3, self.key(source)?.0, slot as u64);
+                    }
+                }
+            }
+            for slot in 0..3 {
+                let output = if slot < o.output_count() {
+                    o.output_at(slot)?
+                } else {
+                    Output::Free
+                };
+                match output {
+                    Output::Free => out.port(0, 0, 0),
+                    Output::Consumer { enabled, quota } => {
+                        out.port(1 + u64::from(enabled), 0, quota as u64)
+                    }
+                    Output::Downstream { segment, input } => {
+                        out.port(3, self.key(segment)?.0, input as u64)
+                    }
+                }
+            }
+            out.u64(o.queue.len() as u64);
+            for rank in 0..o.queue.len() {
+                let (item, gap) = o.queue.at_compensated(rank)?;
+                out.u64(item.0);
+                out.f64(gap.main);
+                out.f64(gap.correction);
+            }
+        }
+        if extended {
+            let routes: Vec<_> = self
+                .routes
+                .keys()
+                .map(|&item| {
+                    self.entry_route(item)
+                        .map(|route| route.map(|route| (item, route)))
+                })
+                .collect::<Result<Vec<_>, _>>()?
+                .into_iter()
+                .flatten()
+                .collect();
+            out.u64(routes.len() as u64);
+            for (item, route) in routes {
+                out.u64(item.0);
+                out.u64(route.segment.0);
+                out.u64(route.input as u64);
+            }
+            let records = self.paths.records();
+            out.u64(records.len() as u64);
+            for (key, pieces) in records {
+                out.u64(key.0);
+                out.u64(pieces.len() as u64);
+                for piece in pieces {
+                    out.u64(piece.id.0);
+                    out.f64(piece.length);
+                }
+            }
+        }
+        Ok(out.0)
+    }
+    /// Builds and validates a separate instance. The caller replaces its active
+    /// instance only after this succeeds; malformed input cannot mutate it.
+    pub fn restore(bytes: &[u8]) -> Result<Self, Error> {
+        let weighted = bytes.get(..8) == Some(WEIGHTED_MAGIC.as_slice());
+        if !weighted && bytes.get(..8) != Some(MAGIC.as_slice()) {
+            return Err(Error::InvalidConfig);
+        }
+        let mut input = Reader { bytes, at: 8 };
+        let mut net = Self::new(Config {
+            speed: input.f64()?,
+            dt: input.f64()?,
+            minimum: input.f64()?,
+        })?;
+        let frame = input.u64()?;
+        let initial = input.u64()?;
+        let produced = input.u64()?;
+        let consumed = input.u64()?;
+        let transferred = input.u64()?;
+        let removed = input.u64()?;
+        let item_limit = input.u64()?;
+        net.set_identity_limit(item_limit)?;
+        let last_item = input.u64()?;
+        if last_item > item_limit {
+            return Err(Error::InvalidItem);
+        }
+        let last_segment = u32::try_from(input.u64()?).map_err(|_| Error::InvalidConfig)?;
+        let count = input.bounded_count(216)?;
+        let mut records = Vec::with_capacity(count);
+        for _ in 0..count {
+            let key = SegmentKey(input.u64()?);
+            let length = input.f64()?;
+            let entry = match input.u64()? {
+                1 => EntryPolicy::Single,
+                2 => EntryPolicy::Merge,
+                3 => EntryPolicy::Merge3,
+                _ => return Err(Error::InvalidConfig),
+            };
+            let exit = match input.u64()? {
+                1 => ExitPolicy::Single,
+                2 => ExitPolicy::Split,
+                3 => ExitPolicy::Split3,
+                _ => return Err(Error::InvalidConfig),
+            };
+            let cursor = input.size()?;
+            let output_cursor = input.size()?;
+            if cursor >= entry.port_count() || output_cursor >= exit.port_count() {
+                return Err(Error::InvalidConfig);
+            }
+            let held = input.u64()?;
+            let held_slot = input.size()?;
+            if held != 0 && held_slot >= entry.port_count() {
+                return Err(Error::InvalidConfig);
+            }
+            let level_count = input.bounded_count(8)?;
+            if level_count != 0 && (level_count != entry.port_count() || !entry.is_merge()) {
+                return Err(Error::InvalidConfig);
+            }
+            let mut levels = Vec::with_capacity(level_count);
+            for _ in 0..level_count {
+                levels.push(u32::try_from(input.u64()?).map_err(|_| Error::InvalidConfig)?);
+            }
+            let mut inputs = [(0, 0, 0); 3];
+            let mut outputs = [(0, 0, 0); 3];
+            for port in &mut inputs {
+                *port = input.port()?;
+            }
+            for port in &mut outputs {
+                *port = input.port()?;
+            }
+            net.add_segment(
+                SegmentSpec {
+                    key,
+                    length,
+                    entry,
+                    exit,
+                },
+                &[],
+            )?;
+            let id = net.id(key)?;
+            let item_count = input.bounded_count(24)?;
+            let mut journal = Journal::new(net.sim.index.clone());
+            let o = net.sim.objects.get_mut(&id).unwrap();
+            for _ in 0..item_count {
+                let item = ItemId(input.u64()?);
+                let gap = Distance {
+                    main: input.f64()?,
+                    correction: input.f64()?,
+                };
+                if item.0 == 0 || item.0 > last_item || !gap.value().is_finite() {
+                    return Err(Error::InvalidItem);
+                }
+                o.queue.push_compensated(item, gap, &mut journal)?;
+            }
+            if o.queue
+                .remaining_distance(length)
+                .cmp(Distance::default())
+                .is_lt()
+            {
+                return Err(Error::InsufficientSpace);
+            }
+            o.queue.set_owner(id, &mut journal);
+            journal.commit();
+            // Update the previously empty segment without rescanning the world.
+            let blocks = o.queue.blocks();
+            let height = o.queue.height();
+            net.sim.scalars.stats.initial += item_count as u64;
+            net.sim.scalars.stats.items += item_count;
+            net.sim.scalars.stats.storage_blocks += blocks;
+            net.sim.scalars.stats.height = net.sim.scalars.stats.height.max(height);
+            if height != 0 {
+                let zero = net.sim.heights.get_mut(&0).ok_or(Error::Invariant)?;
+                *zero -= 1;
+                if *zero == 0 {
+                    net.sim.heights.remove(&0);
+                }
+                *net.sim.heights.entry(height).or_default() += 1;
+            }
+            records.push(Record {
+                key,
+                inputs,
+                outputs,
+                cursor,
+                output_cursor,
+                hold: (held != 0).then_some((ItemId(held), held_slot)),
+                levels,
+            });
+        }
+        if weighted {
+            let route_count = input.bounded_count(24)?;
+            for _ in 0..route_count {
+                let item = ItemId(input.u64()?);
+                let segment = SegmentKey(input.u64()?);
+                let slot = input.size()?;
+                let owner = net.id(segment)?;
+                if net.locate(item)?.segment != segment
+                    || slot >= net.segment_spec(segment)?.entry.port_count()
+                    || net
+                        .routes
+                        .insert(item, RememberedRoute { owner, input: slot })
+                        .is_some()
+                {
+                    return Err(Error::InvalidConfig);
+                }
+            }
+            let path_count = input.bounded_count(16)?;
+            if path_count > count {
+                return Err(Error::InvalidConfig);
+            }
+            for _ in 0..path_count {
+                let key = SegmentKey(input.u64()?);
+                let spec = net.segment_spec(key)?;
+                if net.paths.contains(key) {
+                    return Err(Error::DuplicateKey);
+                }
+                let piece_count = input.bounded_count(16)?;
+                let mut pieces = Vec::with_capacity(piece_count);
+                for _ in 0..piece_count {
+                    pieces.push(PieceSpec {
+                        id: PieceId(input.u64()?),
+                        length: input.f64()?,
+                    });
+                }
+                let length = net.paths.preflight(&pieces, item_limit)?.value();
+                // Metric endpoints are binary64. Weighted aggregates retain the
+                // low-order sum; cut subtraction can differ by a few ULPs.
+                if (length - spec.length).abs() > 8.0 * f64::EPSILON * spec.length.max(1.0) {
+                    return Err(Error::InvalidConfig);
+                }
+                net.paths.build(key, &pieces);
+            }
+        }
+        if input.at != bytes.len() || last_segment < count as u32 {
+            return Err(Error::InvalidConfig);
+        }
+        // Reconstruct connections from outputs, then validate reciprocal input
+        // records, including inactive slots. Never trust a one-sided link.
+        for record in &records {
+            for (slot, &(kind, target, port)) in record.outputs.iter().enumerate() {
+                match kind {
+                    0 if target == 0 && port == 0 => (),
+                    1 | 2 if target == 0 => net.set_consumer(record.key, slot, kind == 2, port)?,
+                    3 => net.connect(record.key, slot, SegmentKey(target), port)?,
+                    _ => return Err(Error::InvalidConfig),
+                }
+            }
+            for (slot, &(kind, source, quota)) in record.inputs.iter().enumerate() {
+                match kind {
+                    0 if source == 0 && quota == 0 => (),
+                    1 | 2 if source == 0 => net.set_producer(record.key, slot, kind == 2, quota)?,
+                    3 => (),
+                    _ => return Err(Error::InvalidConfig),
+                }
+            }
+        }
+        for record in &records {
+            let id = net.id(record.key)?;
+            let o = net.sim.object(id)?;
+            for (slot, &(kind, source, output)) in record.inputs.iter().enumerate() {
+                let actual = o.inputs[slot].source();
+                if kind == 3 {
+                    if actual != Some((net.id(SegmentKey(source))?, output)) {
+                        return Err(Error::InvalidConfig);
+                    }
+                } else if actual.is_some() {
+                    return Err(Error::InvalidConfig);
+                }
+            }
+            if let Some((item, _)) = record.hold {
+                net.locate(item)?;
+            }
+            let o = net.sim.objects.get_mut(&id).unwrap();
+            o.priority = record.cursor;
+            o.output_priority = record.output_cursor;
+            o.merge_levels = std::rc::Rc::from(record.levels.clone());
+            o.node_hold = record.hold;
+        }
+        let expected_items = initial
+            .checked_add(produced)
+            .and_then(|n| n.checked_sub(consumed))
+            .and_then(|n| n.checked_sub(removed))
+            .ok_or(Error::InvalidConfig)?;
+        if expected_items != net.stats().items as u64 {
+            return Err(Error::InvalidConfig);
+        }
+        net.sim.scalars.last_item = last_item;
+        net.sim.scalars.last_segment = last_segment;
+        let stats = &mut net.sim.scalars.stats;
+        stats.frame = frame;
+        stats.initial = initial;
+        stats.produced = produced;
+        stats.consumed = consumed;
+        stats.transferred = transferred;
+        stats.removed = removed;
+        net.sim.collect_stats()?;
+        net.validate()?;
+        Ok(net)
+    }
+}

@@ -477,6 +477,16 @@ fn item_at(
     inherited_tight: bool,
     minimum: f64,
 ) -> Result<(ItemId, f64), Error> {
+    let (id, distance) = item_at_compensated(node, at, inherited_tight, minimum)?;
+    Ok((id, distance.value()))
+}
+
+fn item_at_compensated(
+    node: &Link,
+    at: usize,
+    inherited_tight: bool,
+    minimum: f64,
+) -> Result<(ItemId, Distance), Error> {
     read(1, 0, 0);
     let n = node.borrow();
     if at >= n.summary.count {
@@ -489,9 +499,9 @@ fn item_at(
             Ok((
                 items[at].id,
                 if is_tight {
-                    minimum
+                    Distance::new(minimum)
                 } else {
-                    items[at].distance.value()
+                    items[at].distance
                 },
             ))
         }
@@ -499,9 +509,9 @@ fn item_at(
             read(1, 0, 0);
             let left_count = left.borrow().summary.count;
             if at < left_count {
-                item_at(left, at, is_tight, minimum)
+                item_at_compensated(left, at, is_tight, minimum)
             } else {
-                item_at(right, at - left_count, is_tight, minimum)
+                item_at_compensated(right, at - left_count, is_tight, minimum)
             }
         }
     }
@@ -659,6 +669,14 @@ impl ItemQueue {
         at: f64,
         journal: &mut Journal,
     ) -> Result<usize, Error> {
+        self.boundary_ordinal_compensated(length, Distance::new(at), journal)
+    }
+    pub(crate) fn boundary_ordinal_compensated(
+        &self,
+        length: f64,
+        at: Distance,
+        journal: &mut Journal,
+    ) -> Result<usize, Error> {
         fn descend(
             n: &Link,
             budget: Distance,
@@ -714,7 +732,7 @@ impl ItemQueue {
         let Some(root) = &self.root else { return Ok(0) };
         let mut ordinal = descend(
             root,
-            Distance::new(length - at),
+            Distance::new(length).minus(at),
             false,
             self.minimum,
             journal,
@@ -722,7 +740,7 @@ impl ItemQueue {
         let belongs = |i| -> Result<bool, Error> {
             Ok(Distance::new(length)
                 .minus(self.prefix_compensated(i + 1)?)
-                .cmp(Distance::new(at))
+                .cmp(at)
                 .is_ge())
         };
         if ordinal > 0 && !belongs(ordinal - 1)? {
@@ -737,6 +755,14 @@ impl ItemQueue {
     }
     pub fn at(&self, at: usize) -> Result<(ItemId, f64), Error> {
         item_at(
+            self.root.as_ref().ok_or(Error::InvalidItem)?,
+            at,
+            false,
+            self.minimum,
+        )
+    }
+    pub(crate) fn at_compensated(&self, at: usize) -> Result<(ItemId, Distance), Error> {
+        item_at_compensated(
             self.root.as_ref().ok_or(Error::InvalidItem)?,
             at,
             false,

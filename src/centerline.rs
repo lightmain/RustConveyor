@@ -542,7 +542,8 @@ impl Simulator {
             .active_ids()
             .filter(|&id| {
                 let o = self.objects.get(&id).unwrap();
-                o.is_centerline() && o.entry.is_merge()
+                (o.is_centerline() || matches!(o.geometry, SegmentGeometry::Metric { .. }))
+                    && o.entry.is_merge()
             })
             .collect();
         for id in ids {

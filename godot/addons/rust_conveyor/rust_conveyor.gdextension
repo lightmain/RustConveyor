@@ -1,0 +1,12 @@
+[configuration]
+entry_symbol = "gdext_rust_init"
+compatibility_minimum = "4.7"
+reloadable = false
+
+[libraries]
+macos.debug = "res://addons/rust_conveyor/bin/librust_conveyor_godot.dylib"
+macos.release = "res://addons/rust_conveyor/bin/librust_conveyor_godot.dylib"
+linux.debug.x86_64 = "res://addons/rust_conveyor/bin/librust_conveyor_godot.so"
+linux.release.x86_64 = "res://addons/rust_conveyor/bin/librust_conveyor_godot.so"
+windows.debug.x86_64 = "res://addons/rust_conveyor/bin/rust_conveyor_godot.dll"
+windows.release.x86_64 = "res://addons/rust_conveyor/bin/rust_conveyor_godot.dll"

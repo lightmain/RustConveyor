@@ -6,9 +6,15 @@ __pycache__/
 
 # Keep large per-frame traces local; version the aggregated results.
 /results/**/*.csv
+/results/**/*.log
 !/results/summary.csv
 /results/grid-ui/
 /results/snapshot-ui/
 /results/centerline-ui/
 /results/merge-priority-ui/
 /diagnostics/
+/.local-tools/
+/godot/tests/.godot/
+/godot/tests/addons/
+/godot/tests/override.cfg
+/godot/addons/rust_conveyor/bin/
