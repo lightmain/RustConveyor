@@ -1,14 +1,20 @@
 # RustConveyor Godot addon
 
 The addon requires Godot 4.7 or later. This implementation has been tested on
-macOS arm64 with Godot 4.7.2; the Linux/Windows manifest entries are build targets,
-not evidence of platform validation.
+macOS arm64 and Windows x86_64 (`x86_64-pc-windows-msvc`) with Godot 4.7.2;
+the Linux x86_64 manifest entry is a build target, not evidence of platform validation.
 
 From the source repository:
 
 ```sh
 bash godot/install.sh /path/to/game release
 bash godot/package.sh /path/to/new-addon-bundle release
+```
+
+On Windows PowerShell, you can also invoke the Python builder directly:
+
+```powershell
+python godot/build.py C:\path\to\game\addons\rust_conveyor release
 ```
 
 Building requires Cargo, Rust (declared minimum 1.94) and Python 3. The scripts

@@ -237,9 +237,9 @@ ProjectFactory 已用旧采样后的真实三维位置做精确对照，完整�
 宿主长期证据为 ProjectFactory 的
 `docs/reviews/2026-11-23-rust-ore-display.md`。
 
-构建环境为 godot-rust 0.5.5、API 4.7，当前实测 macOS / Godot 4.7.2。
-扩展描述包含 Linux x86_64 与 Windows x86_64 库路径，
-这些目标尚未经本次验证，不能据配置认定已支持。
+构建环境为 godot-rust 0.5.5、API 4.7，当前实测 macOS arm64 与 Windows x86_64 / Godot 4.7.2。
+扩展描述另包含 Linux x86_64 库路径，
+该目标尚未经本次本地验证，不能据配置认定已支持。
 
 ```sh
 bash godot/install.sh /path/to/game release
@@ -340,9 +340,11 @@ Godot 插件按对应构建清单整体安装，变更后重新启动编辑器�
 
 | 消费方式／平台 | 当前验证范围 |
 | --- | --- |
-| Rust 核心，macOS arm64 | 公开门面、3D 示例及最低 Rust 版本检查 |
+| Rust 核心，macOS arm64 | 公开门面、3D 示例及最低 Rust 版本 1.94.1 检查 |
 | Godot，macOS arm64 | Godot 4.7.2，原生契约与 ProjectFactory 完整宿主验证 |
-| macOS x86_64、Linux x86_64、Windows x86_64 | 描述文件与原生构建入口；尚无本次平台验证 |
+| Rust 核心，Windows x86_64 | Rust 1.100.1 全 workspace fmt/clippy、debug/release 测试、3D 示例与 `cargo package` |
+| Godot，Windows x86_64 | Godot 4.7.2，`godot/build.py` release 打包产物与 `smoke.gd` 原生契约实测 |
+| macOS x86_64、Linux x86_64 | 描述文件与原生构建入口；尚无本次平台验证 |
 | C ABI、其他引擎、Web、移动端 | 未提供 |
 
 ## 尚未完成的范围

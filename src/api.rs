@@ -260,8 +260,8 @@ impl Network {
         let mut devices = Vec::new();
         for object in self.sim.objects.values() {
             let segment = SegmentKey(object.key.0 as u64);
-            for slot in 0..object.input_count() {
-                if let crate::ports::Input::Producer { enabled, quota } = object.inputs[slot] {
+            for (slot, input) in object.inputs.iter().enumerate().take(object.input_count()) {
+                if let crate::ports::Input::Producer { enabled, quota } = *input {
                     devices.push(DeviceCommand {
                         segment,
                         slot,

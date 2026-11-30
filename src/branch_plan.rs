@@ -417,8 +417,8 @@ impl Planner<'_> {
             if frontier.end().cmp(self.minimum).is_lt() {
                 continue;
             }
-            for slot in 0..o.input_count() {
-                if matches!(o.inputs[slot], Input::Producer { enabled: true, .. }) {
+            for (slot, input) in o.inputs.iter().enumerate().take(o.input_count()) {
+                if matches!(input, Input::Producer { enabled: true, .. }) {
                     let old = held[target].as_ref();
                     if old.is_none_or(|(_, old_slot, time)| {
                         self.preferred(target, slot, self.duration, *old_slot, *time)
@@ -800,9 +800,9 @@ fn build(topology: &Topology, views: &[SegmentView<'_>]) -> Graph {
         }
     }
     for (i, o) in views.iter().enumerate() {
-        for outlet in 0..o.output_count() {
+        for down in topology.ports[i].outputs.iter().take(o.output_count()) {
             graph_visits += 1;
-            if let Some(down) = topology.ports[i].outputs[outlet] {
+            if let Some(down) = *down {
                 edges[group_of[i]].push(group_of[down]);
                 // Include empty/blocked sources so direct producers still
                 // compete in their cohort. Order matches the old BTreeSet.

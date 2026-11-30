@@ -115,10 +115,14 @@ impl Cache {
                         upstream[i].push(source);
                     }
                 }
-                for slot in 0..o.output_count() {
+                for (slot, output) in ports[i]
+                    .outputs
+                    .iter_mut()
+                    .enumerate()
+                    .take(o.output_count())
+                {
                     if let Output::Downstream { segment, .. } = o.output_at(slot)? {
-                        ports[i].outputs[slot] =
-                            Some(*slots.get(&segment).ok_or(Error::Invariant)?);
+                        *output = Some(*slots.get(&segment).ok_or(Error::Invariant)?);
                     }
                 }
             }
