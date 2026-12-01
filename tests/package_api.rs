@@ -1003,7 +1003,9 @@ fn fractional_cut_preserves_an_item_exactly_at_the_original_entrance() {
     .unwrap();
     net.split(SegmentKey(1), 0.3, SegmentKey(2), SegmentKey(3))
         .unwrap();
-    assert!(net.locate(ItemId(1)).unwrap().position >= 0.0);
+    let located = net.locate(ItemId(1)).unwrap();
+    assert_eq!(located.segment, SegmentKey(2));
+    assert!(located.position >= 0.0 && located.position < 1e-12);
     assert_eq!(net.count(SegmentKey(2), 0.0, 0.3).unwrap(), 1);
 }
 
@@ -1398,13 +1400,30 @@ fn snapshot_restores_merge_and_split_round_robin_continuation() {
         for _ in 0..179 {
             net.tick().unwrap();
         }
+        let before_produced = net.stats().produced;
+        let before_consumed = net.stats().consumed;
+        let mut slots_seen = std::collections::BTreeSet::new();
         let mut restored = Network::restore(&net.snapshot().unwrap()).unwrap();
         for _ in 0..180 {
             let a = net.tick().unwrap();
             let b = restored.tick().unwrap();
             assert_eq!(a.events, b.events);
             assert_eq!(a.stats, b.stats);
+            for event in &a.events {
+                match *event {
+                    Event::Produced { slot, .. } if !split => {
+                        slots_seen.insert(slot);
+                    }
+                    Event::Consumed { slot, .. } if split => {
+                        slots_seen.insert(slot);
+                    }
+                    _ => {}
+                }
+            }
         }
+        assert!(net.stats().produced > before_produced);
+        assert!(net.stats().consumed > before_consumed);
+        assert_eq!(slots_seen, [0, 1, 2].into_iter().collect());
     }
 }
 
@@ -1448,6 +1467,9 @@ fn metric_split_and_join_preserve_items_and_host_locations_without_ticking() {
 fn rejected_metric_cut_preserves_original_transport_and_links() {
     let mut net = world();
     let key = SegmentKey(1);
+    let up = SegmentKey(10);
+    let down = SegmentKey(11);
+    net.add_segment(SegmentSpec::new(up, 1.0), &[]).unwrap();
     net.add_segment(
         SegmentSpec::new(key, 1.0),
         &[Seed {
@@ -1456,8 +1478,15 @@ fn rejected_metric_cut_preserves_original_transport_and_links() {
         }],
     )
     .unwrap();
+    net.add_segment(SegmentSpec::new(down, 1.0), &[]).unwrap();
+    net.connect(up, 0, key, 0).unwrap();
+    net.connect(key, 0, down, 0).unwrap();
+    let before_links = net.links();
+    let before_snapshot = net.snapshot().unwrap();
     assert!(net.split(key, 0.1, SegmentKey(2), SegmentKey(3)).is_err());
     assert_eq!(net.locate(ItemId(1)).unwrap().segment, key);
-    assert_eq!(net.stats().segments, 1);
+    assert_eq!(net.stats().segments, 3);
+    assert_eq!(net.links(), before_links);
+    assert_eq!(net.snapshot().unwrap(), before_snapshot);
     net.tick().unwrap();
 }

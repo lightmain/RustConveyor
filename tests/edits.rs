@@ -266,7 +266,7 @@ fn long_delayed_reconnections_preserve_legal_seams() {
     )
     .unwrap();
     let mut halves = None;
-    let mut seed = rust_conveyor::scenarios::SEED;
+    let mut seed: u64 = 0x72657374636f6e76;
     for operation in 0..10000 {
         let edit = if let Some((upstream, downstream)) = halves {
             Edit::Connect {

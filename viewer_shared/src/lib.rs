@@ -11,7 +11,7 @@ mod viewer_tests;
 use canvas::{CanvasFrame, CanvasPainter};
 use egui::{self, Color32, Pos2, Rect, Stroke, Vec2};
 use model::{Model, SCENES, Tile, TilePatch, coord, rectangle, route, vector};
-use rust_conveyor::grid::{Cell, Coord, Direction};
+use rust_conveyor::grid_adapter::{Cell, Coord, Direction, Output};
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
@@ -1219,7 +1219,7 @@ pub fn from_args(args: &[String]) -> Option<Viewer> {
         for _ in 0..1200 {
             let frame = model.sim.step(None, None).expect("snapshot continuation");
             for r in frame.reservations {
-                if let rust_conveyor::ports::Output::Downstream { segment, input } = r.target
+                if let Output::Downstream { segment, input } = r.target
                     && let Some(&p) = merges.get(&segment)
                 {
                     *counts.entry(p).or_default().entry(input).or_insert(0) += 1;
@@ -1314,24 +1314,36 @@ pub fn from_args(args: &[String]) -> Option<Viewer> {
     Some(viewer)
 }
 
+fn cjk_font_candidates() -> Vec<std::path::PathBuf> {
+    let mut paths = vec![
+        std::path::PathBuf::from("/System/Library/Fonts/Hiragino Sans GB.ttc"),
+        std::path::PathBuf::from("/System/Library/Fonts/Supplemental/Arial Unicode.ttf"),
+        std::path::PathBuf::from("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"),
+    ];
+    let windir = std::env::var_os("WINDIR")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from(r"C:\Windows"));
+    let win_fonts = windir.join("Fonts");
+    for name in ["msyh.ttc", "Deng.ttf", "simhei.ttf", "simsun.ttc"] {
+        paths.push(win_fonts.join(name));
+    }
+    paths
+}
+
 pub fn configure_context(ctx: &egui::Context) {
     ctx.set_theme(egui::Theme::Dark);
     ctx.options_mut(|o| o.max_passes = std::num::NonZeroUsize::new(1).unwrap());
     let mut fonts = egui::FontDefinitions::default();
-    for path in [
-        "/System/Library/Fonts/Hiragino Sans GB.ttc",
-        "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
-        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-    ] {
-        if let Ok(data) = std::fs::read(path) {
+    for path in cjk_font_candidates() {
+        if let Ok(data) = std::fs::read(&path) {
             fonts
                 .font_data
                 .insert("cjk".into(), egui::FontData::from_owned(data).into());
-            fonts
-                .families
-                .get_mut(&egui::FontFamily::Proportional)
-                .unwrap()
-                .push("cjk".into());
+            for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
+                if let Some(list) = fonts.families.get_mut(&family) {
+                    list.push("cjk".into());
+                }
+            }
             break;
         }
     }

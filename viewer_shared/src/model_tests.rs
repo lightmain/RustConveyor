@@ -1,6 +1,5 @@
 use crate::model::*;
-use rust_conveyor::grid::Direction;
-use rust_conveyor::ports::{Input, Output};
+use rust_conveyor::grid_adapter::{Direction, Input, Output, PortState};
 use std::collections::BTreeSet;
 
 #[test]
@@ -278,7 +277,7 @@ fn diagnostic_failed_edit_is_frozen_after_more_steps_and_edits() {
             [(
                 coord(10, 0),
                 Some(Tile::Ports {
-                    ports: [rust_conveyor::grid::PortState::Input; 4],
+                    ports: [PortState::Input; 4],
                 }),
             )]
             .into(),

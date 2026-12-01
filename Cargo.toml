@@ -1,6 +1,6 @@
 [package]
 name = "rust_conveyor"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 rust-version = "1.94"
 description = "Metric centerline conveyor simulation with compressed item queues"
@@ -8,14 +8,9 @@ license = "MIT"
 repository = "https://github.com/lightmain/RustConveyor"
 readme = "README.md"
 include = ["Cargo.toml", "Cargo.lock", "LICENSE", "README.md", "src/**/*.rs", "tests/**/*.rs", "examples/**/*.rs", "docs/specs/host-api.md", "docs/plans/plan-package-integration.md"]
-default-run = "rust_conveyor"
 
 [lib]
 path = "src/lib.rs"
-
-[[bin]]
-name = "rust_conveyor"
-path = "src/main.rs"
 
 [profile.release]
 debug = 1
@@ -23,6 +18,6 @@ debug = 1
 [dependencies]
 
 [workspace]
-members = ["viewer", "viewer_shared", "viewer_bevy", "godot"]
+members = ["bench", "viewer", "viewer_shared", "viewer_bevy", "godot"]
 default-members = ["."]
 resolver = "3"

@@ -315,6 +315,15 @@ impl Planner<'_> {
         let head = o.queue.head_compensated().unwrap_or_default();
         let mut junction = o.exit.is_split();
         for outlet in 0..o.output_count() {
+            if matches!(
+                o.output_at(outlet),
+                Ok(Output::Consumer {
+                    enabled: true,
+                    quota,
+                }) if quota > 0
+            ) {
+                return Ok(Permit::Closed);
+            }
             if let Some(down) = self.ports[i].outputs[outlet] {
                 let merge = self.views[down].entry.is_merge();
                 junction |= merge;

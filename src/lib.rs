@@ -1,40 +1,67 @@
-//! Deterministic conveyor experiment.
+//! Deterministic metric centerline conveyor simulation with compressed item queues.
+//!
+//! # Public Contract
+//!
+//! - [`api`] is the stable host-facing metric transport API (engine-agnostic,
+//!   supporting weighted path pieces, bounded device exchange, transactional
+//!   events, interval sampling, and versioned snapshots).
+//! - [`grid_adapter`] provides the 2D four-connected grid centerline adapter
+//!   used by 2D tile hosts and inspection viewers.
+//!
+//! Other modules are hidden internal/experimental interfaces kept for
+//! regression tests and the `conveyor_bench` crate.
+
+#[doc(hidden)]
 pub mod allocation;
-pub mod alpha_bench;
 mod avl_rope;
+#[doc(hidden)]
 pub mod belt_operation;
 mod branch_plan;
+#[doc(hidden)]
 pub mod centerline_delta;
 mod distance;
+#[doc(hidden)]
 pub mod grid;
+/// 2D four-connected grid centerline adapter and operation helpers.
+pub mod grid_adapter;
 mod inline_vec;
+#[doc(hidden)]
 pub mod item_queue;
+#[doc(hidden)]
 pub mod junction;
+#[doc(hidden)]
 pub mod line_path;
+#[doc(hidden)]
 pub mod metrics;
+#[doc(hidden)]
 pub mod motion_plan;
 mod planning_cache;
+#[doc(hidden)]
 pub mod ports;
-pub mod scenarios;
+#[doc(hidden)]
 pub mod segment;
+#[doc(hidden)]
 pub mod segment_view;
+#[doc(hidden)]
 pub mod simulation;
-/// Supported host-facing transport API. Experimental modules above are not
-/// part of this contract.
+/// Supported host-facing transport API.
 pub mod api {
     pub use crate::simulation::host_api::*;
 }
+#[doc(hidden)]
 pub mod topology;
 mod trajectory;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ItemId(pub u64);
 
+#[doc(hidden)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SegmentId(pub u32);
 
 /// Stable scheduling identity. Supply explicit keys when comparing worlds
 /// constructed in different orders; handles are storage identities only.
+#[doc(hidden)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct LogicalKey(pub u128);
 impl LogicalKey {

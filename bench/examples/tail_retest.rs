@@ -3,9 +3,9 @@
 #[allow(dead_code)]
 #[path = "trajectory_leaf_retest.rs"]
 mod fixtures;
-use rust_conveyor::alpha_bench::{self, Case, Layout};
+use conveyor_bench::alpha_bench::{self, Case, Layout};
+use conveyor_bench::scenarios::{self, Scenario};
 use rust_conveyor::metrics::{BUFFER_CAPACITY, Recorder};
-use rust_conveyor::scenarios::{self, Scenario};
 use std::fs::File;
 use std::io::{BufWriter, Write};
 use std::time::Instant;

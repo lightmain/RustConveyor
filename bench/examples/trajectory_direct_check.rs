@@ -2,8 +2,8 @@
 #[allow(dead_code)]
 #[path = "trajectory_leaf_retest.rs"]
 mod fixtures;
-use rust_conveyor::alpha_bench::{Case, Layout};
-use rust_conveyor::scenarios::Scenario;
+use conveyor_bench::alpha_bench::{Case, Layout};
+use conveyor_bench::scenarios::Scenario;
 use rust_conveyor::simulation::{Config, Simulator};
 use rust_conveyor::topology::{Edit, EditResult};
 use std::fs::File;

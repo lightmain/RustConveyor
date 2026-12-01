@@ -1,7 +1,7 @@
-use rust_conveyor::SegmentId;
-use rust_conveyor::centerline_delta::{CellChange, CenterlineDelta, SourceChange};
-use rust_conveyor::grid::{Cell, Coord, Direction, PortState};
-use rust_conveyor::simulation::{Config, Simulator};
+use rust_conveyor::grid_adapter::{
+    self, Cell, CellChange, CenterlineDelta, Config, Coord, Direction, PortState, SegmentId,
+    Simulator, SourceChange,
+};
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Instant;
 
@@ -256,7 +256,7 @@ fn legacy_draw_patch(world: &World, path: &[Coord], facing: Direction) -> TilePa
     patch
 }
 pub fn build_patch(world: &World, path: &[Coord], facing: Direction) -> Result<TilePatch, String> {
-    let delta = rust_conveyor::belt_operation::build(
+    let delta = grid_adapter::build(
         path,
         facing,
         |p| world.get(&p).and_then(|t| t.cell(p).ok().flatten()),
@@ -490,7 +490,7 @@ impl Model {
         self.apply_patch(patch)
     }
     pub fn plan_build(&self, path: &[Coord], facing: Direction) -> Result<TilePatch, String> {
-        let delta = rust_conveyor::belt_operation::build(
+        let delta = grid_adapter::build(
             path,
             facing,
             |p| self.sim.cell_at(p).map(|(_, c)| *c),
@@ -500,7 +500,7 @@ impl Model {
         Ok(delta_patch(delta))
     }
     pub fn plan_delete(&self, region: &[Coord]) -> Result<TilePatch, String> {
-        let delta = rust_conveyor::belt_operation::delete(
+        let delta = grid_adapter::delete(
             region,
             |p| self.sim.cell_at(p).map(|(_, c)| *c),
             |p| matches!(self.world.get(&p), Some(Tile::Source)),

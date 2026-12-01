@@ -5,8 +5,8 @@ use godot::builtin::{
 use godot::classes::{RefCounted, Resource};
 use godot::prelude::*;
 use rust_conveyor::api::{
-    Config, DeviceCommand, EntryPolicy, Error, Event, ExitPolicy, ItemId, Network, Seed, SeedGap,
-    SegmentKey, SegmentSpec, Stats,
+    Config, DeviceCommand, EntryPolicy, Error, Event, ExitPolicy, ItemId, Network, PathChange,
+    PieceId, PieceSpec, Seed, SeedGap, SegmentKey, SegmentSpec, Stats,
 };
 use std::collections::HashMap;
 use std::time::Instant;
@@ -67,8 +67,88 @@ fn key(value: i64) -> Result<SegmentKey, Error> {
     }
     Ok(SegmentKey(value as u64))
 }
+fn piece_id(value: i64) -> Result<PieceId, Error> {
+    if value <= 0 {
+        return Err(Error::InvalidItem);
+    }
+    Ok(PieceId(value as u64))
+}
 fn index(value: i64) -> Result<usize, Error> {
     usize::try_from(value).map_err(|_| Error::InvalidConfig)
+}
+fn policies(inputs: i64, outputs: i64) -> Result<(EntryPolicy, ExitPolicy), Error> {
+    let entry = match inputs {
+        1 => EntryPolicy::Single,
+        2 => EntryPolicy::Merge,
+        3 => EntryPolicy::Merge3,
+        _ => return Err(Error::UnsupportedObject),
+    };
+    let exit = match outputs {
+        1 => ExitPolicy::Single,
+        2 => ExitPolicy::Split,
+        3 => ExitPolicy::Split3,
+        _ => return Err(Error::UnsupportedObject),
+    };
+    Ok((entry, exit))
+}
+fn parse_seeds(ids: &PackedInt64Array, positions: &PackedFloat64Array) -> Result<Vec<Seed>, Error> {
+    if ids.len() != positions.len() {
+        return Err(Error::InvalidConfig);
+    }
+    let mut seeds = Vec::with_capacity(ids.len());
+    for (&id, &position) in ids.as_slice().iter().zip(positions.as_slice()) {
+        if id <= 0 {
+            return Err(Error::InvalidItem);
+        }
+        seeds.push(Seed {
+            id: ItemId(id as u64),
+            position,
+        });
+    }
+    Ok(seeds)
+}
+fn parse_gap_seeds(
+    ids: &PackedInt64Array,
+    distances: &PackedFloat64Array,
+    corrections: &PackedFloat64Array,
+) -> Result<Vec<SeedGap>, Error> {
+    if ids.len() != distances.len() || ids.len() != corrections.len() {
+        return Err(Error::InvalidConfig);
+    }
+    let mut seeds = Vec::with_capacity(ids.len());
+    for row in 0..ids.len() {
+        if ids[row] <= 0 {
+            return Err(Error::InvalidItem);
+        }
+        seeds.push(SeedGap {
+            id: ItemId(ids[row] as u64),
+            distance: distances[row],
+            correction: corrections[row],
+        });
+    }
+    Ok(seeds)
+}
+fn parse_pieces(
+    ids: &PackedInt64Array,
+    lengths: &PackedFloat64Array,
+) -> Result<Vec<PieceSpec>, Error> {
+    if ids.len() != lengths.len() {
+        return Err(Error::InvalidConfig);
+    }
+    let mut pieces = Vec::with_capacity(ids.len());
+    for (&id, &length) in ids.as_slice().iter().zip(lengths.as_slice()) {
+        pieces.push(PieceSpec {
+            id: piece_id(id)?,
+            length,
+        });
+    }
+    Ok(pieces)
+}
+fn path_change_dict(change: PathChange) -> VarDictionary {
+    let retired: PackedInt64Array = change.retired.iter().map(|key| key.0 as i64).collect();
+    let created: PackedInt64Array = change.created.iter().map(|key| key.0 as i64).collect();
+    vdict! { "ok" => true, "retired" => &retired, "created" => &created,
+    "visited_nodes" => change.visited_nodes as i64 }
 }
 fn statistics(stats: Stats) -> VarDictionary {
     vdict! {
@@ -101,6 +181,14 @@ fn commands(values: &PackedInt64Array, producer: bool) -> Result<Vec<DeviceComma
             })
         })
         .collect()
+}
+
+fn pack_transform_3d(transform: Transform3D) -> [f32; 12] {
+    let [x, y, z] = transform.basis.rows;
+    let origin = transform.origin;
+    [
+        x.x, x.y, x.z, origin.x, y.x, y.y, y.z, origin.y, z.x, z.y, z.z, origin.z,
+    ]
 }
 
 #[godot_api]
@@ -136,11 +224,7 @@ impl RustConveyorNetwork {
         buffer.resize(capacity * 12);
         let slots = buffer.as_mut_slice();
         for (index, transform) in transforms.iter_shared().enumerate() {
-            let [x, y, z] = transform.basis.rows;
-            let origin = transform.origin;
-            slots[index * 12..index * 12 + 12].copy_from_slice(&[
-                x.x, x.y, x.z, origin.x, y.x, y.y, y.z, origin.y, z.x, z.y, z.z, origin.z,
-            ]);
+            slots[index * 12..index * 12 + 12].copy_from_slice(&pack_transform_3d(transform));
             let item_bounds = transform * mesh_bounds;
             bounds = if index == 0 {
                 item_bounds
@@ -316,31 +400,8 @@ impl RustConveyorNetwork {
         outputs: i64,
     ) -> VarDictionary {
         status((|| {
-            if ids.len() != positions.len() {
-                return Err(Error::InvalidConfig);
-            }
-            let entry = match inputs {
-                1 => EntryPolicy::Single,
-                2 => EntryPolicy::Merge,
-                3 => EntryPolicy::Merge3,
-                _ => return Err(Error::UnsupportedObject),
-            };
-            let exit = match outputs {
-                1 => ExitPolicy::Single,
-                2 => ExitPolicy::Split,
-                3 => ExitPolicy::Split3,
-                _ => return Err(Error::UnsupportedObject),
-            };
-            let mut seeds = Vec::with_capacity(ids.len());
-            for (&id, &position) in ids.as_slice().iter().zip(positions.as_slice()) {
-                if id <= 0 {
-                    return Err(Error::InvalidItem);
-                }
-                seeds.push(Seed {
-                    id: ItemId(id as u64),
-                    position,
-                });
-            }
+            let (entry, exit) = policies(inputs, outputs)?;
+            let seeds = parse_seeds(&ids, &positions)?;
             self.network
                 .as_mut()
                 .ok_or(Error::InvalidConfig)?
@@ -371,32 +432,8 @@ impl RustConveyorNetwork {
         outputs: i64,
     ) -> VarDictionary {
         status((|| {
-            if ids.len() != distances.len() || ids.len() != corrections.len() {
-                return Err(Error::InvalidConfig);
-            }
-            let entry = match inputs {
-                1 => EntryPolicy::Single,
-                2 => EntryPolicy::Merge,
-                3 => EntryPolicy::Merge3,
-                _ => return Err(Error::UnsupportedObject),
-            };
-            let exit = match outputs {
-                1 => ExitPolicy::Single,
-                2 => ExitPolicy::Split,
-                3 => ExitPolicy::Split3,
-                _ => return Err(Error::UnsupportedObject),
-            };
-            let mut seeds = Vec::with_capacity(ids.len());
-            for row in 0..ids.len() {
-                if ids[row] <= 0 {
-                    return Err(Error::InvalidItem);
-                }
-                seeds.push(SeedGap {
-                    id: ItemId(ids[row] as u64),
-                    distance: distances[row],
-                    correction: corrections[row],
-                });
-            }
+            let (entry, exit) = policies(inputs, outputs)?;
+            let seeds = parse_gap_seeds(&ids, &distances, &corrections)?;
             self.network
                 .as_mut()
                 .ok_or(Error::InvalidConfig)?
@@ -412,6 +449,156 @@ impl RustConveyorNetwork {
             self.display = None;
             Ok(())
         })())
+    }
+    #[func]
+    #[allow(clippy::too_many_arguments)]
+    fn add_path(
+        &mut self,
+        segment: i64,
+        piece_ids: PackedInt64Array,
+        piece_lengths: PackedFloat64Array,
+        ids: PackedInt64Array,
+        positions: PackedFloat64Array,
+        inputs: i64,
+        outputs: i64,
+    ) -> VarDictionary {
+        status((|| {
+            let (entry, exit) = policies(inputs, outputs)?;
+            let pieces = parse_pieces(&piece_ids, &piece_lengths)?;
+            let seeds = parse_seeds(&ids, &positions)?;
+            self.network
+                .as_mut()
+                .ok_or(Error::InvalidConfig)?
+                .add_path(
+                    SegmentSpec {
+                        key: key(segment)?,
+                        length: 0.0,
+                        entry,
+                        exit,
+                    },
+                    &pieces,
+                    &seeds,
+                )?;
+            self.display = None;
+            Ok(())
+        })())
+    }
+    #[func]
+    #[allow(clippy::too_many_arguments)]
+    fn add_path_gaps(
+        &mut self,
+        segment: i64,
+        piece_ids: PackedInt64Array,
+        piece_lengths: PackedFloat64Array,
+        ids: PackedInt64Array,
+        distances: PackedFloat64Array,
+        corrections: PackedFloat64Array,
+        inputs: i64,
+        outputs: i64,
+    ) -> VarDictionary {
+        status((|| {
+            let (entry, exit) = policies(inputs, outputs)?;
+            let pieces = parse_pieces(&piece_ids, &piece_lengths)?;
+            let seeds = parse_gap_seeds(&ids, &distances, &corrections)?;
+            self.network
+                .as_mut()
+                .ok_or(Error::InvalidConfig)?
+                .add_path_gaps(
+                    SegmentSpec {
+                        key: key(segment)?,
+                        length: 0.0,
+                        entry,
+                        exit,
+                    },
+                    &pieces,
+                    &seeds,
+                )?;
+            self.display = None;
+            Ok(())
+        })())
+    }
+    #[func]
+    fn split_before(&mut self, piece: i64, upstream: i64, downstream: i64) -> VarDictionary {
+        match (|| {
+            self.network
+                .as_mut()
+                .ok_or(Error::InvalidConfig)?
+                .split_before(piece_id(piece)?, key(upstream)?, key(downstream)?)
+        })() {
+            Ok(change) => {
+                self.display = None;
+                path_change_dict(change)
+            }
+            Err(error) => status(Err(error)),
+        }
+    }
+    #[func]
+    fn join_paths(&mut self, upstream: i64, downstream: i64, joined: i64) -> VarDictionary {
+        match (|| {
+            self.network
+                .as_mut()
+                .ok_or(Error::InvalidConfig)?
+                .join_paths(key(upstream)?, key(downstream)?, key(joined)?)
+        })() {
+            Ok(change) => {
+                self.display = None;
+                path_change_dict(change)
+            }
+            Err(error) => status(Err(error)),
+        }
+    }
+    #[func]
+    fn piece_location(&self, piece: i64) -> VarDictionary {
+        match (|| {
+            self.network
+                .as_ref()
+                .ok_or(Error::InvalidConfig)?
+                .piece_location(piece_id(piece)?)
+        })() {
+            Ok(location) => vdict! {
+                "ok" => true,
+                "segment" => location.segment.0 as i64,
+                "rank" => location.rank as i64,
+                "start" => location.start,
+                "length" => location.length,
+            },
+            Err(error) => status(Err(error)),
+        }
+    }
+    #[func]
+    fn piece_at(&self, segment: i64, position: f64) -> VarDictionary {
+        match (|| {
+            self.network
+                .as_ref()
+                .ok_or(Error::InvalidConfig)?
+                .piece_at(key(segment)?, position)
+        })() {
+            Ok(piece) => vdict! {
+                "ok" => true,
+                "piece" => piece.id.0 as i64,
+                "length" => piece.length,
+            },
+            Err(error) => status(Err(error)),
+        }
+    }
+    #[func]
+    fn locate_on_path(&self, identity: i64) -> VarDictionary {
+        match (|| {
+            if identity <= 0 {
+                return Err(Error::InvalidItem);
+            }
+            self.network
+                .as_ref()
+                .ok_or(Error::InvalidConfig)?
+                .locate_on_path(ItemId(identity as u64))
+        })() {
+            Ok((piece, position)) => vdict! {
+                "ok" => true,
+                "piece" => piece.0 as i64,
+                "position" => position,
+            },
+            Err(error) => status(Err(error)),
+        }
     }
     #[func]
     fn link_segments(
@@ -832,5 +1019,28 @@ impl RustConveyorNetwork {
             self.display = None;
             Ok(())
         }))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::pack_transform_3d;
+    use godot::builtin::{Basis, Transform3D, Vector3};
+
+    #[test]
+    fn multimesh_transform_packing_uses_row_major_three_by_four_layout() {
+        let basis = Basis::from_rows(
+            Vector3::new(1.0, 2.0, 3.0),
+            Vector3::new(4.0, 5.0, 6.0),
+            Vector3::new(7.0, 8.0, 9.0),
+        );
+        let origin = Vector3::new(10.0, 11.0, 12.0);
+        let packed = pack_transform_3d(Transform3D::new(basis, origin));
+        assert_eq!(
+            packed,
+            [
+                1.0, 2.0, 3.0, 10.0, 4.0, 5.0, 6.0, 11.0, 7.0, 8.0, 9.0, 12.0
+            ]
+        );
     }
 }

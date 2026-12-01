@@ -1,6 +1,6 @@
 [package]
 name = "rust_conveyor_godot"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.94"
 license = "MIT"
@@ -10,5 +10,5 @@ description = "Godot 4 GDExtension for the RustConveyor metric transport API"
 crate-type = ["cdylib"]
 
 [dependencies]
-rust_conveyor = { path = "..", version = "0.1.1" }
+rust_conveyor = { path = "..", version = "0.1.2" }
 godot = { version = "=0.5.5", default-features = false, features = ["api-4-7"] }

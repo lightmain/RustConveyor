@@ -2,7 +2,7 @@
 //! handling; images are screenshots returned by the actual native viewport.
 use crate::{SCENES, Viewer, coord};
 use egui::{self, Event, Modifiers, PointerButton, Pos2};
-use rust_conveyor::grid::Coord;
+use rust_conveyor::grid_adapter::{Coord, Direction};
 use std::collections::VecDeque;
 
 enum Action {
@@ -261,7 +261,7 @@ impl Verification {
             Action::Key(egui::Key::R),
             Action::Check(|v| {
                 assert!(matches!(v.tool, crate::Tool::Source));
-                assert_eq!(v.facing, rust_conveyor::grid::Direction::South);
+                assert_eq!(v.facing, Direction::South);
             }),
             Action::Key(egui::Key::Num1),
             Action::HoldDrag(coord(-2, -1), coord(1, 2), PointerButton::Primary),
@@ -292,7 +292,7 @@ impl Verification {
             Action::Click("preset-0".into()),
             Action::Drag(coord(10, 0), coord(9, 0), PointerButton::Primary),
             Action::Check(|v| {
-                use rust_conveyor::grid::Direction as D;
+                use Direction as D;
                 assert!(!v.error);
                 let c = v.model.cells[&coord(10, 0)];
                 assert_eq!(c.inputs[0], Some(D::East));

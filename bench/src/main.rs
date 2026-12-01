@@ -1,5 +1,5 @@
+use conveyor_bench::scenarios::{self, Scenario};
 use rust_conveyor::metrics::{BUFFER_CAPACITY, Recorder};
-use rust_conveyor::scenarios::{self, Scenario};
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::BufWriter;
@@ -89,10 +89,12 @@ fn execute() -> Result<(), Box<dyn std::error::Error>> {
                         }
                     }
                 }
-                "alpha11" => {
-                    rust_conveyor::alpha_bench::run(frames, number("--repeats", 5)?, &mut recorder)?
-                }
-                "alpha11-edits" => rust_conveyor::alpha_bench::edits(
+                "alpha11" => conveyor_bench::alpha_bench::run(
+                    frames,
+                    number("--repeats", 5)?,
+                    &mut recorder,
+                )?,
+                "alpha11-edits" => conveyor_bench::alpha_bench::edits(
                     number("--operations", 10000)?,
                     number("--followup-frames", 120)?,
                     number("--repeats", 5)?,

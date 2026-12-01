@@ -53,17 +53,20 @@ Bevy 默认使用原生 `Mesh2d` 画布，`--painter` 可运行中间对照模�
 完整 UI 绘制仍遍历可绘制格/物品，不具有同一上界。复现实测：
 
 ```sh
-cargo run --release --example centerline_avl_bench > results/centerline-avl.csv
+cargo run --release -p conveyor_bench --example centerline_avl_bench > results/centerline-avl.csv
 ```
 
-核心只依赖标准库、安全 Rust；图形依赖属于独立的前端及共享界面 crate。
+核心只依赖标准库、安全 Rust，作为纯库 crate（`0.1.2`）发布，公开接口为
+`rust_conveyor::api`（引擎无关的米制运输网络）与 `rust_conveyor::grid_adapter`
+（二维四向方格中心线适配层）；CLI 基准套件位于独立 workspace crate `conveyor_bench`，
+图形依赖属于独立的前端及共享界面 crate。
 将核心演进为可复用包、通用中心线网络与 Godot 接入的
 [包化及 ProjectFactory 验证方案](docs/plans/plan-package-integration.md)
 首版包接口及 ProjectFactory 功能接入已验证；当前交付、压力结果与限制见
 [包化验收](docs/reports/2026-11-23-package-integration-acceptance.md)。
-[宿主接口契约](docs/specs/host-api.md)记录当前 metric 网络及 Godot 批量桥接；
+[宿主接口契约](docs/specs/host-api.md)记录当前 metric 网络及 Godot 批量桥接（含加权路径编辑）；
 独立三维消费示例为 `cargo run --example metric_host`。
-默认 Cargo 目标仍是核心 CLI。启动观察器并按
+启动观察器并按
 [功能验收步骤](docs/reports/alpha-1.1-functional-acceptance.md)观察接缝、合并、环与汇入：
 
 ```sh

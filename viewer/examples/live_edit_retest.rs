@@ -1,8 +1,7 @@
 //! Repeats the historical running-edit workload through production Model.
 use conveyor_viewer_shared::model;
 use model::{Model, Tile};
-use rust_conveyor::ItemId;
-use rust_conveyor::grid::Direction;
+use rust_conveyor::grid_adapter::{Direction, ItemId};
 use std::fs::File;
 use std::io::{BufWriter, Write};
 

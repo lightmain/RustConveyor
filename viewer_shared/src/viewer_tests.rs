@@ -1,6 +1,6 @@
 use crate::model::{coord, rectangle, route};
 use crate::{Viewer, ViewerCommand, configure_context};
-use rust_conveyor::simulation::Fault;
+use rust_conveyor::grid_adapter::Fault;
 
 #[test]
 fn shared_gestures_delete_the_rectangle_and_replay_the_same_port_intents() {
@@ -33,7 +33,7 @@ fn shared_gestures_delete_the_rectangle_and_replay_the_same_port_intents() {
 
 #[test]
 fn boxes_do_not_update_ports_and_endpoint_overwrite_clears_only_that_cell() {
-    use rust_conveyor::grid::{Direction as D, PortState as P};
+    use rust_conveyor::grid_adapter::{Direction as D, PortState as P};
     let mut v = Viewer::new(9);
     v.model
         .build(&route(coord(14, 4), coord(16, 4), false), D::East)
@@ -86,7 +86,7 @@ fn boxes_do_not_update_ports_and_endpoint_overwrite_clears_only_that_cell() {
 
 #[test]
 fn original_endpoint_gesture_at_sixteen_four_builds_and_runs_the_open_west_exit() {
-    use rust_conveyor::grid::Direction as D;
+    use rust_conveyor::grid_adapter::Direction as D;
     let mut v = Viewer::new(9);
     for (start, end) in [(coord(16, 6), coord(16, 3)), (coord(16, 4), coord(14, 4))] {
         v.commit_gesture(crate::Gesture {
@@ -172,4 +172,28 @@ fn stopped_core_halts_run_and_keeps_original_failure_in_both_drawing_modes() {
                 .is_some()
         );
     }
+}
+
+#[test]
+fn configure_context_loads_cjk_glyphs_when_system_font_is_present() {
+    let ctx = egui::Context::default();
+    configure_context(&ctx);
+    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+        if cfg!(target_os = "windows") || cfg!(target_os = "macos") {
+            for font_id in [
+                egui::FontId::proportional(14.0),
+                egui::FontId::monospace(14.0),
+            ] {
+                let galley = ctx.fonts_mut(|fonts| {
+                    fonts.layout_no_wrap("传\u{FFFD}".into(), font_id.clone(), egui::Color32::WHITE)
+                });
+                let glyphs = &galley.rows[0].glyphs;
+                assert_eq!(glyphs.len(), 2);
+                assert_ne!(
+                    glyphs[0].uv_rect, glyphs[1].uv_rect,
+                    "expected CJK glyph for '传' not to fall back to replacement tofu in {font_id:?}"
+                );
+            }
+        }
+    });
 }

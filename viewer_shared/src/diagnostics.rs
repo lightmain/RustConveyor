@@ -1,7 +1,7 @@
 //! Diagnostic replay starts at the preset and re-executes every model operation.
 //! Queue values below are for inspection/verification, never lossy state import.
 use crate::model::{Model, SCENES, SIDES, Tile, TilePatch, World, coord};
-use rust_conveyor::simulation::Config;
+use rust_conveyor::grid_adapter::{Cell, Config, LineArm, PortState};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, LinkedList};
 use std::path::{Path, PathBuf};
@@ -29,9 +29,9 @@ impl TileData {
             Tile::Source => Self::Source,
             Tile::Ports { ports } => Self::Ports {
                 ports: ports.map(|p| match p {
-                    rust_conveyor::grid::PortState::Closed => 0,
-                    rust_conveyor::grid::PortState::Input => 1,
-                    rust_conveyor::grid::PortState::Output => 2,
+                    PortState::Closed => 0,
+                    PortState::Input => 1,
+                    PortState::Output => 2,
                 }),
             },
             Tile::Belt {
@@ -50,7 +50,7 @@ impl TileData {
         Ok(match self {
             Self::Source => Tile::Source,
             Self::Ports { ports } => {
-                use rust_conveyor::grid::PortState as P;
+                use PortState as P;
                 let mut states = [P::Closed; 4];
                 for (i, &p) in ports.iter().enumerate() {
                     states[i] = match p {
@@ -91,9 +91,9 @@ pub struct ItemPlacement {
     progress: f64,
 }
 impl ItemPlacement {
-    fn physical(&self) -> Result<(rust_conveyor::grid::LineArm, f64), String> {
+    fn physical(&self) -> Result<(LineArm, f64), String> {
         Ok((
-            rust_conveyor::grid::LineArm {
+            LineArm {
                 position: coord(self.cell[0], self.cell[1]),
                 side: *SIDES.get(self.side).ok_or("无效方向编号")?,
                 incoming: self.incoming,
@@ -683,12 +683,12 @@ impl Snapshot {
             for arm in &segment.arm_records {
                 let ports = physical_ports
                     .entry(coord(arm.cell[0], arm.cell[1]))
-                    .or_insert([rust_conveyor::grid::PortState::Closed; 4]);
+                    .or_insert([PortState::Closed; 4]);
                 let side = *SIDES.get(arm.side).ok_or("旧快照方向无效")?;
                 ports[side as usize] = if arm.incoming {
-                    rust_conveyor::grid::PortState::Input
+                    PortState::Input
                 } else {
-                    rust_conveyor::grid::PortState::Output
+                    PortState::Output
                 };
             }
             for item in &segment.queue {
@@ -710,8 +710,7 @@ impl Snapshot {
             }
         }
         for (p, ports) in physical_ports {
-            let cell = rust_conveyor::grid::Cell::from_ports(p, ports)
-                .map_err(|e| format!("旧快照端口无效：{e}"))?;
+            let cell = Cell::from_ports(p, ports).map_err(|e| format!("旧快照端口无效：{e}"))?;
             world.insert(p, Tile::from_cell(cell));
         }
         if items.len() != state.items {

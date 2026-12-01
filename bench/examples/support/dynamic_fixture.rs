@@ -1,4 +1,4 @@
-use rust_conveyor::alpha_bench::{Case, Layout};
+use conveyor_bench::alpha_bench::{Case, Layout};
 use rust_conveyor::ports::{Input, Output};
 use rust_conveyor::simulation::{Config, Frame, Simulator};
 use rust_conveyor::topology::Edit;

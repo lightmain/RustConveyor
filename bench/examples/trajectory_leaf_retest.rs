@@ -1,10 +1,10 @@
 //! Fixed-size fixtures from tail_retest, with a single deterministic repeat.
 //! Used for paired direct-interval and historical tree timing runs.
+use conveyor_bench::alpha_bench::{self, Case, Layout};
+use conveyor_bench::scenarios::Scenario;
 use rust_conveyor::LogicalKey;
-use rust_conveyor::alpha_bench::{self, Case, Layout};
 use rust_conveyor::metrics::{BUFFER_CAPACITY, Recorder};
 use rust_conveyor::ports::{EntryPolicy, ExitPolicy, Input, Output};
-use rust_conveyor::scenarios::Scenario;
 use rust_conveyor::simulation::{Config, Simulator};
 use std::fs::File;
 use std::io::BufWriter;

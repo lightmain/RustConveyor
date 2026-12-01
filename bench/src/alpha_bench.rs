@@ -1,9 +1,9 @@
 //! Alpha-1.1 frame matrix. Every repeat uses independent warmup and reconstruction.
-use crate::metrics::Recorder;
-use crate::ports::Input;
-use crate::simulation::{Config, Simulator};
-use crate::topology::{Edit, EditResult};
-use crate::{Error, LogicalKey, SegmentId};
+use rust_conveyor::metrics::Recorder;
+use rust_conveyor::ports::Input;
+use rust_conveyor::simulation::{Config, Simulator};
+use rust_conveyor::topology::{Edit, EditResult};
+use rust_conveyor::{Error, LogicalKey, SegmentId};
 use std::io::Write;
 use std::time::Instant;
 

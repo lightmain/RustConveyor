@@ -1,0 +1,15 @@
+[package]
+name = "conveyor_bench"
+version = "0.1.2"
+edition = "2024"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "conveyor_bench"
+path = "src/main.rs"
+
+[dependencies]
+rust_conveyor = { path = ".." }

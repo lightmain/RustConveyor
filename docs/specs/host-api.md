@@ -255,6 +255,11 @@ bash godot/install.sh /path/to/game release
 | `set_identity_limit(maximum)` | Positive integer bound for keys/items/pieces; rejection leaves state unchanged |
 | `add_segment(key,length,ids,positions,inputs,outputs)` | `PackedInt64Array` 身份、`PackedFloat64Array` 位置 |
 | `add_segment_gaps(key,length,ids,distances,corrections,inputs,outputs)` | 平行身份及补偿距离数组；长度必须一致 |
+| `add_path(key,piece_ids,piece_lengths,ids,positions,inputs,outputs)` | 加权稳定片段导入；补偿片段长度总和决定段长 |
+| `add_path_gaps(key,piece_ids,piece_lengths,ids,distances,corrections,inputs,outputs)` | 加权稳定片段与补偿距离联合导入 |
+| `split_before(piece,upstream,downstream)` | 按稳定片段边界切分，返回 `retired`、`created`、`visited_nodes` |
+| `join_paths(upstream,downstream,joined)` | 合并两条加权路径，返回 `retired`、`created`、`visited_nodes` |
+| `piece_location(piece)` / `piece_at(key,position)` / `locate_on_path(id)` | 片段定位、按段位置查片段、按物品查 `(piece, position)` |
 | `link_segments` / `unlink_segment` | 整数端口与逻辑键，避免覆盖 Godot 自有信号方法 |
 | `layout()` | 显式完整布局、端口策略与设备清单，格式见下文 |
 | `tick(producers,consumers)` | 每行四整数 `[key,slot,enabled,quota]`；enabled 仅 0/1 |
@@ -313,7 +318,11 @@ To validate a combined checkpoint, the host compares exact segment keys,
 lengths, policies, links, all configured devices and configuration before
 adopting the restored network. A native-valid consumer can still be rogue in
 the host world; native restore cannot infer the host's allowed inventories.
-Weighted import/query is currently a Rust API; this bridge does not expose it.
+Weighted import, lookup, and piece-boundary split/join (`add_path`,
+`add_path_gaps`, `piece_location`, `piece_at`, `locate_on_path`,
+`split_before`, `join_paths`) are exposed on this bridge with signed 64-bit
+identities subject to `identity_limit()`. Successful `add_path`,
+`add_path_gaps`, `split_before`, and `join_paths` invalidate display geometry.
 
 `configure` defaults to `i64::MAX`; `restore` preserves the saved native
 `identity_limit()` up to that bridge ceiling, rejecting content that cannot
@@ -349,8 +358,7 @@ Godot 插件按对应构建清单整体安装，变更后重新启动编辑器�
 
 ## 尚未完成的范围
 
-片段内部任意身份编辑、加权构建的 Godot 桥接、
-二维观察器迁移尚未提供。ProjectFactory 已完成门面适配，
+片段内部任意身份编辑尚未提供。ProjectFactory 已完成门面适配，
 载矿编辑目前仍全量重建，显示仅使用已提交 tick 的位置。
 这些限制不属于已提供接口的能力；性能测量与分发证据见
 [本轮验收](../reports/2026-11-23-package-integration-acceptance.md)。

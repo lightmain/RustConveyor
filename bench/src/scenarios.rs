@@ -1,8 +1,8 @@
-use crate::metrics::{Recorder, nanos};
-use crate::ports::{Input, Output};
-use crate::simulation::{Config, Fault, Frame, Simulator};
-use crate::topology::{Edit, EditResult};
-use crate::{Error, LogicalKey, SegmentId};
+use rust_conveyor::metrics::{Recorder, nanos};
+use rust_conveyor::ports::{Input, Output};
+use rust_conveyor::simulation::{Config, Fault, Frame, Simulator};
+use rust_conveyor::topology::{Edit, EditResult};
+use rust_conveyor::{Error, LogicalKey, SegmentId};
 use std::io::Write;
 use std::time::Instant;
 
@@ -621,7 +621,7 @@ pub fn diagnostics<W: Write, A: Write>(
     recorder: &mut Recorder<W>,
     allocations: &mut A,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    use crate::allocation::{counts, enable};
+    use rust_conveyor::allocation::{counts, enable};
     enable();
     writeln!(
         allocations,

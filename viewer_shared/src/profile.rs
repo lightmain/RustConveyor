@@ -1,7 +1,7 @@
 //! Opt-in real-window paired CPU measurements; never reports GPU time.
 use crate::model::draw_patch;
 use crate::{Gesture, Viewer, coord};
-use rust_conveyor::grid::Direction;
+use rust_conveyor::grid_adapter::Direction;
 use serde::Serialize;
 use std::{path::PathBuf, time::Instant};
 
