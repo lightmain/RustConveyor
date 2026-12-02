@@ -3,7 +3,7 @@
 状态：2026-11-23 首版公开门面、加权片段和 Godot 批量桥接已实现；
 ProjectFactory 功能接入与完整回归已通过，独立实现复审阻断项已关闭。
 本页面向 Rust 和 Godot 宿主开发者，维护当前公开契约；
-后续工作见 [接入方案](../plans/plan-package-integration.md)。
+后续工作见 [接入方案](../plans/plan-package-integration.md) 与 [0.2.0 – 0.4.0 演进计划](../plans/plan-0.2-to-0.4-roadmap.md)。
 
 ## 边界与单位
 

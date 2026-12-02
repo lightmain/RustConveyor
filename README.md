@@ -65,6 +65,8 @@ cargo run --release -p conveyor_bench --example centerline_avl_bench > results/c
 首版包接口及 ProjectFactory 功能接入已验证；当前交付、压力结果与限制见
 [包化验收](docs/reports/2026-11-23-package-integration-acceptance.md)。
 [宿主接口契约](docs/specs/host-api.md)记录当前 metric 网络及 Godot 批量桥接（含加权路径编辑）；
+后续 `0.2.0`–`0.4.0` 演进计划（中段插拔、`ItemTag`/分流路由、分段带速、`Send + Sync` 与分岛并行、C ABI / Wasm 与正式发布）见
+[0.2.0 – 0.4.0 演进计划](docs/plans/plan-0.2-to-0.4-roadmap.md)；
 独立三维消费示例为 `cargo run --example metric_host`。
 启动观察器并按
 [功能验收步骤](docs/reports/alpha-1.1-functional-acceptance.md)观察接缝、合并、环与汇入：
