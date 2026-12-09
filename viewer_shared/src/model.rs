@@ -1,6 +1,6 @@
 use rust_conveyor::grid_adapter::{
-    self, Cell, CellChange, CenterlineDelta, Config, Coord, Direction, Error, ItemId, LineArm,
-    PortState, SegmentId, Simulator, SourceChange,
+    self, Cell, CellChange, CenterlineDelta, Config, Coord, Direction, Error, ItemId, ItemTag,
+    LineArm, PortState, RatioMode, SegmentId, Simulator, SlotFilter, SourceChange, SplitRouting,
 };
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Instant;
@@ -764,9 +764,17 @@ impl Model {
         self.sim.can_insert_arm_item_at(arm, local_progress)
     }
     pub fn insert_mid_belt(&mut self, arm: LineArm, local_progress: f64) -> Result<ItemId, String> {
+        self.insert_mid_belt_tagged(arm, local_progress, ItemTag::DEFAULT)
+    }
+    pub fn insert_mid_belt_tagged(
+        &mut self,
+        arm: LineArm,
+        local_progress: f64,
+        tag: ItemTag,
+    ) -> Result<ItemId, String> {
         let result = self
             .sim
-            .insert_arm_item_at(arm, local_progress)
+            .insert_arm_item_at_with_tag(arm, local_progress, tag)
             .map_err(|e| match e {
                 Error::InsufficientSpace => "间距不足，拒绝中段放入（状态未变）".into(),
                 Error::InvalidCell => "目标格不是有效传送带臂".into(),
@@ -780,12 +788,118 @@ impl Model {
                         arm,
                         local_progress,
                     ),
+                    tag: tag.0,
                     error: result.as_ref().err().cloned(),
                 });
             let unit_res = result.as_ref().map(|_| ()).map_err(Clone::clone);
             self.capture_failure(&unit_res);
         }
         result
+    }
+    pub fn set_split_routing(&mut self, p: Coord, routing: SplitRouting) -> Result<(), String> {
+        let id = self.segment_at(p).ok_or("未找到分离格")?;
+        if !self.cells.get(&p).is_some_and(|cell| cell.is_split()) {
+            return Err("选中格不是分离格".into());
+        }
+        self.sim
+            .set_split_routing(id, routing)
+            .map_err(|e| e.to_string())?;
+        if let Some(recorder) = &mut self.recorder {
+            let (mode, values, strict) = match routing {
+                SplitRouting::RoundRobin => ("round_robin", [0; 3], false),
+                SplitRouting::Priority { levels } => (
+                    "priority",
+                    [levels[0] as i64, levels[1] as i64, levels[2] as i64],
+                    false,
+                ),
+                SplitRouting::Filter { filters, strict } => (
+                    "filter",
+                    filters.map(|f| match f {
+                        SlotFilter::Any => -1,
+                        SlotFilter::Only(t) => i64::from(t.0),
+                        SlotFilter::Set(s) => s.as_slice().first().map_or(-1, |t| i64::from(t.0)),
+                    }),
+                    strict,
+                ),
+                SplitRouting::Ratio { weights, mode } => (
+                    "ratio",
+                    [weights[0] as i64, weights[1] as i64, weights[2] as i64],
+                    mode == RatioMode::Strict,
+                ),
+            };
+            recorder
+                .operations
+                .push_back(crate::diagnostics::Operation::SplitRouting {
+                    cell: [p.x, p.y],
+                    mode: mode.into(),
+                    values,
+                    strict,
+                });
+        }
+        Ok(())
+    }
+    /// Set the emitted [`ItemTag`] for all adjacent belt inputs fed by this source cell.
+    pub fn set_source_tag(&mut self, source_pos: Coord, tag: ItemTag) -> Result<(), String> {
+        if !matches!(self.world.get(&source_pos), Some(Tile::Source)) {
+            return Err("选中格不是无限物品源".into());
+        }
+        for side in SIDES {
+            let Ok(neighbor) = source_pos.neighbor(side) else {
+                continue;
+            };
+            let arm = LineArm {
+                position: neighbor,
+                side: side.opposite(),
+                incoming: true,
+            };
+            if let Some(arm_id) = self.sim.arm_id(arm)
+                && let Ok(at) = self.sim.locate_arm(arm_id)
+                && at.rank == 0
+                && self.sim.object(at.segment).is_ok_and(|o| {
+                    matches!(
+                        o.inputs[0],
+                        rust_conveyor::grid_adapter::Input::Producer { .. }
+                    )
+                })
+            {
+                self.sim
+                    .set_producer_tag(at.segment, 0, tag)
+                    .map_err(|e| e.to_string())?;
+            }
+        }
+        if let Some(recorder) = &mut self.recorder {
+            recorder
+                .operations
+                .push_back(crate::diagnostics::Operation::SourceTag {
+                    cell: [source_pos.x, source_pos.y],
+                    tag: tag.0,
+                });
+        }
+        Ok(())
+    }
+    pub fn source_tag(&self, source_pos: Coord) -> ItemTag {
+        for side in SIDES {
+            let Ok(neighbor) = source_pos.neighbor(side) else {
+                continue;
+            };
+            let arm = LineArm {
+                position: neighbor,
+                side: side.opposite(),
+                incoming: true,
+            };
+            if let Some(arm_id) = self.sim.arm_id(arm)
+                && let Ok(at) = self.sim.locate_arm(arm_id)
+                && at.rank == 0
+                && let Ok(o) = self.sim.object(at.segment)
+                && matches!(
+                    o.inputs[0],
+                    rust_conveyor::grid_adapter::Input::Producer { .. }
+                )
+            {
+                return o.producer_tag(0);
+            }
+        }
+        ItemTag::DEFAULT
     }
     pub fn extract_mid_belt_item(&mut self, id: ItemId) -> Result<(SegmentId, f64), String> {
         let result = self

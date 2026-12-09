@@ -174,11 +174,23 @@ pub enum Operation {
     },
     MidBeltInsert {
         placement: ItemPlacement,
+        #[serde(default)]
+        tag: u32,
         error: Option<String>,
     },
     MidBeltExtract {
         item: u64,
         error: Option<String>,
+    },
+    SplitRouting {
+        cell: [i32; 2],
+        mode: String,
+        values: [i64; 3],
+        strict: bool,
+    },
+    SourceTag {
+        cell: [i32; 2],
+        tag: u32,
     },
 }
 pub struct Recorder {
@@ -647,9 +659,19 @@ impl Snapshot {
                     }
                     last_error = actual;
                 }
-                Operation::MidBeltInsert { placement, error } => {
+                Operation::MidBeltInsert {
+                    placement,
+                    tag,
+                    error,
+                } => {
                     let (arm, progress) = placement.physical()?;
-                    let actual = model.insert_mid_belt(arm, progress).err();
+                    let actual = model
+                        .insert_mid_belt_tagged(
+                            arm,
+                            progress,
+                            rust_conveyor::grid_adapter::ItemTag(*tag),
+                        )
+                        .err();
                     if &actual != error {
                         return Err(format!("操作 {i}：预期错误 {error:?}，实际 {actual:?}"));
                     }
@@ -663,6 +685,50 @@ impl Snapshot {
                         return Err(format!("操作 {i}：预期错误 {error:?}，实际 {actual:?}"));
                     }
                     last_error = actual;
+                }
+                Operation::SplitRouting {
+                    cell,
+                    mode,
+                    values,
+                    strict,
+                } => {
+                    use rust_conveyor::grid_adapter::{
+                        ItemTag, RatioMode, SlotFilter, SplitRouting,
+                    };
+                    let routing = match mode.as_str() {
+                        "round_robin" => SplitRouting::RoundRobin,
+                        "priority" => SplitRouting::Priority {
+                            levels: [values[0] as u32, values[1] as u32, values[2] as u32],
+                        },
+                        "filter" => SplitRouting::Filter {
+                            filters: values.map(|v| {
+                                if v < 0 {
+                                    SlotFilter::Any
+                                } else {
+                                    SlotFilter::Only(ItemTag(v as u32))
+                                }
+                            }),
+                            strict: *strict,
+                        },
+                        "ratio" => SplitRouting::Ratio {
+                            weights: [values[0] as u32, values[1] as u32, values[2] as u32],
+                            mode: if *strict {
+                                RatioMode::Strict
+                            } else {
+                                RatioMode::WorkConserving
+                            },
+                        },
+                        _ => return Err(format!("操作 {i}：未知分流路由模式 {mode}")),
+                    };
+                    model.set_split_routing(coord(cell[0], cell[1]), routing)?;
+                    last_error = None;
+                }
+                Operation::SourceTag { cell, tag } => {
+                    model.set_source_tag(
+                        coord(cell[0], cell[1]),
+                        rust_conveyor::grid_adapter::ItemTag(*tag),
+                    )?;
+                    last_error = None;
                 }
             }
         }

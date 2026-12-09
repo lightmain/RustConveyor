@@ -332,9 +332,11 @@ impl<'a> Planner<'a> {
                     } else {
                         None
                     };
+                    let (item, _, tag) = queue.at_tagged(0)?;
                     motion.departures.push(
                         segment::Departure {
-                            item: queue.at(0)?.0,
+                            item,
+                            tag,
                             time: candidate.0,
                             profile,
                             output_slot: 0,

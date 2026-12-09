@@ -10,9 +10,12 @@
 pub use crate::belt_operation::{build, delete};
 pub use crate::centerline_delta::{CellChange, CenterlineDelta, SourceChange};
 pub use crate::grid::{Cell, CellId, Coord, Direction, JunctionState, LineArm, PortState};
-pub use crate::ports::{EntryPolicy, ExitPolicy, Input, Output};
+pub use crate::ports::{
+    EntryPolicy, ExitPolicy, Input, MAX_FILTER_TAGS, Output, RatioMode, SlotFilter, SmallTagSet,
+    SplitRouting,
+};
 pub use crate::simulation::{Config, DEFAULT_UNITS_PER_METER, Fault, Frame, MAX_UNITS, Simulator};
-pub use crate::{Error, ItemId, SegmentId};
+pub use crate::{Error, ItemId, ItemTag, SegmentId};
 
 use crate::api::{PieceId, PieceSpec};
 

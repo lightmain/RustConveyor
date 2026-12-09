@@ -1014,8 +1014,8 @@ fn checkpoint_rejects_even_small_compensated_endpoint_overflow() {
     .unwrap();
     let half = net.segment_length_units(SegmentKey(1)).unwrap();
     let mut bytes = net.snapshot().unwrap();
-    // In RCNV v3: last 24 bytes are [item_gap: u64, route_count: u64, path_count: u64].
-    let at = bytes.len() - 24;
+    // In RCNV v3: last 32 bytes are [item_gap: u64, item_tag: u64, route_count: u64, path_count: u64].
+    let at = bytes.len() - 32;
     assert_eq!(
         u64::from_le_bytes(bytes[at..at + 8].try_into().unwrap()),
         half

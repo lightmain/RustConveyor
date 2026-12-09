@@ -15,6 +15,7 @@ use std::rc::Rc;
 #[derive(Clone)]
 struct Candidate {
     outlet: usize,
+    rank: i64,
     target: Output,
     downstream: Option<usize>,
     time: Distance,
@@ -215,8 +216,26 @@ impl Planner<'_> {
         let o = self.views[i];
         let mut result = Candidates::default();
         let head = o.queue.head_compensated();
-        for outlet in 0..o.output_count() {
+        let head_tag = if o.exit.is_split() {
+            o.queue.head_tag().unwrap_or_default()
+        } else {
+            crate::ItemTag::DEFAULT
+        };
+        let count = o.output_count();
+        let priority = o.output_priority;
+        for outlet in 0..count {
             self.work.outlet_probes += 1;
+            let rank = if o.exit.is_split() {
+                let Some(rank) =
+                    o.split_routing
+                        .outlet_rank(outlet, count, priority, o.ratio_weights, head_tag)
+                else {
+                    continue;
+                };
+                rank
+            } else {
+                0
+            };
             let target = o.output_at(outlet)?;
             let mut crossing = false;
             let (time, permit) = match target {
@@ -286,6 +305,7 @@ impl Planner<'_> {
             };
             result.push(Candidate {
                 outlet,
+                rank,
                 target,
                 downstream: self.ports[i].outputs[outlet],
                 time,
@@ -294,13 +314,14 @@ impl Planner<'_> {
             })?;
             self.work.candidates += 1;
         }
-        let count = o.output_count();
-        let priority = o.output_priority;
         result.sort_by(|a, b| {
-            a.time.cmp(b.time).then_with(|| {
-                ((a.outlet + count - priority) % count)
-                    .cmp(&((b.outlet + count - priority) % count))
-            })
+            a.rank
+                .cmp(&b.rank)
+                .then_with(|| a.time.cmp(b.time))
+                .then_with(|| {
+                    ((a.outlet + count - priority) % count)
+                        .cmp(&((b.outlet + count - priority) % count))
+                })
         });
         Ok(result)
     }
@@ -313,8 +334,21 @@ impl Planner<'_> {
         let mut best: Option<Position> = None;
         let mut best_motion = Distance::default();
         let head = o.queue.head_compensated().unwrap_or_default();
+        let head_tag = if o.exit.is_split() {
+            o.queue.head_tag().unwrap_or_default()
+        } else {
+            crate::ItemTag::DEFAULT
+        };
+        let count = o.output_count();
         let mut junction = o.exit.is_split();
-        for outlet in 0..o.output_count() {
+        for outlet in 0..count {
+            if o.exit.is_split()
+                && o.split_routing
+                    .outlet_rank(outlet, count, o.output_priority, o.ratio_weights, head_tag)
+                    .is_none()
+            {
+                continue;
+            }
             if matches!(
                 o.output_at(outlet),
                 Ok(Output::Consumer {

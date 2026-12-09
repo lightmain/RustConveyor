@@ -632,9 +632,20 @@ impl Network {
         local_position: f64,
         id: ItemId,
     ) -> Result<(), Error> {
+        self.insert_item_on_piece_with_tag(piece, local_position, id, ItemTag::DEFAULT)
+    }
+
+    /// Frame-boundary mid-belt insertion on a weighted piece with an explicit [`ItemTag`].
+    pub fn insert_item_on_piece_with_tag(
+        &mut self,
+        piece: PieceId,
+        local_position: f64,
+        id: ItemId,
+        tag: ItemTag,
+    ) -> Result<(), Error> {
         self.sim.ensure_running()?;
         let local_units = self.config().meters_to_units(local_position)?;
-        self.insert_item_on_piece_units(piece, local_units, id)
+        self.insert_item_on_piece_units_with_tag(piece, local_units, id, tag)
     }
 
     /// Exact integer-unit mid-belt insertion at `local_position_units in [0, piece_len]`
@@ -644,6 +655,17 @@ impl Network {
         piece: PieceId,
         local_position_units: u64,
         id: ItemId,
+    ) -> Result<(), Error> {
+        self.insert_item_on_piece_units_with_tag(piece, local_position_units, id, ItemTag::DEFAULT)
+    }
+
+    /// Exact integer-unit mid-belt insertion on a weighted piece with an explicit [`ItemTag`].
+    pub fn insert_item_on_piece_units_with_tag(
+        &mut self,
+        piece: PieceId,
+        local_position_units: u64,
+        id: ItemId,
+        tag: ItemTag,
     ) -> Result<(), Error> {
         self.sim.ensure_running()?;
         let (segment, _rank, prefix, length) = self.paths.location_units(piece)?;
@@ -655,7 +677,7 @@ impl Network {
             .to_u64()?
             .checked_add(local_position_units)
             .ok_or(Error::InvalidConfig)?;
-        self.insert_item_at_units(segment, global_units, id)
+        self.insert_item_at_units_with_tag(segment, global_units, id, tag)
     }
 
     /// Frame-boundary range extraction in piece-local `[start, end)` (inclusive of
@@ -672,13 +694,35 @@ impl Network {
         let config = self.config();
         let start_units = config.meters_to_units(start)?;
         let end_units = config.meters_to_units(end)?;
-        let raw = self.extract_items_on_piece_units(piece, start_units, end_units, limit)?;
+        let (segment, _rank, prefix, length) = self.paths.location_units(piece)?;
+        let piece_len = length.to_u64()?;
+        if start_units > end_units || end_units > piece_len {
+            return Err(Error::InvalidConfig);
+        }
+        let prefix_units = prefix.to_u64()?;
+        let global_start = prefix_units
+            .checked_add(start_units)
+            .ok_or(Error::InvalidConfig)?;
+        let global_end = prefix_units
+            .checked_add(end_units)
+            .ok_or(Error::InvalidConfig)?;
+        let seg_id = self.id(segment)?;
+        let (raw, _) =
+            self.sim
+                .extract_range_units_tagged(seg_id, global_start, global_end, limit)?;
+        for &(item, _, _) in &raw {
+            self.routes.remove(&item);
+        }
         let items: Vec<ExtractedItem> = raw
             .into_iter()
-            .map(|(id, position_units)| ExtractedItem {
-                id,
-                position: config.units_to_meters(position_units),
-                position_units,
+            .map(|(id, global_pos, tag)| {
+                let position_units = global_pos - prefix_units;
+                ExtractedItem {
+                    id,
+                    position: config.units_to_meters(position_units),
+                    position_units,
+                    tag,
+                }
             })
             .collect();
         let count = items.len();

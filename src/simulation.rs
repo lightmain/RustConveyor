@@ -5,10 +5,10 @@ use crate::grid::{Cell, CellId, Coord, Grid, GridEdit, GridLocation, LineArm};
 use crate::item_queue::{Index, ItemQueue, Journal, Work, with_geometry};
 use crate::line_path::GeometryJournal;
 use crate::motion_plan::{self, PlanningWork};
-use crate::ports::{EntryPolicy, ExitPolicy, Input, Output};
+use crate::ports::{EntryPolicy, ExitPolicy, Input, Output, SplitRouting};
 use crate::segment::apply_motion;
 use crate::topology::{Edit, EditResult};
-use crate::{Error, ItemId, LogicalKey, SegmentId};
+use crate::{Error, ItemId, ItemTag, LogicalKey, SegmentId};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::time::Instant;
 
@@ -205,6 +205,9 @@ pub struct Object {
     pub output_priority: usize,
     pub priority: usize,
     pub(crate) merge_levels: std::rc::Rc<[u32]>,
+    pub(crate) split_routing: SplitRouting,
+    pub(crate) ratio_weights: [i64; 3],
+    pub(crate) producer_tags: [ItemTag; 3],
     pub key: LogicalKey,
     pub(crate) node_hold: Option<(ItemId, usize)>,
     pub(crate) units_per_meter: u64,
@@ -288,6 +291,15 @@ impl Object {
     pub fn merge_priorities(&self) -> &[u32] {
         &self.merge_levels
     }
+    pub fn split_routing(&self) -> SplitRouting {
+        self.split_routing
+    }
+    pub fn ratio_weights(&self) -> [i64; 3] {
+        self.ratio_weights
+    }
+    pub fn producer_tag(&self, slot: usize) -> ItemTag {
+        self.producer_tags.get(slot).copied().unwrap_or_default()
+    }
     fn grid_position(&self, distance: Distance) -> (Distance, usize) {
         let total = self.length_distance();
         let position = total.minus(distance).max(Distance::ZERO).min(total);
@@ -308,6 +320,9 @@ impl Object {
             output_priority: 0,
             priority: 0,
             merge_levels: std::rc::Rc::from([]),
+            split_routing: SplitRouting::RoundRobin,
+            ratio_weights: [0; 3],
+            producer_tags: [ItemTag::DEFAULT; 3],
             key,
             node_hold: None,
             units_per_meter,
@@ -662,6 +677,8 @@ impl Simulator {
             exit: o.exit,
             priority: o.priority,
             output_priority: o.output_priority,
+            split_routing: o.split_routing,
+            ratio_weights: o.ratio_weights,
             key: o.key,
             length: o.length_distance(),
             centerline: o.is_centerline() || matches!(o.geometry, SegmentGeometry::Metric { .. }),
@@ -1063,8 +1080,50 @@ impl Simulator {
         o.priority = 0;
         o.merge_levels = std::rc::Rc::from([]);
         o.output_priority = 0;
+        if o.split_routing.validate(exit).is_err() {
+            o.split_routing = SplitRouting::RoundRobin;
+            o.ratio_weights = [0; 3];
+        }
         self.planning_cache.get_mut().invalidate();
         self.sync_junction(id, None)
+    }
+    pub fn item_tag(&self, id: ItemId) -> Result<ItemTag, Error> {
+        self.index.tag_of(id)
+    }
+    pub fn split_routing(&self, id: SegmentId) -> Result<SplitRouting, Error> {
+        Ok(self.object(id)?.split_routing)
+    }
+    pub fn set_split_routing(&mut self, id: SegmentId, routing: SplitRouting) -> Result<(), Error> {
+        self.ensure_running()?;
+        let exit = self.object(id)?.exit;
+        routing.validate(exit)?;
+        let o = self.objects.get_mut(&id).unwrap();
+        o.split_routing = routing;
+        o.ratio_weights = [0; 3];
+        o.output_priority %= o.output_count();
+        self.planning_cache.get_mut().invalidate();
+        Ok(())
+    }
+    pub fn set_producer_tag(
+        &mut self,
+        id: SegmentId,
+        slot: usize,
+        tag: ItemTag,
+    ) -> Result<(), Error> {
+        self.ensure_running()?;
+        let count = self.object(id)?.input_count();
+        if slot >= count {
+            return Err(Error::UnsupportedObject);
+        }
+        self.objects.get_mut(&id).unwrap().producer_tags[slot] = tag;
+        Ok(())
+    }
+    pub fn producer_tag(&self, id: SegmentId, slot: usize) -> Result<ItemTag, Error> {
+        let o = self.object(id)?;
+        if slot >= o.input_count() {
+            return Err(Error::UnsupportedObject);
+        }
+        Ok(o.producer_tags[slot])
     }
     pub fn locate(&self, id: ItemId) -> Result<(SegmentId, f64), Error> {
         let (owner, units) = self.locate_units(id)?;
@@ -1139,7 +1198,7 @@ impl Simulator {
     fn clear_holds_for_removed(
         &mut self,
         id: SegmentId,
-        removed: &[(ItemId, Distance)],
+        removed: &[(ItemId, Distance, ItemTag)],
     ) -> Result<(), Error> {
         if removed.is_empty() {
             return Ok(());
@@ -1156,7 +1215,7 @@ impl Simulator {
         }
         for seg_id in candidates.into_iter().take(count).flatten() {
             if let Some((held_item, _)) = self.objects.get(&seg_id).and_then(|o| o.node_hold)
-                && removed.iter().any(|&(item, _)| item == held_item)
+                && removed.iter().any(|&(item, _, _)| item == held_item)
             {
                 self.objects.get_mut(&seg_id).unwrap().node_hold = None;
             }
@@ -1202,6 +1261,16 @@ impl Simulator {
         position_units: u64,
         id: ItemId,
     ) -> Result<Work, Error> {
+        self.insert_item_at_units_tagged(seg_id, position_units, id, ItemTag::DEFAULT)
+    }
+    /// O(log B) frame-boundary mid-belt insertion with an explicit [`ItemTag`].
+    pub fn insert_item_at_units_tagged(
+        &mut self,
+        seg_id: SegmentId,
+        position_units: u64,
+        id: ItemId,
+        tag: ItemTag,
+    ) -> Result<Work, Error> {
         self.ensure_running()?;
         if id.0 == 0 || id.0 > self.item_limit || self.index.locate(id).is_ok() {
             return Err(Error::InvalidItem);
@@ -1225,7 +1294,9 @@ impl Simulator {
         let mut journal = Journal::new(self.index.clone());
         let result: Result<(), Error> = (|| {
             let object = self.objects.get_mut(&seg_id).ok_or(Error::Invariant)?;
-            object.queue.insert_at_compensated(dist, id, &mut journal)?;
+            object
+                .queue
+                .insert_at_compensated_tagged(dist, id, tag, &mut journal)?;
             object.queue.set_owner(seg_id, &mut journal);
             self.scalars.last_item = self.scalars.last_item.max(id.0);
             Ok(())
@@ -1251,9 +1322,9 @@ impl Simulator {
         let pos_units = length.minus(dist).to_u64()?;
         let old = (o.queue.len(), o.queue.blocks(), o.queue.height());
         let mut journal = Journal::new(self.index.clone());
-        let result: Result<(ItemId, Distance), Error> = (|| {
+        let result: Result<(ItemId, Distance, ItemTag), Error> = (|| {
             let object = self.objects.get_mut(&seg_id).ok_or(Error::Invariant)?;
-            let removed = object.queue.remove_at(ordinal, &mut journal)?;
+            let removed = object.queue.remove_at_tagged(ordinal, &mut journal)?;
             object.queue.set_owner(seg_id, &mut journal);
             Ok(removed)
         })();
@@ -1282,6 +1353,22 @@ impl Simulator {
         end_units: u64,
         limit: usize,
     ) -> Result<(Vec<(ItemId, u64)>, Work), Error> {
+        let (tagged, work) =
+            self.extract_range_units_tagged(seg_id, start_units, end_units, limit)?;
+        Ok((
+            tagged.into_iter().map(|(id, pos, _)| (id, pos)).collect(),
+            work,
+        ))
+    }
+    /// Exact integer-unit range extraction returning `(ItemId, pos_units, ItemTag)`.
+    #[allow(clippy::type_complexity)]
+    pub fn extract_range_units_tagged(
+        &mut self,
+        seg_id: SegmentId,
+        start_units: u64,
+        end_units: u64,
+        limit: usize,
+    ) -> Result<(Vec<(ItemId, u64, ItemTag)>, Work), Error> {
         self.ensure_running()?;
         if limit > 64 {
             return Err(Error::InvalidConfig);
@@ -1309,11 +1396,11 @@ impl Simulator {
         }
         let old = (o.queue.len(), o.queue.blocks(), o.queue.height());
         let mut journal = Journal::new(self.index.clone());
-        let result: Result<Vec<(ItemId, Distance)>, Error> = (|| {
+        let result: Result<Vec<(ItemId, Distance, ItemTag)>, Error> = (|| {
             let object = self.objects.get_mut(&seg_id).ok_or(Error::Invariant)?;
             let removed = object
                 .queue
-                .remove_range(upper, upper + take, &mut journal)?;
+                .remove_range_tagged(upper, upper + take, &mut journal)?;
             object.queue.set_owner(seg_id, &mut journal);
             Ok(removed)
         })();
@@ -1331,8 +1418,8 @@ impl Simulator {
         self.clear_holds_for_removed(seg_id, &removed)?;
         self.settle_mid_belt_stats(seg_id, old, 0, removed.len() as u64)?;
         let mut items = Vec::with_capacity(removed.len());
-        for (item, dist) in removed {
-            items.push((item, length.minus(dist).to_u64()?));
+        for (item, dist, tag) in removed {
+            items.push((item, length.minus(dist).to_u64()?, tag));
         }
         Ok((items, work))
     }
@@ -1412,6 +1499,16 @@ impl Simulator {
         arm: LineArm,
         local_progress: f64,
     ) -> Result<ItemId, Error> {
+        self.insert_arm_item_at_with_tag(arm, local_progress, ItemTag::DEFAULT)
+    }
+    /// Frame-boundary mid-belt insertion on a specific centerline half-cell arm
+    /// with an explicit [`ItemTag`].
+    pub fn insert_arm_item_at_with_tag(
+        &mut self,
+        arm: LineArm,
+        local_progress: f64,
+        tag: ItemTag,
+    ) -> Result<ItemId, Error> {
         self.ensure_running()?;
         if !local_progress.is_finite() || !(0.0..=0.5).contains(&local_progress) {
             return Err(Error::InvalidConfig);
@@ -1431,7 +1528,7 @@ impl Simulator {
             .filter(|&id| id <= self.item_limit)
             .map(ItemId)
             .ok_or(Error::IdExhausted)?;
-        self.insert_item_at_units(at.segment, pos_units, next_id)?;
+        self.insert_item_at_units_tagged(at.segment, pos_units, next_id, tag)?;
         Ok(next_id)
     }
     pub fn cell_at(&self, position: Coord) -> Option<(CellId, &Cell)> {
@@ -1852,6 +1949,7 @@ impl Simulator {
                 up.entry = old.entry;
                 up.priority = old.priority;
                 up.merge_levels = old.merge_levels;
+                up.producer_tags = old.producer_tags;
                 let mut down = Object::ordinary(
                     down_cells,
                     front,
@@ -1870,6 +1968,8 @@ impl Simulator {
                 down.exit = old.exit;
                 down.extra_outputs = old.extra_outputs;
                 down.output_priority = old.output_priority;
+                down.split_routing = old.split_routing;
+                down.ratio_weights = old.ratio_weights;
                 if let Some(path) = path {
                     let cut_cells = (cut.units() as u64 / self.config.units_per_meter) as usize;
                     let (up_path, down_path) =
@@ -1974,10 +2074,13 @@ impl Simulator {
                 object.entry = up.entry;
                 object.priority = up.priority;
                 object.merge_levels = up.merge_levels;
+                object.producer_tags = up.producer_tags;
                 object.output = down.output;
                 object.exit = down.exit;
                 object.extra_outputs = down.extra_outputs;
                 object.output_priority = down.output_priority;
+                object.split_routing = down.split_routing;
+                object.ratio_weights = down.ratio_weights;
                 if let Some(path) = geometry {
                     object.set_legacy_path(path);
                 }
@@ -2608,7 +2711,12 @@ impl Simulator {
                                 .queue
                                 .remaining_distance(o.length_distance())
                                 .minus(event.profile.end());
-                            o.queue.push_compensated(item, distance, &mut tx.nodes)?;
+                            o.queue.push_compensated_tagged(
+                                item,
+                                distance,
+                                event.tag,
+                                &mut tx.nodes,
+                            )?;
                             o.queue.set_owner(segment, &mut tx.nodes);
                             self.planning_cache.get_mut().changed(segment);
                             let target_slot = ports[planned.slot].outputs[event.output_slot]
@@ -2629,7 +2737,13 @@ impl Simulator {
                     }
                     let source = self.objects.get_mut(&planned.id).ok_or(Error::Invariant)?;
                     if source.exit.is_split() {
-                        source.output_priority = (event.output_slot + 1) % source.output_count();
+                        let out_count = source.output_count();
+                        source.split_routing.commit_ratio(
+                            event.output_slot,
+                            out_count,
+                            &mut source.ratio_weights,
+                        );
+                        source.output_priority = (event.output_slot + 1) % out_count;
                     }
                 }
             }
@@ -2655,6 +2769,8 @@ impl Simulator {
                     let item = self.item_id()?;
                     let o = self.objects.get_mut(&id).unwrap();
                     tx.save(id, o);
+                    let prod_slot = planned.producer_slot.unwrap_or(0);
+                    let prod_tag = o.producer_tag(prod_slot);
                     let distance = if matches!(o.geometry, SegmentGeometry::Metric { .. }) {
                         o.queue.remaining_distance(o.length_distance())
                     } else if o.queue.is_empty() {
@@ -2662,7 +2778,8 @@ impl Simulator {
                     } else {
                         min_dist
                     };
-                    o.queue.push_compensated(item, distance, &mut tx.nodes)?;
+                    o.queue
+                        .push_compensated_tagged(item, distance, prod_tag, &mut tx.nodes)?;
                     o.queue.set_owner(id, &mut tx.nodes);
                     self.planning_cache.get_mut().changed(id);
                     if let Some(slot) = planned.winner {
@@ -2671,7 +2788,7 @@ impl Simulator {
                     self.scalars.stats.produced += 1;
                     frame.exchanges.push(Exchange {
                         segment: id,
-                        slot: planned.producer_slot.unwrap_or(0),
+                        slot: prod_slot,
                         item,
                         produced: true,
                     });

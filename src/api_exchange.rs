@@ -112,22 +112,33 @@ impl Network {
         ids: &[ItemId],
         limit: usize,
     ) -> Result<ExchangeResult, Error> {
+        let tagged: Vec<_> = ids.iter().map(|&id| (id, ItemTag::DEFAULT)).collect();
+        self.insert_items_tagged(key, slot, &tagged, limit)
+    }
+    /// Submit tagged identities in FIFO insertion order at a detached single inlet.
+    pub fn insert_items_tagged(
+        &mut self,
+        key: SegmentKey,
+        slot: usize,
+        items: &[(ItemId, ItemTag)],
+        limit: usize,
+    ) -> Result<ExchangeResult, Error> {
         let id = self.exchange_endpoint(key, slot, true, limit)?;
-        if ids.len() > 64 {
+        if items.len() > 64 {
             return Err(Error::InvalidConfig);
         }
         let mut seen = std::collections::BTreeSet::new();
-        for item in ids {
+        for &(item, _) in items {
             if item.0 == 0
                 || item.0 > self.sim.item_limit
-                || !seen.insert(*item)
-                || self.sim.index.locate(*item).is_ok()
+                || !seen.insert(item)
+                || self.sim.index.locate(item).is_ok()
             {
                 return Err(Error::InvalidItem);
             }
         }
         if (self.stats().items as u64)
-            .checked_add(ids.len() as u64)
+            .checked_add(items.len() as u64)
             .is_none_or(|count| count > 1 << 53)
         {
             return Err(Error::InvalidConfig);
@@ -142,13 +153,15 @@ impl Network {
         let min_dist = self.sim.config.minimum_distance();
         let result = (|| {
             let mut accepted = Vec::new();
-            for &item in ids.iter().take(limit) {
+            for &(item, tag) in items.iter().take(limit) {
                 let object = self.sim.objects.get_mut(&id).ok_or(Error::Invariant)?;
                 if !object.has_entrance_space(min_dist) {
                     break;
                 }
                 let gap = object.queue.remaining_distance(object.length_distance());
-                object.queue.push_compensated(item, gap, &mut journal)?;
+                object
+                    .queue
+                    .push_compensated_tagged(item, gap, tag, &mut journal)?;
                 object.queue.set_owner(id, &mut journal);
                 self.sim.scalars.last_item = self.sim.scalars.last_item.max(item.0);
                 accepted.push(item);
@@ -202,9 +215,20 @@ impl Network {
         position: f64,
         id: ItemId,
     ) -> Result<(), Error> {
+        self.insert_item_at_with_tag(key, position, id, ItemTag::DEFAULT)
+    }
+
+    /// Frame-boundary mid-belt insertion with an explicit [`ItemTag`].
+    pub fn insert_item_at_with_tag(
+        &mut self,
+        key: SegmentKey,
+        position: f64,
+        id: ItemId,
+        tag: ItemTag,
+    ) -> Result<(), Error> {
         self.sim.ensure_running()?;
         let pos_units = self.config().meters_to_units(position)?;
-        self.insert_item_at_units(key, pos_units, id)
+        self.insert_item_at_units_with_tag(key, pos_units, id, tag)
     }
 
     /// Exact integer-unit mid-belt insertion at `position_units in [0, length_units]`.
@@ -214,9 +238,21 @@ impl Network {
         position_units: u64,
         id: ItemId,
     ) -> Result<(), Error> {
+        self.insert_item_at_units_with_tag(key, position_units, id, ItemTag::DEFAULT)
+    }
+
+    /// Exact integer-unit mid-belt insertion with an explicit [`ItemTag`].
+    pub fn insert_item_at_units_with_tag(
+        &mut self,
+        key: SegmentKey,
+        position_units: u64,
+        id: ItemId,
+        tag: ItemTag,
+    ) -> Result<(), Error> {
         self.sim.ensure_running()?;
         let seg_id = self.id(key)?;
-        self.sim.insert_item_at_units(seg_id, position_units, id)?;
+        self.sim
+            .insert_item_at_units_tagged(seg_id, position_units, id, tag)?;
         self.routes.remove(&id);
         Ok(())
     }
@@ -253,13 +289,20 @@ impl Network {
         let config = self.config();
         let start_units = config.meters_to_units(start)?;
         let end_units = config.meters_to_units(end)?;
-        let raw = self.extract_items_in_range_units(key, start_units, end_units, limit)?;
+        let seg_id = self.id(key)?;
+        let (raw, _) =
+            self.sim
+                .extract_range_units_tagged(seg_id, start_units, end_units, limit)?;
+        for &(item, _, _) in &raw {
+            self.routes.remove(&item);
+        }
         let items: Vec<ExtractedItem> = raw
             .into_iter()
-            .map(|(id, position_units)| ExtractedItem {
+            .map(|(id, position_units, tag)| ExtractedItem {
                 id,
                 position: config.units_to_meters(position_units),
                 position_units,
+                tag,
             })
             .collect();
         let count = items.len();

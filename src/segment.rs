@@ -2,7 +2,7 @@ use crate::item_queue::Distance;
 use crate::item_queue::{ItemQueue, Journal};
 use crate::motion_plan::{Curve, PlanningWork, Position};
 use crate::ports::Output;
-use crate::{Error, ItemId};
+use crate::{Error, ItemId, ItemTag};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -20,6 +20,7 @@ pub(crate) enum Permit {
 #[derive(Clone)]
 pub(crate) struct Departure {
     pub item: ItemId,
+    pub tag: ItemTag,
     pub time: Distance,
     /// Position relative to the source's outlet, including continuation.
     pub profile: Position,
@@ -251,9 +252,11 @@ pub(crate) fn predict_with_start_pooled(
             if ordinal >= 2 {
                 return Err(Error::Invariant);
             }
+            let (item, _, tag) = queue.at_tagged(ordinal)?;
             plan.departures.push(
                 Departure {
-                    item: queue.at(ordinal)?.0,
+                    item,
+                    tag,
                     time,
                     profile: profile.clone(),
                     output_slot: 0,

@@ -5,8 +5,9 @@ use godot::builtin::{
 use godot::classes::{RefCounted, Resource};
 use godot::prelude::*;
 use rust_conveyor::api::{
-    Config, DeviceCommand, EntryPolicy, Error, Event, ExitPolicy, ItemId, Network, PathChange,
-    PieceId, PieceSpec, Seed, SeedGap, SegmentKey, SegmentSpec, Stats,
+    Config, DeviceCommand, EntryPolicy, Error, Event, ExitPolicy, ItemId, ItemTag, Network,
+    PathChange, PieceId, PieceSpec, RatioMode, Seed, SeedGap, SegmentKey, SegmentSpec, SlotFilter,
+    SplitRouting, Stats,
 };
 use std::collections::HashMap;
 use std::time::Instant;
@@ -918,6 +919,171 @@ impl RustConveyorNetwork {
             Err(error) => status(Err(error)),
         }
     }
+    #[func]
+    fn item_tag(&self, identity: i64) -> VarDictionary {
+        match (|| {
+            if identity <= 0 {
+                return Err(Error::InvalidItem);
+            }
+            self.network
+                .as_ref()
+                .ok_or(Error::InvalidConfig)?
+                .item_tag(ItemId(identity as u64))
+        })() {
+            Ok(tag) => vdict! { "ok" => true, "tag" => i64::from(tag.0) },
+            Err(error) => status(Err(error)),
+        }
+    }
+    #[func]
+    fn insert_item_at_with_tag(
+        &mut self,
+        segment: i64,
+        position: f64,
+        identity: i64,
+        tag: i64,
+    ) -> VarDictionary {
+        status((|| {
+            if identity <= 0 {
+                return Err(Error::InvalidItem);
+            }
+            let tag = ItemTag(u32::try_from(tag).map_err(|_| Error::InvalidConfig)?);
+            self.network
+                .as_mut()
+                .ok_or(Error::InvalidConfig)?
+                .insert_item_at_with_tag(key(segment)?, position, ItemId(identity as u64), tag)
+        })())
+    }
+    #[func]
+    fn insert_item_on_piece_with_tag(
+        &mut self,
+        piece: i64,
+        local_position: f64,
+        identity: i64,
+        tag: i64,
+    ) -> VarDictionary {
+        status((|| {
+            if identity <= 0 {
+                return Err(Error::InvalidItem);
+            }
+            let tag = ItemTag(u32::try_from(tag).map_err(|_| Error::InvalidConfig)?);
+            self.network
+                .as_mut()
+                .ok_or(Error::InvalidConfig)?
+                .insert_item_on_piece_with_tag(
+                    piece_id(piece)?,
+                    local_position,
+                    ItemId(identity as u64),
+                    tag,
+                )
+        })())
+    }
+    #[func]
+    fn set_producer_with_tag(
+        &mut self,
+        segment: i64,
+        slot: i64,
+        enabled: bool,
+        quota: i64,
+        tag: i64,
+    ) -> VarDictionary {
+        status((|| {
+            let tag = ItemTag(u32::try_from(tag).map_err(|_| Error::InvalidConfig)?);
+            self.network
+                .as_mut()
+                .ok_or(Error::InvalidConfig)?
+                .set_producer_with_tag(key(segment)?, index(slot)?, enabled, index(quota)?, tag)
+        })())
+    }
+    #[func]
+    fn set_split_round_robin(&mut self, segment: i64) -> VarDictionary {
+        status((|| {
+            self.network
+                .as_mut()
+                .ok_or(Error::InvalidConfig)?
+                .set_split_routing(key(segment)?, SplitRouting::RoundRobin)
+        })())
+    }
+    #[func]
+    fn set_split_priority(&mut self, segment: i64, levels: PackedInt64Array) -> VarDictionary {
+        status((|| {
+            if levels.len() > 3 {
+                return Err(Error::InvalidConfig);
+            }
+            let mut parsed = [0u32; 3];
+            for (dst, &raw) in parsed.iter_mut().zip(levels.as_slice()) {
+                *dst = u32::try_from(raw).map_err(|_| Error::InvalidConfig)?;
+            }
+            self.network
+                .as_mut()
+                .ok_or(Error::InvalidConfig)?
+                .set_split_routing(key(segment)?, SplitRouting::Priority { levels: parsed })
+        })())
+    }
+    #[func]
+    fn set_split_filter(
+        &mut self,
+        segment: i64,
+        filters: PackedInt64Array,
+        strict: bool,
+    ) -> VarDictionary {
+        status((|| {
+            if filters.len() > 3 {
+                return Err(Error::InvalidConfig);
+            }
+            let mut parsed = [SlotFilter::Any; 3];
+            for (dst, &raw) in parsed.iter_mut().zip(filters.as_slice()) {
+                *dst = if raw < 0 {
+                    SlotFilter::Any
+                } else {
+                    SlotFilter::Only(ItemTag(
+                        u32::try_from(raw).map_err(|_| Error::InvalidConfig)?,
+                    ))
+                };
+            }
+            self.network
+                .as_mut()
+                .ok_or(Error::InvalidConfig)?
+                .set_split_routing(
+                    key(segment)?,
+                    SplitRouting::Filter {
+                        filters: parsed,
+                        strict,
+                    },
+                )
+        })())
+    }
+    #[func]
+    fn set_split_ratio(
+        &mut self,
+        segment: i64,
+        weights: PackedInt64Array,
+        strict: bool,
+    ) -> VarDictionary {
+        status((|| {
+            if weights.len() > 3 {
+                return Err(Error::InvalidConfig);
+            }
+            let mut parsed = [0u32; 3];
+            for (dst, &raw) in parsed.iter_mut().zip(weights.as_slice()) {
+                *dst = u32::try_from(raw).map_err(|_| Error::InvalidConfig)?;
+            }
+            let mode = if strict {
+                RatioMode::Strict
+            } else {
+                RatioMode::WorkConserving
+            };
+            self.network
+                .as_mut()
+                .ok_or(Error::InvalidConfig)?
+                .set_split_routing(
+                    key(segment)?,
+                    SplitRouting::Ratio {
+                        weights: parsed,
+                        mode,
+                    },
+                )
+        })())
+    }
     /// Matching rows remain grouped by requested range, downstream first.
     /// offsets has ranges+1 entries; required records every range's full count.
     #[func]
@@ -936,6 +1102,7 @@ impl RustConveyorNetwork {
             let limit = index(limit)?;
             let mut ids = PackedInt64Array::new();
             let mut positions = PackedFloat64Array::new();
+            let mut tags = PackedInt64Array::new();
             let mut entry_slots = PackedInt64Array::new();
             let mut offsets = PackedInt64Array::new();
             let mut required = PackedInt64Array::new();
@@ -946,6 +1113,7 @@ impl RustConveyorNetwork {
                 for item in page.items {
                     ids.push(item.id.0 as i64);
                     positions.push(item.position);
+                    tags.push(i64::from(item.tag.0));
                     entry_slots.push(
                         network
                             .entry_route(item.id)?
@@ -955,7 +1123,7 @@ impl RustConveyorNetwork {
                 offsets.push(ids.len() as i64);
             }
             Ok(
-                vdict! { "ok" => true, "ids" => &ids, "positions" => &positions,
+                vdict! { "ok" => true, "ids" => &ids, "positions" => &positions, "tags" => &tags,
                 "entry_slots" => &entry_slots, "offsets" => &offsets, "required" => &required },
             )
         })();

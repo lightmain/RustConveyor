@@ -2,7 +2,7 @@
 //! absent from this interface; the simulator resolves physical length once.
 use crate::distance::Distance;
 use crate::item_queue::ItemQueue;
-use crate::ports::{EntryPolicy, ExitPolicy, Input, Output};
+use crate::ports::{EntryPolicy, ExitPolicy, Input, Output, SplitRouting};
 use crate::{Error, ItemId, LogicalKey};
 
 #[derive(Clone, Copy)]
@@ -15,6 +15,8 @@ pub struct SegmentView<'a> {
     pub exit: ExitPolicy,
     pub priority: usize,
     pub output_priority: usize,
+    pub(crate) split_routing: SplitRouting,
+    pub(crate) ratio_weights: [i64; 3],
     pub key: LogicalKey,
     pub(crate) length: Distance,
     pub(crate) centerline: bool,

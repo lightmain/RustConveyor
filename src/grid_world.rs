@@ -133,7 +133,7 @@ impl Simulator {
         for object in self.objects.values().filter(|o| o.active) {
             let path = object.legacy_path().ok_or(Error::InvalidCell)?;
             for ordinal in 0..object.queue.len() {
-                let item = object.queue.at(ordinal)?.0;
+                let (item, _, tag) = object.queue.at_tagged(ordinal)?;
                 // Keep the low-order compensation used by motion/reservations.
                 // A display-only f64 cell progress cannot round-trip a tight queue.
                 let (position, old_rank) =
@@ -145,7 +145,7 @@ impl Simulator {
                     let mut translated = position;
                     translated
                         .add((rank as i64 - old_rank as i64) * self.config.units_per_meter as i64);
-                    items.push((item, segment, translated));
+                    items.push((item, tag, segment, translated));
                 }
             }
         }
@@ -189,7 +189,7 @@ impl Simulator {
             }
             if !self.grid.arms.is_empty() {
                 let (segment, position) = self.seed_line_position(coord, progress)?;
-                positioned.push((item, segment, position));
+                positioned.push((item, crate::ItemTag::DEFAULT, segment, position));
                 continue;
             }
             let (cell, _) = self.cell_at(coord).ok_or(Error::InvalidCell)?;
@@ -201,34 +201,40 @@ impl Simulator {
             let position = Distance::from_units(
                 rank as i64 * self.config.units_per_meter as i64 + progress_units,
             );
-            positioned.push((item, segment, position));
+            positioned.push((item, crate::ItemTag::DEFAULT, segment, position));
         }
         self.load_positioned_items(&positioned)
     }
 
     pub(super) fn load_positioned_items(
         &mut self,
-        items: &[(ItemId, SegmentId, Distance)],
+        items: &[(ItemId, crate::ItemTag, SegmentId, Distance)],
     ) -> Result<(), Error> {
-        let mut by_segment: BTreeMap<SegmentId, Vec<(ItemId, Distance)>> = BTreeMap::new();
-        for &(item, segment, position) in items {
+        let mut by_segment: BTreeMap<SegmentId, Vec<(ItemId, crate::ItemTag, Distance)>> =
+            BTreeMap::new();
+        for &(item, tag, segment, position) in items {
             by_segment
                 .entry(segment)
                 .or_default()
-                .push((item, position));
+                .push((item, tag, position));
         }
         let index = Index::default();
         let mut queues = BTreeMap::new();
         let min_dist = self.config.minimum_distance();
         for (segment, mut items) in by_segment {
-            items.sort_by(|a, b| b.1.cmp(a.1).then(a.0.cmp(&b.0)));
+            items.sort_by(|a, b| b.2.cmp(a.2).then(a.0.cmp(&b.0)));
             let length = self.object(segment)?.length_distance();
             let mut previous = length;
             let mut queue = ItemQueue::with_minimum(min_dist);
             for chunk in items.chunks(64) {
                 let mut journal = Journal::new(index.clone());
-                for &(id, position) in chunk {
-                    queue.push_compensated(id, previous.minus(position), &mut journal)?;
+                for &(id, tag, position) in chunk {
+                    queue.push_compensated_tagged(
+                        id,
+                        previous.minus(position),
+                        tag,
+                        &mut journal,
+                    )?;
                     previous = position;
                 }
                 queue.set_owner(segment, &mut journal);

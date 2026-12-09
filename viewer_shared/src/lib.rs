@@ -11,7 +11,9 @@ mod viewer_tests;
 use canvas::{CanvasFrame, CanvasPainter};
 use egui::{self, Color32, Pos2, Rect, Stroke, Vec2};
 use model::{Model, SCENES, Tile, TilePatch, coord, rectangle, route, vector};
-use rust_conveyor::grid_adapter::{Cell, Coord, Direction, Output};
+use rust_conveyor::grid_adapter::{
+    Cell, Coord, Direction, ItemTag, Output, RatioMode, SlotFilter, SplitRouting,
+};
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
@@ -20,6 +22,16 @@ const TEAL: Color32 = Color32::from_rgb(96, 220, 193);
 const ORANGE: Color32 = Color32::from_rgb(255, 170, 67);
 const GREEN: Color32 = Color32::from_rgb(110, 234, 142);
 const MUTED: Color32 = Color32::from_rgb(142, 157, 166);
+const TAG_PALETTE: [(u32, &str, Color32); 4] = [
+    (0, "T0", Color32::from_rgb(88, 174, 255)),
+    (1, "T1", Color32::from_rgb(255, 196, 61)),
+    (2, "T2", Color32::from_rgb(80, 224, 146)),
+    (3, "T3", Color32::from_rgb(245, 110, 178)),
+];
+
+fn tag_color(tag: ItemTag) -> Color32 {
+    TAG_PALETTE[(tag.0 as usize) % TAG_PALETTE.len()].2
+}
 
 /// Host-independent control actions. Pointer edits use the same gesture
 /// processor below, so neither host mutates the simulator through its ECS.
@@ -57,6 +69,7 @@ pub struct Viewer {
     accumulator: f64,
     clock: Instant,
     tool: Tool,
+    insert_tag: ItemTag,
     facing: Direction,
     selected: Option<Coord>,
     debug: bool,
@@ -81,7 +94,7 @@ pub struct Viewer {
     canvas_frame: Option<CanvasFrame>,
     startup_fit: bool,
     profile: Option<profile::Profile>,
-    display_items: Vec<(Pos2, f32)>,
+    display_items: Vec<(Pos2, f32, ItemTag)>,
     display_extract_ns: u64,
     idle_probe: Option<profile::IdleProbe>,
 }
@@ -128,6 +141,7 @@ impl Viewer {
             accumulator: 0.0,
             clock: Instant::now(),
             tool: Tool::Belt,
+            insert_tag: ItemTag::DEFAULT,
             facing: Direction::East,
             selected: None,
             debug: true,
@@ -338,6 +352,16 @@ impl Viewer {
             Direction::West => "←",
         };
         if self.tool == Tool::MidBelt {
+            ui.horizontal(|ui| {
+                ui.label(egui::RichText::new("标签").color(MUTED).size(12.0));
+                for (id, label, color) in TAG_PALETTE {
+                    let selected = self.insert_tag == ItemTag(id);
+                    let text = egui::RichText::new(label).color(color);
+                    if ui.selectable_label(selected, text).clicked() {
+                        self.insert_tag = ItemTag(id);
+                    }
+                }
+            });
             ui.label(
                 egui::RichText::new("左键带面放入 · 右键摘除物品（不删带）")
                     .color(TEAL)
@@ -460,6 +484,29 @@ impl Viewer {
             ui.strong("∞ 无限物品源");
             ui.label(format!("格子 ({}, {})", p.x, p.y));
             ui.label("相邻带指向这里：吸收\n其余相邻带：从对应侧面供料");
+            ui.add_space(6.0);
+            let current = self.model.source_tag(p);
+            ui.horizontal(|ui| {
+                ui.label(egui::RichText::new("供料标签").color(MUTED).size(12.0));
+                for (id, label, color) in TAG_PALETTE {
+                    let selected = current == ItemTag(id);
+                    if ui
+                        .selectable_label(selected, egui::RichText::new(label).color(color))
+                        .clicked()
+                    {
+                        match self.model.set_source_tag(p, ItemTag(id)) {
+                            Ok(()) => {
+                                self.error = false;
+                                self.message = format!("已设置无限源供料标签为 T{id}");
+                            }
+                            Err(err) => {
+                                self.error = true;
+                                self.message = err;
+                            }
+                        }
+                    }
+                }
+            });
             return;
         }
         let Some(id) = self.model.segment_at(p) else {
@@ -503,6 +550,143 @@ impl Viewer {
             }
             ui.add_space(6.0);
         }
+        if self.model.cells[&p].is_split() {
+            let o = self.model.sim.object(id).unwrap();
+            let count = o.output_count();
+            let current = o.split_routing();
+            let mut next_routing = current;
+            let mut changed = false;
+            ui.strong("分流出口路由");
+            ui.horizontal(|ui| {
+                if ui
+                    .selectable_label(matches!(current, SplitRouting::RoundRobin), "轮询")
+                    .clicked()
+                {
+                    next_routing = SplitRouting::RoundRobin;
+                    changed = true;
+                }
+                if ui
+                    .selectable_label(matches!(current, SplitRouting::Priority { .. }), "优先")
+                    .clicked()
+                {
+                    let mut levels = [0u32; 3];
+                    levels[0] = 1;
+                    next_routing = SplitRouting::Priority { levels };
+                    changed = true;
+                }
+                if ui
+                    .selectable_label(matches!(current, SplitRouting::Filter { .. }), "过滤")
+                    .clicked()
+                {
+                    next_routing = SplitRouting::Filter {
+                        filters: [SlotFilter::Any; 3],
+                        strict: true,
+                    };
+                    changed = true;
+                }
+                if ui
+                    .selectable_label(matches!(current, SplitRouting::Ratio { .. }), "比例")
+                    .clicked()
+                {
+                    let mut weights = [0u32; 3];
+                    for w in weights.iter_mut().take(count) {
+                        *w = 1;
+                    }
+                    next_routing = SplitRouting::Ratio {
+                        weights,
+                        mode: RatioMode::WorkConserving,
+                    };
+                    changed = true;
+                }
+            });
+            let side_label = |side: Direction| match side {
+                Direction::West => "西侧",
+                Direction::East => "东侧",
+                Direction::North => "北侧",
+                Direction::South => "南侧",
+            };
+            match &mut next_routing {
+                SplitRouting::RoundRobin => {}
+                SplitRouting::Priority { levels } => {
+                    ui.label(
+                        egui::RichText::new("数值越大越优先；堵塞时自动溢出至低优先级")
+                            .size(11.0)
+                            .color(MUTED),
+                    );
+                    for (slot, level) in levels.iter_mut().enumerate().take(count) {
+                        ui.horizontal(|ui| {
+                            ui.label(side_label(self.model.cells[&p].outputs[slot].unwrap()));
+                            changed |= ui
+                                .add(egui::DragValue::new(level).range(0..=u32::MAX).speed(1))
+                                .changed();
+                        });
+                    }
+                }
+                SplitRouting::Filter { filters, strict } => {
+                    changed |= ui
+                        .checkbox(strict, "严格等待（匹配件不溢出到通配口）")
+                        .changed();
+                    for (slot, filter) in filters.iter_mut().enumerate().take(count) {
+                        ui.horizontal(|ui| {
+                            ui.label(side_label(self.model.cells[&p].outputs[slot].unwrap()));
+                            if ui
+                                .selectable_label(*filter == SlotFilter::Any, "通配")
+                                .clicked()
+                            {
+                                *filter = SlotFilter::Any;
+                                changed = true;
+                            }
+                            for (tid, label, color) in TAG_PALETTE {
+                                let target = SlotFilter::Only(ItemTag(tid));
+                                if ui
+                                    .selectable_label(
+                                        *filter == target,
+                                        egui::RichText::new(label).color(color),
+                                    )
+                                    .clicked()
+                                {
+                                    *filter = target;
+                                    changed = true;
+                                }
+                            }
+                        });
+                    }
+                }
+                SplitRouting::Ratio { weights, mode } => {
+                    let mut is_strict = *mode == RatioMode::Strict;
+                    if ui
+                        .checkbox(&mut is_strict, "严格配比（单口堵则反压等待）")
+                        .changed()
+                    {
+                        *mode = if is_strict {
+                            RatioMode::Strict
+                        } else {
+                            RatioMode::WorkConserving
+                        };
+                        changed = true;
+                    }
+                    for (slot, w) in weights.iter_mut().enumerate().take(count) {
+                        ui.horizontal(|ui| {
+                            ui.label(side_label(self.model.cells[&p].outputs[slot].unwrap()));
+                            changed |= ui.add(egui::DragValue::new(w).range(0..=100)).changed();
+                        });
+                    }
+                }
+            }
+            if changed {
+                match self.model.set_split_routing(p, next_routing) {
+                    Ok(()) => {
+                        self.error = false;
+                        self.message = "已更新分流出口路由".into();
+                    }
+                    Err(error) => {
+                        self.error = true;
+                        self.message = error;
+                    }
+                }
+            }
+            ui.add_space(6.0);
+        }
         let o = self.model.sim.object(id).unwrap();
         ui.strong(format!("段 S{}  ·  L = {}", id.0, o.metric_length()));
         if self.model.cells[&p].is_merge() {
@@ -536,7 +720,13 @@ impl Viewer {
             return;
         }
         let cfg = self.model.sim.config();
-        let rows: Vec<_> = (0..o.queue.len()).map(|i| o.queue.at(i).unwrap()).collect();
+        let rows: Vec<_> = (0..o.queue.len())
+            .map(|i| {
+                let (item, d) = o.queue.at(i).unwrap();
+                let tag = self.model.sim.item_tag(item).unwrap_or_default();
+                (item, d, tag)
+            })
+            .collect();
         let mut extract_requested = None;
         egui::ScrollArea::vertical()
             .id_salt("queue")
@@ -552,9 +742,18 @@ impl Viewer {
                         ui.label("d_i (m)");
                         ui.label("操作");
                         ui.end_row();
-                        for (i, (item, d)) in rows.iter().enumerate() {
+                        for (i, (item, d, tag)) in rows.iter().enumerate() {
                             ui.monospace(i.to_string());
-                            ui.monospace(format!("#{}", item.0));
+                            let label = if tag.0 == 0 {
+                                format!("#{}", item.0)
+                            } else {
+                                format!("#{} T{}", item.0, tag.0)
+                            };
+                            ui.label(
+                                egui::RichText::new(label)
+                                    .monospace()
+                                    .color(tag_color(*tag)),
+                            );
                             let meters = cfg.units_to_meters((*d).max(0) as u64);
                             ui.monospace(format!("{meters:.4}")).on_hover_text(format!(
                                 "{d} 单位（1 格 = {} 单位）",
@@ -737,13 +936,14 @@ impl Viewer {
                         self.selected = self.model.world.contains_key(&p).then_some(p);
                         if primary {
                             if let Some((arm, local, _)) = self.model.project_arm(world_pt) {
-                                match self.model.insert_mid_belt(arm, local) {
+                                let tag = self.insert_tag;
+                                match self.model.insert_mid_belt_tagged(arm, local, tag) {
                                     Ok(item) => {
                                         self.error = false;
                                         let kind = if arm.incoming { "入臂" } else { "出臂" };
                                         self.message = format!(
-                                            "中段放入 #{} @ ({}, {}) {kind} {:.3} m",
-                                            item.0, p.x, p.y, local
+                                            "中段放入 #{} [T{}] @ ({}, {}) {kind} {:.3} m",
+                                            item.0, tag.0, p.x, p.y, local
                                         );
                                     }
                                     Err(err) => {
@@ -912,20 +1112,19 @@ impl Viewer {
         for (item, _, _) in self.model.sim.export().unwrap_or_default() {
             let pos = self.screen_point(self.model.sim.grid_point(item).unwrap());
             let size = (self.cell_size * 0.15).max(3.0);
-            self.display_items.push((pos, size));
+            let tag = self.model.sim.item_tag(item).unwrap_or_default();
+            self.display_items.push((pos, size, tag));
         }
         self.display_extract_ns = elapsed_ns(extraction);
-        for &(pos, size) in &self.display_items {
+        for &(pos, size, tag) in &self.display_items {
+            let fill = tag_color(tag);
+            let border = Color32::from_rgb(fill.r() / 3, fill.g() / 3, fill.b() / 3);
             painter.rect_filled(
                 Rect::from_center_size(pos, Vec2::splat(size + 3.0)),
                 2.0,
-                Color32::from_rgb(29, 58, 92),
+                border,
             );
-            painter.rect_filled(
-                Rect::from_center_size(pos, Vec2::splat(size)),
-                1.5,
-                Color32::from_rgb(88, 174, 255),
-            );
+            painter.rect_filled(Rect::from_center_size(pos, Vec2::splat(size)), 1.5, fill);
         }
         // End markers sit above the items so a completely filled belt still
         // exposes every real segment boundary.

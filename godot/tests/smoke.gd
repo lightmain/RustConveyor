@@ -21,6 +21,9 @@ func _initialize() -> void:
 		"piece_location", "piece_at", "locate_on_path",
 		"configure_fixed", "insert_item_at", "insert_item_on_piece",
 		"extract_item", "extract_items_in_range", "extract_items_on_piece",
+		"item_tag", "insert_item_at_with_tag", "insert_item_on_piece_with_tag",
+		"set_producer_with_tag", "set_split_round_robin", "set_split_priority",
+		"set_split_filter", "set_split_ratio",
 	]:
 		if not _check(network.has_method(method_name), "method %s exists" % method_name):
 			quit(1)
@@ -30,6 +33,7 @@ func _initialize() -> void:
 	_test_manifest_and_provenance()
 	_test_weighted_paths()
 	_test_mid_belt_exchange()
+	_test_split_routing_and_tags()
 	if _failed:
 		quit(1)
 		return
@@ -353,3 +357,23 @@ func _test_mid_belt_exchange() -> void:
 		ext_range["ok"] and ext_range["ids"] == PackedInt64Array([2]),
 		"mid_belt extract_items_in_range",
 	)
+
+
+func _test_split_routing_and_tags() -> void:
+	var network: Object = ClassDB.instantiate("RustConveyorNetwork")
+	_check(network.call("configure", 1.0, 1.0 / 60.0, 0.25)["ok"], "2b configure")
+	_check(network.call("add_segment", 1, 1.0, PackedInt64Array(), PackedFloat64Array(), 1, 2)["ok"], "2b split seg")
+	_check(network.call("add_segment", 2, 1.0, PackedInt64Array(), PackedFloat64Array(), 1, 1)["ok"], "2b out 0")
+	_check(network.call("add_segment", 3, 1.0, PackedInt64Array(), PackedFloat64Array(), 1, 1)["ok"], "2b out 1")
+	_check(network.call("link_segments", 1, 0, 2, 0)["ok"], "2b link 0")
+	_check(network.call("link_segments", 1, 1, 3, 0)["ok"], "2b link 1")
+	_check(network.call("set_split_filter", 1, PackedInt64Array([7, -1]), true)["ok"], "2b set_split_filter")
+	_check(network.call("insert_item_at_with_tag", 1, 0.9, 10, 7)["ok"], "2b insert tag 7")
+	_check(network.call("insert_item_at_with_tag", 1, 0.5, 11, 3)["ok"], "2b insert tag 3")
+	_check(network.call("item_tag", 10)["tag"] == 7, "2b item_tag 10")
+	for _i: int in range(60):
+		_check(network.call("tick", PackedInt64Array(), PackedInt64Array())["ok"], "2b tick")
+	var s2: Dictionary = network.call("sample_ranges", PackedInt64Array([2]), PackedFloat64Array([0.0]), PackedFloat64Array([1.0]), 8)
+	var s3: Dictionary = network.call("sample_ranges", PackedInt64Array([3]), PackedFloat64Array([0.0]), PackedFloat64Array([1.0]), 8)
+	_check(s2["ids"] == PackedInt64Array([10]) and s2["tags"] == PackedInt64Array([7]), "2b filtered to out 0")
+	_check(s3["ids"] == PackedInt64Array([11]) and s3["tags"] == PackedInt64Array([3]), "2b overflow to out 1")

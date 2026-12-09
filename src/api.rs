@@ -6,9 +6,11 @@ use super::{Object, SegmentGeometry, Simulator};
 use crate::distance::Distance;
 pub use crate::distance::{DEFAULT_UNITS_PER_METER, MAX_UNITS};
 use crate::item_queue::{Index, ItemQueue, Journal};
-pub use crate::ports::{EntryPolicy, ExitPolicy};
+pub use crate::ports::{
+    EntryPolicy, ExitPolicy, MAX_FILTER_TAGS, RatioMode, SlotFilter, SmallTagSet, SplitRouting,
+};
 pub use crate::simulation::{Config, Stats};
-pub use crate::{Error, ItemId};
+pub use crate::{Error, ItemId, ItemTag};
 use crate::{LogicalKey, SegmentId};
 
 /// Stable host identity. No runtime handles escape this interface.
@@ -57,6 +59,7 @@ pub struct Location {
 pub struct Sample {
     pub id: ItemId,
     pub position: f64,
+    pub tag: ItemTag,
 }
 #[derive(Clone, Debug, PartialEq)]
 pub struct SamplePage {
@@ -107,6 +110,7 @@ pub struct ExtractedItem {
     pub id: ItemId,
     pub position: f64,
     pub position_units: u64,
+    pub tag: ItemTag,
 }
 #[derive(Clone, Debug, PartialEq)]
 pub struct ExtractResult {
@@ -442,6 +446,42 @@ impl Network {
         exit: ExitPolicy,
         seeds: &[(ItemId, u64)],
     ) -> Result<(), Error> {
+        let tagged: Vec<_> = seeds
+            .iter()
+            .map(|&(id, gap)| (id, gap, ItemTag::DEFAULT))
+            .collect();
+        self.add_segment_gap_units_tagged(key, length_units, entry, exit, &tagged)
+    }
+    /// Exact integer-unit segment import with downstream-to-upstream tagged positions.
+    pub fn add_segment_units_tagged(
+        &mut self,
+        key: SegmentKey,
+        length_units: u64,
+        entry: EntryPolicy,
+        exit: ExitPolicy,
+        seeds: &[(ItemId, u64, ItemTag)],
+    ) -> Result<(), Error> {
+        self.sim.ensure_running()?;
+        let mut previous = length_units;
+        let mut gaps = Vec::with_capacity(seeds.len());
+        for &(id, pos, tag) in seeds {
+            if pos > previous {
+                return Err(Error::InsufficientSpace);
+            }
+            gaps.push((id, previous - pos, tag));
+            previous = pos;
+        }
+        self.add_segment_gap_units_tagged(key, length_units, entry, exit, &gaps)
+    }
+    /// Exact integer-unit tagged gap import (downstream-first gaps from outlet).
+    pub fn add_segment_gap_units_tagged(
+        &mut self,
+        key: SegmentKey,
+        length_units: u64,
+        entry: EntryPolicy,
+        exit: ExitPolicy,
+        seeds: &[(ItemId, u64, ItemTag)],
+    ) -> Result<(), Error> {
         self.sim.ensure_running()?;
         if self.sim.keys.contains_key(&LogicalKey(key.0 as u128)) {
             return Err(Error::DuplicateKey);
@@ -464,7 +504,7 @@ impl Network {
         }
         let mut ids = std::collections::BTreeSet::new();
         let mut remaining = length_units as i128;
-        for (ordinal, &(item_id, gap_units)) in seeds.iter().enumerate() {
+        for (ordinal, &(item_id, gap_units, _)) in seeds.iter().enumerate() {
             if item_id.0 == 0
                 || item_id.0 > self.sim.item_limit
                 || !ids.insert(item_id)
@@ -491,10 +531,11 @@ impl Network {
         let mut queue = ItemQueue::with_minimum(config.minimum_distance());
         for chunk in seeds.chunks(64) {
             let mut journal = Journal::new(staged.clone());
-            for &(item_id, gap_units) in chunk {
-                queue.push_compensated(
+            for &(item_id, gap_units, tag) in chunk {
+                queue.push_compensated_tagged(
                     item_id,
                     Distance::from_units(gap_units as i64),
+                    tag,
                     &mut journal,
                 )?;
             }
@@ -516,7 +557,7 @@ impl Network {
         self.sim.objects.insert(id, object);
         self.sim.keys.insert(LogicalKey(key.0 as u128), id);
         self.sim.scalars.last_segment = id.0;
-        for &(item_id, _) in seeds {
+        for &(item_id, _, _) in seeds {
             self.sim.scalars.last_item = self.sim.scalars.last_item.max(item_id.0);
         }
         self.sim.scalars.stats.initial += seeds.len() as u64;
@@ -689,6 +730,40 @@ impl Network {
     }
     pub fn set_merge_priorities(&mut self, key: SegmentKey, levels: &[u32]) -> Result<(), Error> {
         self.sim.set_merge_priorities(self.id(key)?, levels)
+    }
+    /// Configure producer enabled state, per-tick quota, and emitted [`ItemTag`].
+    pub fn set_producer_with_tag(
+        &mut self,
+        key: SegmentKey,
+        slot: usize,
+        enabled: bool,
+        quota: usize,
+        tag: ItemTag,
+    ) -> Result<(), Error> {
+        self.set_producer(key, slot, enabled, quota)?;
+        let id = self.id(key)?;
+        self.sim.set_producer_tag(id, slot, tag)
+    }
+    /// Read the [`ItemTag`] currently configured on a producer input slot.
+    pub fn producer_tag(&self, key: SegmentKey, slot: usize) -> Result<ItemTag, Error> {
+        self.sim.producer_tag(self.id(key)?, slot)
+    }
+    /// Configure declarative split routing (`RoundRobin`, `Priority`, `Filter`, or `Ratio`)
+    /// on a `Split` / `Split3` segment between ticks.
+    pub fn set_split_routing(
+        &mut self,
+        key: SegmentKey,
+        routing: SplitRouting,
+    ) -> Result<(), Error> {
+        self.sim.set_split_routing(self.id(key)?, routing)
+    }
+    /// Read the current [`SplitRouting`] rule for a segment.
+    pub fn split_routing(&self, key: SegmentKey) -> Result<SplitRouting, Error> {
+        self.sim.split_routing(self.id(key)?)
+    }
+    /// Read the [`ItemTag`] of an active item in O(log B).
+    pub fn item_tag(&self, item: ItemId) -> Result<ItemTag, Error> {
+        self.sim.item_tag(item)
     }
     /// Atomic preflight of a device command batch. Repeated commands for one
     /// port are rejected; commands never silently detach a transport link.
@@ -866,12 +941,13 @@ impl Network {
         let config = self.config();
         let start_u = config.meters_to_units(start)?;
         let end_u = config.meters_to_units(end)?;
-        let (unit_items, required) = self.sample_units(key, start_u, end_u, limit)?;
+        let (unit_items, required) = self.sample_units_tagged(key, start_u, end_u, limit)?;
         let items = unit_items
             .into_iter()
-            .map(|(id, pos_u)| Sample {
+            .map(|(id, pos_u, tag)| Sample {
                 id,
                 position: config.units_to_meters(pos_u),
+                tag,
             })
             .collect();
         Ok(SamplePage { items, required })
@@ -884,6 +960,21 @@ impl Network {
         end_units: u64,
         limit: usize,
     ) -> Result<(Vec<(ItemId, u64)>, usize), Error> {
+        let (items, required) = self.sample_units_tagged(key, start_units, end_units, limit)?;
+        Ok((
+            items.into_iter().map(|(id, pos, _)| (id, pos)).collect(),
+            required,
+        ))
+    }
+    /// Exact integer-unit downstream-to-upstream range sample including [`ItemTag`].
+    #[allow(clippy::type_complexity)]
+    pub fn sample_units_tagged(
+        &self,
+        key: SegmentKey,
+        start_units: u64,
+        end_units: u64,
+        limit: usize,
+    ) -> Result<(Vec<(ItemId, u64, ItemTag)>, usize), Error> {
         let start_d = Distance::from_u64(start_units)?;
         let end_d = Distance::from_u64(end_units)?;
         let (id, first, last) = self.ordinals_units(key, start_d, end_d)?;
@@ -892,9 +983,9 @@ impl Network {
         let required = if start_d == end_d { 0 } else { last - first };
         let items = object
             .queue
-            .range_prefixes(first, first + required.min(limit))?
+            .range_prefixes_tagged(first, first + required.min(limit))?
             .into_iter()
-            .map(|(id, prefix)| (id, length.minus(prefix).units() as u64))
+            .map(|(id, prefix, tag)| (id, length.minus(prefix).units() as u64, tag))
             .collect();
         Ok((items, required))
     }
@@ -939,7 +1030,7 @@ impl Network {
         // row fits its own limit, walk the shared queue interval just once.
         // Truncated rows keep independent finite reads; never fetch their tail.
         let shared = if windows.iter().all(|&(first, last)| last - first <= limit) {
-            Some(object.queue.range_prefixes(upper, lower)?)
+            Some(object.queue.range_prefixes_tagged(upper, lower)?)
         } else {
             None
         };
@@ -950,13 +1041,14 @@ impl Network {
                 Some(items) => items[first - upper..last - upper].to_vec(),
                 None => object
                     .queue
-                    .range_prefixes(first, first + required.min(limit))?,
+                    .range_prefixes_tagged(first, first + required.min(limit))?,
             };
             let items = prefix_items
                 .into_iter()
-                .map(|(id, prefix)| Sample {
+                .map(|(id, prefix, tag)| Sample {
                     id,
                     position: config.distance_to_meters(length.minus(prefix)),
+                    tag,
                 })
                 .collect();
             pages.push(SamplePage { items, required });

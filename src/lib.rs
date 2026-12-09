@@ -55,6 +55,14 @@ mod trajectory;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ItemId(pub u64);
 
+/// Lightweight opaque item classification tag used by declarative split routing.
+/// `ItemTag::DEFAULT` (`ItemTag(0)`) is used when routing does not distinguish item types.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ItemTag(pub u32);
+impl ItemTag {
+    pub const DEFAULT: Self = Self(0);
+}
+
 #[doc(hidden)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SegmentId(pub u32);

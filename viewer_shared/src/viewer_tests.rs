@@ -237,3 +237,57 @@ fn mid_belt_tool_inserts_rejects_collisions_extracts_and_replays_cleanly() {
     // Diagnostic snapshot replays the entire mid-belt sequence identically!
     v.diagnostic_snapshot().replay().unwrap();
 }
+
+#[test]
+fn viewer_split_routing_and_tagged_items_sort_and_replay_cleanly() {
+    use rust_conveyor::grid_adapter::{Direction as D, ItemTag, SlotFilter, SplitRouting};
+    // Preset 8: "一入三出" (west source feeding center split at (0, 0) with North/East/South outputs).
+    let mut v = Viewer::new(8);
+    let split = coord(0, 0);
+    let cell = v.model.cells[&split];
+    assert!(cell.is_split());
+    let mut filters = [SlotFilter::Any; 3];
+    for (slot, side) in cell.outputs.into_iter().flatten().enumerate() {
+        filters[slot] = match side {
+            D::East => SlotFilter::Only(ItemTag(1)),
+            D::North => SlotFilter::Only(ItemTag(2)),
+            _ => SlotFilter::Any,
+        };
+    }
+    v.model
+        .set_split_routing(
+            split,
+            SplitRouting::Filter {
+                filters,
+                strict: true,
+            },
+        )
+        .unwrap();
+    // Set the west source (-6, 0) to emit Tag(2) so all produced items route exclusively to North!
+    v.model.set_source_tag(coord(-6, 0), ItemTag(2)).unwrap();
+    assert_eq!(v.model.source_tag(coord(-6, 0)), ItemTag(2));
+    for _ in 0..480 {
+        v.model.step().unwrap();
+    }
+    let mut saw_north_t2 = false;
+    // Every item on the North/South/East output branches must match the filter!
+    for (item, _, _) in v.model.sim.export().unwrap() {
+        let loc = v.model.sim.grid_location(item).unwrap();
+        let tag = v.model.sim.item_tag(item).unwrap();
+        if loc.position.x > 0 {
+            assert_eq!(tag, ItemTag(1), "East arm should only receive Tag(1)");
+        } else if loc.position.y < 0 {
+            assert_eq!(tag, ItemTag(2), "North arm should only receive Tag(2)");
+            saw_north_t2 = true;
+        } else if loc.position.y > 0 {
+            assert_ne!(tag, ItemTag(1));
+            assert_ne!(tag, ItemTag(2));
+        }
+    }
+    assert!(
+        saw_north_t2,
+        "expected Tag(2) items to route onto North arm"
+    );
+    v.model.validate_layout().unwrap();
+    v.diagnostic_snapshot().replay().unwrap();
+}

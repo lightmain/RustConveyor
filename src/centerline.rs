@@ -369,7 +369,7 @@ impl Simulator {
         let mut items = Vec::new();
         for o in self.objects.values() {
             for ordinal in 0..o.queue.len() {
-                let item = o.queue.at(ordinal)?.0;
+                let (item, _, tag) = o.queue.at_tagged(ordinal)?;
                 let (position, rank) =
                     Self::line_position(o, o.queue.prefix_compensated(ordinal + 1)?);
                 let arm = o.line_path().unwrap().arm_at(rank)?.arm;
@@ -387,7 +387,7 @@ impl Simulator {
                     } = next.locate_arm(arm_id)?;
                     let mut translated = position;
                     translated.add((new_rank as i64 - rank as i64) * half as i64);
-                    items.push((item, segment, translated));
+                    items.push((item, tag, segment, translated));
                 }
             }
         }
@@ -529,6 +529,7 @@ impl Simulator {
                 Distance::from_units(at.rank as i64 * half as i64 + progress_units as i64);
             positioned.push((
                 ItemId(self.scalars.last_item + i as u64 + 1),
+                crate::ItemTag::DEFAULT,
                 at.segment,
                 position,
             ));

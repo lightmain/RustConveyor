@@ -262,6 +262,10 @@ impl Simulator {
         } else {
             0
         };
+        if !o.exit.is_split() || o.split_routing.validate(o.exit).is_err() {
+            o.split_routing = crate::ports::SplitRouting::RoundRobin;
+            o.ratio_weights = [0; 3];
+        }
         Ok(())
     }
     fn line_object(&self, geometry: LinePath, queue: ItemQueue) -> Object {
@@ -314,11 +318,14 @@ impl Simulator {
         up.entry = old.entry;
         up.priority = old.priority;
         up.merge_levels = old.merge_levels;
+        up.producer_tags = old.producer_tags;
         up.node_hold = old.node_hold;
         down.output = old.output;
         down.extra_outputs = old.extra_outputs;
         down.exit = old.exit;
         down.output_priority = old.output_priority;
+        down.split_routing = old.split_routing;
+        down.ratio_weights = old.ratio_weights;
         let up = self.insert(up, tx)?;
         let down = self.insert(down, tx)?;
         self.replace_links(id, up, down, tx);
@@ -355,11 +362,14 @@ impl Simulator {
         merged.entry = a.entry;
         merged.priority = a.priority;
         merged.merge_levels = a.merge_levels;
+        merged.producer_tags = a.producer_tags;
         merged.node_hold = a.node_hold;
         merged.output = b.output;
         merged.extra_outputs = b.extra_outputs;
         merged.exit = b.exit;
         merged.output_priority = b.output_priority;
+        merged.split_routing = b.split_routing;
+        merged.ratio_weights = b.ratio_weights;
         let id = self.insert(merged, tx)?;
         self.replace_links(up, id, id, tx);
         self.replace_links(down, id, id, tx);

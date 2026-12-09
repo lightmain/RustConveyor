@@ -1,7 +1,7 @@
 //! AVL rope with fixed-capacity circular leaves. All mutations have local undo.
 use crate::avl_rope::{self, Policy, Structure};
 pub(crate) use crate::distance::Distance;
-use crate::{Error, ItemId, SegmentId};
+use crate::{Error, ItemId, ItemTag, SegmentId};
 use std::cell::Cell;
 use std::collections::VecDeque;
 use std::rc::{Rc, Weak};
@@ -70,6 +70,7 @@ impl Policy for ItemPolicy {
 struct Item {
     id: ItemId,
     distance: Distance,
+    tag: ItemTag,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -116,17 +117,30 @@ impl Index {
         &self,
         id: ItemId,
     ) -> Result<(SegmentId, usize, Distance), Error> {
+        let (owner, ordinal, dist, _) = self.locate_with_rank_and_tag(id)?;
+        Ok((owner, ordinal, dist))
+    }
+    pub(crate) fn locate_with_rank_and_tag(
+        &self,
+        id: ItemId,
+    ) -> Result<(SegmentId, usize, Distance, ItemTag), Error> {
         let (current, ordinal) = self
             .0
             .locate_rank(id, |item| item.id, |summary| summary.count, read)
             .ok_or(Error::InvalidItem)?;
         let owner = current.borrow().owner.ok_or(Error::InvalidItem)?;
         let minimum = current.borrow().context;
+        let (_, _, tag) = item_at_tagged(&current, ordinal, false, minimum)?;
         Ok((
             owner,
             ordinal,
             prefix_state(&current, ordinal + 1, false, minimum)?,
+            tag,
         ))
+    }
+    pub fn tag_of(&self, id: ItemId) -> Result<ItemTag, Error> {
+        let (_, _, _, tag) = self.locate_with_rank_and_tag(id)?;
+        Ok(tag)
     }
 }
 
@@ -509,6 +523,16 @@ fn item_at_compensated(
     inherited_tight: bool,
     minimum: Distance,
 ) -> Result<(ItemId, Distance), Error> {
+    let (id, distance, _) = item_at_tagged(node, at, inherited_tight, minimum)?;
+    Ok((id, distance))
+}
+
+fn item_at_tagged(
+    node: &Link,
+    at: usize,
+    inherited_tight: bool,
+    minimum: Distance,
+) -> Result<(ItemId, Distance, ItemTag), Error> {
     read(1, 0, 0);
     let n = node.borrow();
     if at >= n.summary.count {
@@ -525,15 +549,16 @@ fn item_at_compensated(
                 } else {
                     items[at].distance
                 },
+                items[at].tag,
             ))
         }
         Kind::Branch { left, right } => {
             read(1, 0, 0);
             let left_count = left.borrow().summary.count;
             if at < left_count {
-                item_at_compensated(left, at, is_tight, minimum)
+                item_at_tagged(left, at, is_tight, minimum)
             } else {
-                item_at_compensated(right, at - left_count, is_tight, minimum)
+                item_at_tagged(right, at - left_count, is_tight, minimum)
             }
         }
     }
@@ -541,13 +566,13 @@ fn item_at_compensated(
 
 /// Append node-local prefixes without exposing lazy covers or walking unrelated
 /// leaves.
-fn range_prefixes(
+fn range_prefixes_tagged(
     node: &Link,
     first: usize,
     last: usize,
     inherited_tight: bool,
     minimum: Distance,
-    result: &mut Vec<(ItemId, Distance)>,
+    result: &mut Vec<(ItemId, Distance, ItemTag)>,
 ) {
     if first == last {
         return;
@@ -567,7 +592,7 @@ fn range_prefixes(
                     prefix.combine(item.distance)
                 };
                 if rank >= first {
-                    result.push((item.id, prefix));
+                    result.push((item.id, prefix, item.tag));
                 }
             }
         }
@@ -575,7 +600,7 @@ fn range_prefixes(
             read(1, 0, 0);
             let left_summary = left.borrow().summary;
             if first < left_summary.count {
-                range_prefixes(
+                range_prefixes_tagged(
                     left,
                     first,
                     last.min(left_summary.count),
@@ -586,7 +611,7 @@ fn range_prefixes(
             }
             if last > left_summary.count {
                 let right_start = result.len();
-                range_prefixes(
+                range_prefixes_tagged(
                     right,
                     first.saturating_sub(left_summary.count),
                     last - left_summary.count,
@@ -595,13 +620,13 @@ fn range_prefixes(
                     result,
                 );
                 if !is_tight {
-                    for (_, prefix) in &mut result[right_start..] {
+                    for (_, prefix, _) in &mut result[right_start..] {
                         *prefix = left_summary.distance.combine(*prefix);
                     }
                 }
             }
             if is_tight {
-                for (offset, (_, prefix)) in result[output_start..].iter_mut().enumerate() {
+                for (offset, (_, prefix, _)) in result[output_start..].iter_mut().enumerate() {
                     *prefix = Distance::scaled(first + offset + 1, minimum);
                 }
             }
@@ -839,13 +864,22 @@ impl ItemQueue {
         id: ItemId,
         journal: &mut Journal,
     ) -> Result<(), Error> {
+        self.insert_at_compensated_tagged(distance_from_outlet, id, ItemTag::DEFAULT, journal)
+    }
+    pub(crate) fn insert_at_compensated_tagged(
+        &mut self,
+        distance_from_outlet: Distance,
+        id: ItemId,
+        tag: ItemTag,
+        journal: &mut Journal,
+    ) -> Result<(), Error> {
         if journal.0.index.0.borrow().contains_key(&id) && !journal.0.retired.contains(&id) {
             return Err(Error::InvalidItem);
         }
         let (ordinal, gap, after) = self.plan_insert_at(distance_from_outlet)?;
         let queue = std::mem::replace(self, Self::with_minimum(self.minimum));
         let (mut front, mut back) = queue.split_at(ordinal, journal)?;
-        front.push_compensated(id, gap, journal)?;
+        front.push_compensated_tagged(id, gap, tag, journal)?;
         if let Some(after) = after {
             back.set_head_compensated(after.minus(distance_from_outlet), journal)?;
         }
@@ -853,33 +887,33 @@ impl ItemQueue {
         Ok(())
     }
     /// O(log B) removal of a single item by ordinal, preserving exact distances
-    /// of all remaining items. Returns `(removed_id, distance_from_outlet)`.
-    pub(crate) fn remove_at(
+    /// of all remaining items. Returns `(removed_id, distance_from_outlet, tag)`.
+    pub(crate) fn remove_at_tagged(
         &mut self,
         ordinal: usize,
         journal: &mut Journal,
-    ) -> Result<(ItemId, Distance), Error> {
+    ) -> Result<(ItemId, Distance, ItemTag), Error> {
         if ordinal >= self.len() {
             return Err(Error::InvalidItem);
         }
-        let mut removed = self.remove_range(ordinal, ordinal + 1, journal)?;
+        let mut removed = self.remove_range_tagged(ordinal, ordinal + 1, journal)?;
         removed.pop().ok_or(Error::Invariant)
     }
     /// O(log B + (last - first)) removal of contiguous ordinals `[first, last)`,
     /// preserving exact distances of all remaining items.
-    pub(crate) fn remove_range(
+    pub(crate) fn remove_range_tagged(
         &mut self,
         first: usize,
         last: usize,
         journal: &mut Journal,
-    ) -> Result<Vec<(ItemId, Distance)>, Error> {
+    ) -> Result<Vec<(ItemId, Distance, ItemTag)>, Error> {
         if first > last || last > self.len() {
             return Err(Error::InvalidItem);
         }
         if first == last {
             return Ok(Vec::new());
         }
-        let removed = self.range_prefixes(first, last)?;
+        let removed = self.range_prefixes_tagged(first, last)?;
         let before = if first == 0 {
             Distance::ZERO
         } else {
@@ -965,13 +999,16 @@ impl ItemQueue {
             self.minimum,
         )
     }
-    pub(crate) fn at_compensated(&self, at: usize) -> Result<(ItemId, Distance), Error> {
-        item_at_compensated(
+    pub(crate) fn at_tagged(&self, at: usize) -> Result<(ItemId, Distance, ItemTag), Error> {
+        item_at_tagged(
             self.root.as_ref().ok_or(Error::InvalidItem)?,
             at,
             false,
             self.minimum,
         )
+    }
+    pub fn head_tag(&self) -> Option<ItemTag> {
+        self.at_tagged(0).ok().map(|x| x.2)
     }
     pub fn prefix_distance(&self, count: usize) -> Result<i64, Error> {
         if count == 0 {
@@ -984,17 +1021,17 @@ impl ItemQueue {
             self.minimum,
         )
     }
-    pub(crate) fn range_prefixes(
+    pub(crate) fn range_prefixes_tagged(
         &self,
         first: usize,
         last: usize,
-    ) -> Result<Vec<(ItemId, Distance)>, Error> {
+    ) -> Result<Vec<(ItemId, Distance, ItemTag)>, Error> {
         if first > last || last > self.len() {
             return Err(Error::InvalidItem);
         }
         let mut result = Vec::with_capacity(last - first);
         if first != last {
-            range_prefixes(
+            range_prefixes_tagged(
                 self.root.as_ref().ok_or(Error::InvalidItem)?,
                 first,
                 last,
@@ -1094,13 +1131,22 @@ impl ItemQueue {
         distance: Distance,
         journal: &mut Journal,
     ) -> Result<(), Error> {
+        self.push_compensated_tagged(id, distance, ItemTag::DEFAULT, journal)
+    }
+    pub(crate) fn push_compensated_tagged(
+        &mut self,
+        id: ItemId,
+        distance: Distance,
+        tag: ItemTag,
+        journal: &mut Journal,
+    ) -> Result<(), Error> {
         if journal.0.index.0.borrow().contains_key(&id) && !journal.0.retired.contains(&id) {
             return Err(Error::InvalidItem);
         }
         if distance.units() < 0 || (!self.is_empty() && distance.excess(self.minimum) < 0) {
             return Err(Error::InsufficientSpace);
         }
-        let item = Item { id, distance };
+        let item = Item { id, distance, tag };
         if let Some(root) = &self.root {
             let tail = last(root, self.minimum, journal);
             let full = tail.borrow().summary.count == CAPACITY;
@@ -1386,10 +1432,10 @@ mod seam_tests {
                 })
                 .collect();
             let actual: Vec<_> = queue
-                .range_prefixes(first, last)
+                .range_prefixes_tagged(first, last)
                 .unwrap()
                 .into_iter()
-                .map(|(id, prefix)| (id, prefix.units()))
+                .map(|(id, prefix, _)| (id, prefix.units()))
                 .collect();
             assert_eq!(actual, expected, "range {first}..{last}");
         }
@@ -1439,6 +1485,7 @@ mod seam_tests {
                 items.push_back(Item {
                     id: ItemId(*next),
                     distance: Distance::from_units(MIN.units() + 7),
+                    tag: ItemTag::DEFAULT,
                 });
             }
             let node = leaf(items, block == 0, MIN, journal);
@@ -1515,5 +1562,10 @@ mod seam_tests {
             joined.validate().unwrap();
             journal.commit();
         }
+    }
+
+    #[test]
+    fn item_size_stays_compact_with_tag() {
+        assert_eq!(std::mem::size_of::<Item>(), 24);
     }
 }

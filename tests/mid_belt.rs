@@ -470,11 +470,13 @@ fn weighted_piece_mid_belt_insert_and_extract_preserve_exact_local_offsets() {
                 id: ItemId(2),
                 position: 0.5,
                 position_units: 500,
+                tag: rust_conveyor::ItemTag::DEFAULT,
             },
             ExtractedItem {
                 id: ItemId(1),
                 position: 0.0,
                 position_units: 0,
+                tag: rust_conveyor::ItemTag::DEFAULT,
             },
         ]
     );
