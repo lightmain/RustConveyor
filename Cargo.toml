@@ -18,6 +18,6 @@ debug = 1
 [dependencies]
 
 [workspace]
-members = ["bench", "viewer", "viewer_shared", "viewer_bevy", "godot"]
+members = ["bench", "viewer", "viewer_shared", "godot"]
 default-members = ["."]
 resolver = "3"

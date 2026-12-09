@@ -73,8 +73,6 @@ cargo run --release -p conveyor_bench --example centerline_avl_bench > results/c
 
 ```sh
 cargo run --release -p conveyor_viewer
-cargo run --release -p conveyor_viewer_bevy
-cargo run --release -p conveyor_viewer_bevy -- --painter
 ```
 
 界面只有传送带和无限物品源两种建造工具。拖拽建带，从已有带侧面拖出分支，
