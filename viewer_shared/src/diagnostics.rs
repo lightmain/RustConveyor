@@ -252,73 +252,80 @@ pub struct GestureData {
     pub erase: bool,
     pub vertical_first: bool,
 }
+fn is_zero_u32(v: &u32) -> bool {
+    *v == 0
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct QueueItem {
-    id: u64,
-    distance: f64,
-    position: f64,
-    cell_id: u64,
-    cell: [i32; 2],
-    progress: f64,
+    pub id: u64,
+    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    pub tag: u32,
+    pub distance: f64,
+    pub position: f64,
+    pub cell_id: u64,
+    pub cell: [i32; 2],
+    pub progress: f64,
 }
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct Segment {
-    id: u32,
-    path: Vec<[i32; 2]>,
-    cell_ids: Vec<u64>,
-    entrance_space: f64,
-    input_priority: usize,
+    pub id: u32,
+    pub path: Vec<[i32; 2]>,
+    pub cell_ids: Vec<u64>,
+    pub entrance_space: f64,
+    pub input_priority: usize,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub merge_priorities: Vec<u32>,
+    pub output_priority: usize,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub split_routing: String,
+    pub inputs: String,
+    pub outputs: String,
+    pub queue: Vec<QueueItem>,
+    pub length: f64,
     #[serde(default)]
-    merge_priorities: Vec<u32>,
-    output_priority: usize,
-    inputs: String,
-    outputs: String,
-    queue: Vec<QueueItem>,
-    length: f64,
+    pub step_units: u64,
+    pub node_hold: String,
     #[serde(default)]
-    step_units: u64,
-    arms: String,
-    node_hold: String,
-    #[serde(default)]
-    arm_records: Vec<ArmData>,
+    pub arm_records: Vec<ArmData>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
-struct ArmData {
-    id: u64,
-    cell_id: u64,
-    cell: [i32; 2],
-    side: usize,
-    incoming: bool,
+pub struct ArmData {
+    pub id: u64,
+    pub cell_id: u64,
+    pub cell: [i32; 2],
+    pub side: usize,
+    pub incoming: bool,
 }
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
-struct JunctionData {
-    cell_id: u64,
-    cell: [i32; 2],
-    input_cursor: usize,
-    output_cursor: usize,
-    levels: [u32; 4],
-    hold: Option<(u64, usize)>,
+pub struct JunctionData {
+    pub cell_id: u64,
+    pub cell: [i32; 2],
+    pub input_cursor: usize,
+    pub output_cursor: usize,
+    pub levels: [u32; 4],
+    pub hold: Option<(u64, usize)>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct State {
     pub frame: u64,
-    time: f64,
-    initial: u64,
-    produced: u64,
-    consumed: u64,
-    removed: u64,
-    transferred: u64,
-    items: usize,
-    world: WorldData,
-    segments: Vec<Segment>,
-    validation_error: Option<String>,
-    #[serde(default)]
-    junctions: Vec<JunctionData>,
-    #[serde(default)]
-    self_edge_guards: Vec<[u64; 2]>,
+    pub time: f64,
+    pub initial: u64,
+    pub produced: u64,
+    pub consumed: u64,
+    pub removed: u64,
+    pub transferred: u64,
+    pub items: usize,
+    pub world: WorldData,
+    pub segments: Vec<Segment>,
+    pub validation_error: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub junctions: Vec<JunctionData>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub self_edge_guards: Vec<[u64; 2]>,
 }
 impl State {
-    fn capture(model: &Model) -> Result<Self, String> {
+    pub(crate) fn capture(model: &Model) -> Result<Self, String> {
         let sim = &model.sim;
         let stats = sim.stats();
         let mut segments = Vec::new();
@@ -334,10 +341,12 @@ impl State {
             let mut queue = Vec::new();
             for i in 0..o.queue.len() {
                 let (item, distance) = o.queue.at(i).map_err(|e| e.to_string())?;
+                let tag = sim.item_tag(item).unwrap_or_default().0;
                 let (_, position) = sim.locate(item).map_err(|e| e.to_string())?;
                 let loc = sim.grid_location(item).map_err(|e| e.to_string())?;
                 queue.push(QueueItem {
                     id: item.0,
+                    tag,
                     distance: sim.config().units_to_meters(distance as u64),
                     position,
                     cell_id: loc.cell.0,
@@ -345,6 +354,10 @@ impl State {
                     progress: loc.progress,
                 });
             }
+            let split_routing = match o.split_routing() {
+                rust_conveyor::grid_adapter::SplitRouting::RoundRobin => String::new(),
+                other => format!("{other:?}"),
+            };
             segments.push(Segment {
                 id: id.0,
                 path: path.iter().map(|p| [p.x, p.y]).collect(),
@@ -353,12 +366,12 @@ impl State {
                 input_priority: o.priority,
                 merge_priorities: o.merge_priorities().to_vec(),
                 output_priority: o.output_priority,
+                split_routing,
                 inputs: format!("{:?}", o.inputs),
                 outputs: format!("{:?} / {:?}", o.output, o.extra_outputs),
                 queue,
                 length: o.metric_length(),
                 step_units: o.step_units(),
-                arms: format!("{:?}", sim.line_path(id).map_err(|e| e.to_string())?),
                 node_hold: format!("input {:?}", o.node_reservation()),
                 arm_records: sim
                     .line_path(id)
@@ -414,18 +427,18 @@ impl State {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Snapshot {
-    schema: u32,
-    viewer_version: String,
-    platform: String,
-    created_unix_ms: u128,
-    scene: usize,
-    scene_name: String,
-    config: [f64; 3],
-    directions: String,
+    pub schema: u32,
+    pub viewer_version: String,
+    pub platform: String,
+    pub created_unix_ms: u128,
+    pub scene: usize,
+    pub scene_name: String,
+    pub config: [f64; 3],
+    pub directions: String,
     pub error: Option<String>,
     pub operations: Vec<Operation>,
     pub state: Option<State>,
-    state_capture_error: Option<String>,
+    pub state_capture_error: Option<String>,
     pub view: Option<ViewContext>,
 }
 impl Snapshot {
@@ -548,9 +561,13 @@ impl Snapshot {
         }
         serde_json::from_value(value).map_err(|e| format!("快照格式错误：{e}"))
     }
+    pub fn to_compact_json(&self) -> Result<String, String> {
+        let value = serde_json::to_value(self).map_err(|e| e.to_string())?;
+        Ok(format_compact_json(&value))
+    }
     pub fn write(&self, directory: &Path) -> Result<PathBuf, String> {
         std::fs::create_dir_all(directory).map_err(|e| format!("创建诊断目录失败：{e}"))?;
-        let data = serde_json::to_vec_pretty(self).map_err(|e| e.to_string())?;
+        let data = self.to_compact_json()?;
         let timestamp = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
@@ -865,4 +882,72 @@ pub fn default_directory() -> PathBuf {
         .parent()
         .unwrap()
         .join("diagnostics")
+}
+
+/// Formats JSON with readable top-level sections while keeping short leaf
+/// records (coordinates, queue items, arm records, single operations) on one
+/// line so diagnostic snapshots stay compact and scannable.
+fn format_compact_json(value: &serde_json::Value) -> String {
+    const INLINE_LIMIT: usize = 160;
+    fn write_val(v: &serde_json::Value, indent: usize, out: &mut String) {
+        let compact = serde_json::to_string(v).unwrap_or_default();
+        if compact.len() <= INLINE_LIMIT && !compact.contains('\n') {
+            out.push_str(&compact);
+            return;
+        }
+        match v {
+            serde_json::Value::Array(items) => {
+                if items.is_empty() {
+                    out.push_str("[]");
+                    return;
+                }
+                out.push_str("[\n");
+                let child_indent = indent + 2;
+                for (i, item) in items.iter().enumerate() {
+                    for _ in 0..child_indent {
+                        out.push(' ');
+                    }
+                    write_val(item, child_indent, out);
+                    if i + 1 < items.len() {
+                        out.push(',');
+                    }
+                    out.push('\n');
+                }
+                for _ in 0..indent {
+                    out.push(' ');
+                }
+                out.push(']');
+            }
+            serde_json::Value::Object(map) => {
+                if map.is_empty() {
+                    out.push_str("{}");
+                    return;
+                }
+                out.push_str("{\n");
+                let child_indent = indent + 2;
+                let len = map.len();
+                for (i, (k, val)) in map.iter().enumerate() {
+                    for _ in 0..child_indent {
+                        out.push(' ');
+                    }
+                    out.push_str(&serde_json::to_string(k).unwrap_or_default());
+                    out.push_str(": ");
+                    write_val(val, child_indent, out);
+                    if i + 1 < len {
+                        out.push(',');
+                    }
+                    out.push('\n');
+                }
+                for _ in 0..indent {
+                    out.push(' ');
+                }
+                out.push('}');
+            }
+            _ => out.push_str(&compact),
+        }
+    }
+    let mut out = String::new();
+    write_val(value, 0, &mut out);
+    out.push('\n');
+    out
 }

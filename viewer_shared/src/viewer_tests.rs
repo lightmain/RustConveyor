@@ -312,3 +312,44 @@ fn viewer_tiered_segment_speeds_preserve_cross_speed_spacing_and_replay_cleanly(
     v.model.validate_layout().unwrap();
     v.diagnostic_snapshot().replay().unwrap();
 }
+
+#[test]
+fn compact_snapshot_serialization_and_inspector_report_stay_concise_and_replayable() {
+    use crate::diagnostics::Snapshot;
+    use crate::inspect::{InspectOptions, format_report};
+
+    let mut v = Viewer::new(8);
+    v.model.set_segment_step(coord(-2, 0), 192_000).unwrap();
+    v.model.set_segment_step(coord(0, -2), 128_000).unwrap();
+    for _ in 0..120 {
+        v.model.step().unwrap();
+    }
+    let snap = v.diagnostic_snapshot();
+    let compact = snap.to_compact_json().unwrap();
+    let pretty = serde_json::to_string_pretty(&snap).unwrap();
+    assert!(
+        compact.lines().count() * 4 < pretty.lines().count(),
+        "expected >4x line reduction: compact={} vs pretty={}",
+        compact.lines().count(),
+        pretty.lines().count()
+    );
+    let decoded = Snapshot::decode(compact.as_bytes()).unwrap();
+    decoded.replay().unwrap();
+
+    let report = format_report(
+        &decoded,
+        &InspectOptions {
+            segments: vec![],
+            show_ops: true,
+            show_world: true,
+            replay: true,
+            trace_frames: 5,
+        },
+    )
+    .unwrap();
+    assert!(report.contains("Replay   | STRICT OK"));
+    assert!(report.contains("3.00x"));
+    assert!(report.contains("2.00x"));
+    assert!(report.contains("World Grid"));
+    assert!(report.contains("Trace (+5 frames"));
+}

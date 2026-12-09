@@ -1,5 +1,6 @@
 pub mod canvas;
 pub mod diagnostics;
+pub mod inspect;
 pub mod model;
 #[cfg(test)]
 mod model_tests;
