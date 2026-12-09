@@ -208,7 +208,7 @@ impl Network {
         Capabilities {
             inputs: 3,
             outputs: 3,
-            uniform_speed: true,
+            uniform_speed: false,
             uniform_spacing: true,
             snapshot_version: 3,
         }
@@ -546,8 +546,13 @@ impl Network {
         if queue.space_excess(length_dist, Distance::ZERO) < 0 {
             return Err(Error::InsufficientSpace);
         }
-        let mut object =
-            Object::ordinary(1, queue, LogicalKey(key.0 as u128), config.units_per_meter);
+        let mut object = Object::ordinary(
+            1,
+            queue,
+            LogicalKey(key.0 as u128),
+            config.units_per_meter,
+            config.step,
+        );
         object.geometry = SegmentGeometry::Metric {
             length: length_dist.units(),
         };
@@ -764,6 +769,53 @@ impl Network {
     /// Read the [`ItemTag`] of an active item in O(log B).
     pub fn item_tag(&self, item: ItemId) -> Result<ItemTag, Error> {
         self.sim.item_tag(item)
+    }
+    /// Set a segment's per-tick travel step in caller-configured integer units.
+    /// Rejects atomically if `step_units > config.minimum` or `step_units >= segment_length_units`.
+    pub fn set_segment_step_units(
+        &mut self,
+        key: SegmentKey,
+        step_units: u64,
+    ) -> Result<(), Error> {
+        let id = self.id(key)?;
+        self.sim.set_segment_step_units(id, step_units)
+    }
+    /// Read a segment's per-tick travel step in integer units.
+    pub fn segment_step_units(&self, key: SegmentKey) -> Result<u64, Error> {
+        self.sim.segment_step_units(self.id(key)?)
+    }
+    /// Set a segment's per-tick travel step in logical meters (quantized to integer units).
+    pub fn set_segment_step_meters(
+        &mut self,
+        key: SegmentKey,
+        step_meters: f64,
+    ) -> Result<(), Error> {
+        self.sim.ensure_running()?;
+        let step_units = self.config().meters_to_units(step_meters)?;
+        if step_meters > 0.0 && step_units == 0 {
+            return Err(Error::InvalidConfig);
+        }
+        self.set_segment_step_units(key, step_units)
+    }
+    /// Read a segment's per-tick travel step in logical meters.
+    pub fn segment_step_meters(&self, key: SegmentKey) -> Result<f64, Error> {
+        Ok(self.config().units_to_meters(self.segment_step_units(key)?))
+    }
+    /// Set a segment's speed (`speed` m/s at fixed tick duration `dt` s).
+    pub fn set_segment_speed(&mut self, key: SegmentKey, speed: f64, dt: f64) -> Result<(), Error> {
+        self.sim.ensure_running()?;
+        if !speed.is_finite() || speed < 0.0 || !dt.is_finite() || dt <= 0.0 {
+            return Err(Error::InvalidConfig);
+        }
+        let step_meters = speed * dt;
+        if !step_meters.is_finite() {
+            return Err(Error::InvalidConfig);
+        }
+        let step_units = self.config().meters_to_units(step_meters)?;
+        if speed > 0.0 && step_units == 0 {
+            return Err(Error::InvalidConfig);
+        }
+        self.set_segment_step_units(key, step_units)
     }
     /// Atomic preflight of a device command batch. Repeated commands for one
     /// port are rejected; commands never silently detach a transport link.

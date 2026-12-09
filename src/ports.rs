@@ -222,25 +222,38 @@ impl SplitRouting {
 }
 
 /// Physical occupants finish first. Ready entrances use strict priority and
-/// round robin; distant traffic approaches in arrival order. No arity limit.
+/// round robin; distant traffic approaches in arrival-time order. No arity limit.
 pub(crate) fn select_merge_input(
-    candidates: impl Iterator<Item = (usize, Distance)>,
+    candidates: impl Iterator<Item = (usize, Distance, Distance)>,
     count: usize,
     cursor: usize,
     levels: &[u32],
     minimum: Distance,
-    travel: Distance,
 ) -> Option<usize> {
     candidates
-        .min_by(|&(a, da), &(b, db)| {
+        .min_by(|&(a, da, ta), &(b, db, tb)| {
             let inner_a = da.cmp(minimum).is_lt();
             let inner_b = db.cmp(minimum).is_lt();
             inner_b.cmp(&inner_a).then_with(|| {
-                let ready_a = da.cmp(minimum.combine(travel)).is_le();
-                let ready_b = db.cmp(minimum.combine(travel)).is_le();
+                let ready_a = ta.units() > 0 && da.cmp(minimum.combine(ta)).is_le();
+                let ready_b = tb.units() > 0 && db.cmp(minimum.combine(tb)).is_le();
                 ready_b.cmp(&ready_a).then_with(|| {
-                    if inner_a || !ready_a {
+                    if inner_a {
                         da.cmp(db)
+                    } else if !ready_a {
+                        // Compare time to reach waiting line: (da - min) / ta vs (db - min) / tb.
+                        let rem_a = da.minus(minimum).units() as i128;
+                        let rem_b = db.minus(minimum).units() as i128;
+                        let va = ta.units() as i128;
+                        let vb = tb.units() as i128;
+                        match (va > 0, vb > 0) {
+                            (true, true) => {
+                                (rem_a * vb).cmp(&(rem_b * va)).then_with(|| da.cmp(db))
+                            }
+                            (true, false) => std::cmp::Ordering::Less,
+                            (false, true) => std::cmp::Ordering::Greater,
+                            (false, false) => da.cmp(db),
+                        }
                     } else {
                         levels
                             .get(b)
@@ -254,7 +267,7 @@ pub(crate) fn select_merge_input(
                 })
             })
         })
-        .map(|(slot, _)| slot)
+        .map(|(slot, _, _)| slot)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -331,12 +344,11 @@ mod tests {
         let travel = Distance::from_units(64_000);
         let choose = |cursor, levels: &[u32], slots: &[usize]| {
             select_merge_input(
-                slots.iter().map(|&i| (i, minimum)),
+                slots.iter().map(|&i| (i, minimum, travel)),
                 5,
                 cursor,
                 levels,
                 minimum,
-                travel,
             )
             .unwrap()
         };

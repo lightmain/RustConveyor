@@ -288,6 +288,7 @@ impl RustConveyorNetwork {
             segments.set(key.0 as i64, length);
         }
         let mut segment_specs = PackedInt64Array::new();
+        let mut segment_steps = PackedInt64Array::new();
         for spec in network.segment_specs() {
             for value in [
                 spec.key.0 as i64,
@@ -296,6 +297,8 @@ impl RustConveyorNetwork {
             ] {
                 segment_specs.push(value);
             }
+            segment_steps.push(spec.key.0 as i64);
+            segment_steps.push(network.segment_step_units(spec.key).unwrap_or(0) as i64);
         }
         let mut producers = PackedInt64Array::new();
         let mut consumers = PackedInt64Array::new();
@@ -327,6 +330,7 @@ impl RustConveyorNetwork {
             }
         }
         vdict! { "ok" => true, "segments" => &segments, "segment_specs" => &segment_specs,
+        "segment_steps" => &segment_steps,
         "producers" => &producers, "consumers" => &consumers,
         "units_per_meter" => config.units_per_meter as i64,
         "step_units" => config.step as i64,
@@ -410,6 +414,7 @@ impl RustConveyorNetwork {
     fn capabilities(&self) -> VarDictionary {
         let cap = Network::capabilities();
         vdict! { "inputs" => cap.inputs as i64, "outputs" => cap.outputs as i64,
+        "uniform_speed" => cap.uniform_speed, "uniform_spacing" => cap.uniform_spacing,
         "snapshot_version" => cap.snapshot_version as i64, "id_bits" => 63,
         "threading" => "creating_thread", "units" => "metres_seconds" }
     }
@@ -1083,6 +1088,37 @@ impl RustConveyorNetwork {
                     },
                 )
         })())
+    }
+    #[func]
+    fn set_segment_speed(&mut self, segment: i64, speed: f64, dt: f64) -> VarDictionary {
+        status((|| {
+            self.network
+                .as_mut()
+                .ok_or(Error::InvalidConfig)?
+                .set_segment_speed(key(segment)?, speed, dt)
+        })())
+    }
+    #[func]
+    fn set_segment_step_units(&mut self, segment: i64, step_units: i64) -> VarDictionary {
+        status((|| {
+            let step = u64::try_from(step_units).map_err(|_| Error::InvalidConfig)?;
+            self.network
+                .as_mut()
+                .ok_or(Error::InvalidConfig)?
+                .set_segment_step_units(key(segment)?, step)
+        })())
+    }
+    #[func]
+    fn segment_step_units(&self, segment: i64) -> VarDictionary {
+        match (|| {
+            self.network
+                .as_ref()
+                .ok_or(Error::InvalidConfig)?
+                .segment_step_units(key(segment)?)
+        })() {
+            Ok(step) => vdict! { "ok" => true, "step_units" => step as i64 },
+            Err(error) => status(Err(error)),
+        }
     }
     /// Matching rows remain grouped by requested range, downstream first.
     /// offsets has ranges+1 entries; required records every range's full count.

@@ -13,6 +13,7 @@ pub(crate) struct Topology {
     pub slots: Rc<BTreeMap<SegmentId, usize>>,
     pub ports: Rc<Vec<PortSlots>>,
     pub terminals: Vec<usize>,
+    pub frame_duration: Distance,
     pub branch: bool,
     residual: Vec<bool>,
     upstream: Vec<Vec<usize>>,
@@ -99,9 +100,11 @@ impl Cache {
             let mut terminals = Vec::new();
             let mut upstream = vec![Vec::new(); ids.len()];
             let mut ports = vec![PortSlots::default(); ids.len()];
+            let mut steps = Vec::with_capacity(ids.len());
             let mut branch = false;
             for (i, &id) in ids.iter().enumerate() {
                 let o = sim.segment_view(id)?;
+                steps.push(o.step.units() as u64);
                 branch |= o.output_count() > 1
                     || o.input_count() > 2
                     || (o.is_centerline() && o.entry.is_merge());
@@ -151,11 +154,17 @@ impl Cache {
                     .iter()
                     .map(|v| v.capacity() * std::mem::size_of::<usize>())
                     .sum::<usize>();
+            let frame_duration = if steps.is_empty() {
+                sim.config().step_distance()
+            } else {
+                crate::trajectory::frame_duration_for_steps(steps)
+            };
             self.topology = Some(Rc::new(Topology {
                 ids,
                 slots,
                 ports: Rc::new(ports),
                 terminals,
+                frame_duration,
                 branch,
                 residual,
                 upstream,
@@ -210,7 +219,7 @@ fn eligible_views(
     if o.queue.is_empty() {
         return Ok(true);
     }
-    if config.step == 0 {
+    if o.step == Distance::ZERO {
         return Ok(false);
     }
     let zero = Distance::ZERO;
@@ -309,14 +318,18 @@ mod tests {
                     } else {
                         down.queue.remaining_distance(len4)
                     };
-                    let permit = Permit::Transparent(Position {
-                        start,
-                        curve: Curve::uniform(duration, false, &mut work),
-                    });
+                    let permit = Permit::Transparent {
+                        ahead: Position {
+                            start,
+                            curve: Curve::uniform(duration, false, &mut work),
+                        },
+                        down_step: down.step_distance(),
+                    };
                     let mut movement = None;
                     segment::predict_with_start(
                         &o.queue,
                         duration,
+                        o.step_distance(),
                         config.minimum_distance(),
                         permit,
                         2,
@@ -382,11 +395,15 @@ mod tests {
                         segment::predict_with_start(
                             &o.queue,
                             duration,
+                            o.step_distance(),
                             config.minimum_distance(),
-                            Permit::Transparent(Position {
-                                start,
-                                curve: Curve::uniform(duration, false, &mut work),
-                            }),
+                            Permit::Transparent {
+                                ahead: Position {
+                                    start,
+                                    curve: Curve::uniform(duration, false, &mut work),
+                                },
+                                down_step: down.step_distance(),
+                            },
                             2,
                             &mut work,
                             Some(&mut movement),

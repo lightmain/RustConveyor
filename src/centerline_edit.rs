@@ -129,13 +129,16 @@ impl Simulator {
                     return Err(Error::Invariant);
                 }
                 if transparent {
-                    if !self.reciprocal(id, down)?
-                        || self.grid.guards.get(&last.id) != Some(&head)
-                        || self.grid.guard_heads.get(&head) != Some(&last.id)
-                    {
+                    if self.reciprocal(id, down)? {
+                        if self.grid.guards.get(&last.id) != Some(&head)
+                            || self.grid.guard_heads.get(&head) != Some(&last.id)
+                        {
+                            return Err(Error::Invariant);
+                        }
+                        observed += 1;
+                    } else if self.grid.guards.contains_key(&last.id) {
                         return Err(Error::Invariant);
                     }
-                    observed += 1;
                 }
             }
         }
@@ -275,6 +278,7 @@ impl Simulator {
             queue,
             key,
             self.config.units_per_meter,
+            self.config.step,
         );
         o.geometry = SegmentGeometry::Centerline(geometry);
         o
@@ -314,6 +318,8 @@ impl Simulator {
         }
         let mut up = self.line_object(g_up, q_up);
         let mut down = self.line_object(g_down, q_down);
+        up.step = old.step;
+        down.step = old.step;
         up.inputs = old.inputs;
         up.entry = old.entry;
         up.priority = old.priority;
@@ -358,6 +364,7 @@ impl Simulator {
             &mut tx.nodes,
         )?;
         let mut merged = self.line_object(geometry, queue);
+        merged.step = a.step;
         merged.inputs = a.inputs;
         merged.entry = a.entry;
         merged.priority = a.priority;
@@ -820,6 +827,10 @@ impl Simulator {
                 }
                 if self.reciprocal(id, down)? {
                     self.write_guard(tail, Some(head), tx, work);
+                    continue;
+                }
+                if self.object(id)?.step != self.object(down)?.step {
+                    self.write_guard(tail, None, tx, work);
                     continue;
                 }
                 self.write_guard(tail, None, tx, work);

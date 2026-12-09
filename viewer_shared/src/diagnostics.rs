@@ -192,6 +192,10 @@ pub enum Operation {
         cell: [i32; 2],
         tag: u32,
     },
+    SegmentStep {
+        cell: [i32; 2],
+        step: u64,
+    },
 }
 pub struct Recorder {
     pub scene: usize,
@@ -271,6 +275,8 @@ pub struct Segment {
     outputs: String,
     queue: Vec<QueueItem>,
     length: f64,
+    #[serde(default)]
+    step_units: u64,
     arms: String,
     node_hold: String,
     #[serde(default)]
@@ -351,6 +357,7 @@ impl State {
                 outputs: format!("{:?} / {:?}", o.output, o.extra_outputs),
                 queue,
                 length: o.metric_length(),
+                step_units: o.step_units(),
                 arms: format!("{:?}", sim.line_path(id).map_err(|e| e.to_string())?),
                 node_hold: format!("input {:?}", o.node_reservation()),
                 arm_records: sim
@@ -728,6 +735,10 @@ impl Snapshot {
                         coord(cell[0], cell[1]),
                         rust_conveyor::grid_adapter::ItemTag(*tag),
                     )?;
+                    last_error = None;
+                }
+                Operation::SegmentStep { cell, step } => {
+                    model.set_segment_step(coord(cell[0], cell[1]), *step)?;
                     last_error = None;
                 }
             }

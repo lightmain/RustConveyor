@@ -24,6 +24,7 @@ func _initialize() -> void:
 		"item_tag", "insert_item_at_with_tag", "insert_item_on_piece_with_tag",
 		"set_producer_with_tag", "set_split_round_robin", "set_split_priority",
 		"set_split_filter", "set_split_ratio",
+		"set_segment_speed", "set_segment_step_units", "segment_step_units",
 	]:
 		if not _check(network.has_method(method_name), "method %s exists" % method_name):
 			quit(1)
@@ -34,6 +35,7 @@ func _initialize() -> void:
 	_test_weighted_paths()
 	_test_mid_belt_exchange()
 	_test_split_routing_and_tags()
+	_test_tiered_belts()
 	if _failed:
 		quit(1)
 		return
@@ -377,3 +379,24 @@ func _test_split_routing_and_tags() -> void:
 	var s3: Dictionary = network.call("sample_ranges", PackedInt64Array([3]), PackedFloat64Array([0.0]), PackedFloat64Array([1.0]), 8)
 	_check(s2["ids"] == PackedInt64Array([10]) and s2["tags"] == PackedInt64Array([7]), "2b filtered to out 0")
 	_check(s3["ids"] == PackedInt64Array([11]) and s3["tags"] == PackedInt64Array([3]), "2b overflow to out 1")
+
+
+func _test_tiered_belts() -> void:
+	var network: Object = ClassDB.instantiate("RustConveyorNetwork")
+	_check(network.call("configure", 1.0, 1.0 / 60.0, 0.25)["ok"], "2c configure")
+	_check(network.call("add_segment", 1, 1.0, PackedInt64Array([1]), PackedFloat64Array([0.0]), 1, 1)["ok"], "2c add seg 1")
+	_check(network.call("add_segment", 2, 1.0, PackedInt64Array(), PackedFloat64Array(), 1, 1)["ok"], "2c add seg 2")
+	_check(network.call("set_segment_speed", 1, 2.0, 1.0 / 60.0)["ok"], "2c set seg 1 2x")
+	_check(network.call("segment_step_units", 1)["step_units"] == 128000, "2c seg 1 step 128000")
+	_check(network.call("segment_step_units", 2)["step_units"] == 64000, "2c seg 2 step 64000")
+	_check(not network.call("join_segments", 1, 2, 3)["ok"], "2c reject join speed mismatch")
+	_check(network.call("link_segments", 1, 0, 2, 0)["ok"], "2c link fast->slow")
+	for _i: int in range(60):
+		_check(network.call("tick", PackedInt64Array(), PackedInt64Array())["ok"], "2c tick")
+	var loc: Dictionary = network.call("locate_item", 1)
+	_check(loc["ok"] and loc["segment"] == 2 and absf(loc["position"] - 0.5) < 0.000001, "2c fast->slow pos 0.5")
+	var bytes: PackedByteArray = network.call("snapshot")
+	var restored: Object = ClassDB.instantiate("RustConveyorNetwork")
+	_check(restored.call("restore", bytes)["ok"], "2c restore")
+	_check(restored.call("segment_step_units", 1)["step_units"] == 128000, "2c restored seg 1 step")
+	_check(restored.call("segment_step_units", 2)["step_units"] == 64000, "2c restored seg 2 step")

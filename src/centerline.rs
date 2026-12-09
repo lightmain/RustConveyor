@@ -258,6 +258,7 @@ impl Simulator {
                 ItemQueue::with_minimum(self.config.minimum_distance()),
                 LogicalKey(id.0 as u128),
                 self.config.units_per_meter,
+                self.config.step,
             );
             let head = path[0];
             let tail = *path.last().unwrap();
@@ -556,7 +557,6 @@ impl Simulator {
 
     pub(super) fn prepare_center_holds(&mut self, tx: &mut Transaction) -> Result<(), Error> {
         let min_dist = self.config.minimum_distance();
-        let step_dist = self.config.step_distance();
         let ids: Vec<_> = self
             .active_ids()
             .filter(|&id| {
@@ -590,13 +590,13 @@ impl Simulator {
                 let slot = crate::ports::select_merge_input(
                     (0..o.input_count()).filter_map(|slot| {
                         let (source, _) = o.inputs[slot].source()?;
-                        Some((slot, self.object(source).ok()?.queue.head_compensated()?))
+                        let src = self.object(source).ok()?;
+                        Some((slot, src.queue.head_compensated()?, src.step_distance()))
                     }),
                     o.input_count(),
                     o.priority,
                     &o.merge_levels,
                     min_dist,
-                    step_dist,
                 );
                 if let Some(slot) = slot {
                     let (source, _) = o.inputs[slot].source().unwrap();

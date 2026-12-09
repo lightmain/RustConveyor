@@ -86,6 +86,7 @@ pub enum Error {
     DuplicateKey,
     InvalidCut,
     OccupiedEndpoint,
+    SpeedMismatch,
     UnsupportedObject,
     Cycle,
     InsufficientSpace,

@@ -291,3 +291,24 @@ fn viewer_split_routing_and_tagged_items_sort_and_replay_cleanly() {
     v.model.validate_layout().unwrap();
     v.diagnostic_snapshot().replay().unwrap();
 }
+
+#[test]
+fn viewer_tiered_segment_speeds_preserve_cross_speed_spacing_and_replay_cleanly() {
+    // Preset 8: "一入三出" — set input segment to 2x (128_000), East output to 3x (192_000),
+    // North output to 0.5x (32_000), South output to 1x (64_000).
+    let mut v = Viewer::new(8);
+    let input_cell = coord(-2, 0);
+    let east_cell = coord(2, 0);
+    let north_cell = coord(0, -2);
+    v.model.set_segment_step(input_cell, 128_000).unwrap();
+    v.model.set_segment_step(east_cell, 192_000).unwrap();
+    v.model.set_segment_step(north_cell, 32_000).unwrap();
+    assert_eq!(v.model.segment_step(input_cell), Some(128_000));
+    assert_eq!(v.model.segment_step(east_cell), Some(192_000));
+    assert_eq!(v.model.segment_step(north_cell), Some(32_000));
+    for _ in 0..300 {
+        v.model.step().unwrap();
+    }
+    v.model.validate_layout().unwrap();
+    v.diagnostic_snapshot().replay().unwrap();
+}

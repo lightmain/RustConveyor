@@ -19,6 +19,7 @@ pub struct SegmentView<'a> {
     pub(crate) ratio_weights: [i64; 3],
     pub key: LogicalKey,
     pub(crate) length: Distance,
+    pub(crate) step: Distance,
     pub(crate) centerline: bool,
     pub(crate) levels: &'a [u32],
     pub(crate) hold: Option<(ItemId, usize)>,

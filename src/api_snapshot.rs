@@ -99,6 +99,7 @@ impl Network {
             let o = self.sim.object(id)?;
             out.u64(self.key(id)?.0);
             out.u64(o.length_units());
+            out.u64(o.step);
             out.u64(o.input_count() as u64);
             out.u64(o.output_count() as u64);
             out.u64(o.priority as u64);
@@ -265,6 +266,11 @@ impl Network {
             } else {
                 config.meters_to_units(input.f64()?)?
             };
+            let step_units = if version >= 3 {
+                input.u64()?
+            } else {
+                config.step
+            };
             let entry = match input.u64()? {
                 1 => EntryPolicy::Single,
                 2 => EntryPolicy::Merge,
@@ -380,6 +386,7 @@ impl Network {
                 split_routing.validate(exit)?;
             }
             net.add_segment_gap_units(key, length_units, entry, exit, &[])?;
+            net.set_segment_step_units(key, step_units)?;
             let id = net.id(key)?;
             let item_count = input.bounded_count(24)?;
             let mut journal = Journal::new(net.sim.index.clone());

@@ -245,39 +245,75 @@ impl Planner<'_> {
                     quota,
                 } => {
                     let Some(head) = head else { continue };
-                    if head.cmp(self.duration).is_gt() {
+                    let Some(time) =
+                        crate::trajectory::arrival_time_for_speed(head, o.step, self.duration)
+                    else {
                         continue;
-                    }
-                    (head, Permit::Consumer(quota))
+                    };
+                    (time, Permit::Consumer(quota))
                 }
                 Output::Downstream { .. } => {
                     let down = self.ports[i].outputs[outlet].ok_or(Error::Invariant)?;
                     let frontier = self.frontier(down)?;
                     let entry = self.views[down].entry;
+                    let down_step = self.views[down].step;
                     let junction = o.exit.is_split() || entry.is_merge();
                     if o.is_centerline() && junction {
                         if entry.is_merge() && !self.input_allowed(down, i) {
                             continue;
                         }
+                        if !o.step.cmp(Distance::ZERO).is_gt() {
+                            continue;
+                        }
                         let Some(head) = head else { continue };
                         // Keep ownership on the input until positive motion
                         // beyond J is possible. Route choice is still revisable.
-                        let curve = frontier.curve.follow(
+                        let curve = frontier.curve.follow_speed(
                             frontier.start.combine(head).minus(self.minimum),
+                            o.step,
                             &mut self.work,
                         );
-                        if !curve.end().cmp(head).is_gt() {
-                            continue;
-                        }
                         let Some(time) = curve.arrival(head, &mut self.work) else {
                             continue;
                         };
+                        let continued = if down_step != o.step {
+                            curve.continue_after(
+                                time,
+                                head,
+                                &frontier,
+                                self.minimum,
+                                down_step,
+                                &mut self.work,
+                            )
+                        } else {
+                            curve
+                        };
+                        if !continued.end().cmp(head).is_gt() {
+                            continue;
+                        }
                         crossing = true;
-                        (time, Permit::Transparent(frontier))
+                        (
+                            time,
+                            Permit::Transparent {
+                                ahead: frontier,
+                                down_step,
+                            },
+                        )
                     } else if o.exit == ExitPolicy::Single && entry == EntryPolicy::Single {
                         // A transparent seam constrains movement even if the
                         // head cannot leave during this particular frame.
-                        (head.unwrap_or(self.duration), Permit::Transparent(frontier))
+                        let time = head
+                            .and_then(|h| {
+                                crate::trajectory::arrival_time_for_speed(h, o.step, self.duration)
+                            })
+                            .unwrap_or(self.duration);
+                        (
+                            time,
+                            Permit::Transparent {
+                                ahead: frontier,
+                                down_step,
+                            },
+                        )
                     } else {
                         let Some(head) = head else { continue };
                         self.work.boundary_queries += 1;
@@ -287,7 +323,12 @@ impl Planner<'_> {
                         else {
                             continue;
                         };
-                        let time = head.max(safe);
+                        let Some(head_time) =
+                            crate::trajectory::arrival_time_for_speed(head, o.step, self.duration)
+                        else {
+                            continue;
+                        };
+                        let time = head_time.max(safe);
                         if time.cmp(self.duration).is_gt() {
                             continue;
                         }
@@ -297,6 +338,8 @@ impl Planner<'_> {
                             head,
                             time,
                             self.minimum,
+                            o.step,
+                            down_step,
                             &mut self.work,
                         );
                         (time, Permit::Gate(Some(curve)))
@@ -367,8 +410,9 @@ impl Planner<'_> {
                 let frontier = self.frontier(down)?;
                 let movement = frontier
                     .curve
-                    .follow(
+                    .follow_speed(
                         frontier.start.combine(head).minus(self.minimum),
+                        o.step,
                         &mut self.work,
                     )
                     .end()
@@ -505,12 +549,13 @@ impl Planner<'_> {
                 self.work.retries += 1;
             }
             let candidate = &candidates[local][choice];
-            if matches!(candidate.permit, Permit::Transparent(_))
+            let source_view = self.views[members[local]];
+            if matches!(candidate.permit, Permit::Transparent { .. })
                 && !candidate.crossing
-                && self.views[members[local]]
+                && source_view
                     .queue
                     .head_compensated()
-                    .is_none_or(|head| head.cmp(self.duration).is_gt())
+                    .is_none_or(|head| head.cmp(source_view.step).is_gt())
             {
                 // A constraint on an ordinary seam is not an item request.
                 selected[local] = Some(choice);
@@ -629,6 +674,7 @@ impl Planner<'_> {
             let mut motion = segment::predict_pooled(
                 o.queue,
                 self.duration,
+                o.step,
                 self.minimum,
                 permit,
                 if o.exit.is_split() || junction_output {
@@ -691,26 +737,33 @@ impl Planner<'_> {
                             }
                             up.queue.head_compensated()?
                         };
-                        Some((input, distance))
+                        Some((input, distance, up.step))
                     }),
                     down.input_count(),
                     (slot + 1) % down.input_count(),
                     down.merge_priorities(),
                     self.minimum,
-                    self.duration,
                 );
                 if next_slot == Some(slot) {
                     continue;
                 }
                 let candidate = &candidates[winner][selected[winner].ok_or(Error::Invariant)?];
-                let Permit::Transparent(frontier) = &candidate.permit else {
+                let Permit::Transparent {
+                    ahead: frontier,
+                    down_step,
+                } = &candidate.permit
+                else {
                     continue;
                 };
                 let mut motion = segment::predict_pooled(
                     self.views[members[winner]].queue,
                     self.duration,
+                    self.views[members[winner]].step,
                     self.minimum,
-                    Permit::Junction(frontier.clone()),
+                    Permit::Junction {
+                        ahead: frontier.clone(),
+                        down_step: *down_step,
+                    },
                     1,
                     &mut self.work,
                     &self.sim.departure_pool,
@@ -724,6 +777,7 @@ impl Planner<'_> {
                     motions[local] = segment::predict_pooled(
                         self.views[source].queue,
                         self.duration,
+                        self.views[source].step,
                         self.minimum,
                         Permit::Approach(event.profile),
                         0,
@@ -958,7 +1012,7 @@ pub(crate) fn plan<'a>(
         motions: std::mem::take(&mut buffers.motions),
         producers: std::mem::take(&mut buffers.producers),
         winners: std::mem::take(&mut buffers.winners),
-        duration: sim.config().step_distance(),
+        duration: topology.frame_duration,
         minimum: sim.config().minimum_distance(),
         work: PlanningWork {
             dependency_edges: edges.iter().map(|e| e.len() as u64).sum(),
@@ -1003,16 +1057,18 @@ pub(crate) fn plan<'a>(
                     let down = p.ports[i].outputs[0].ok_or(Error::Invariant)?;
                     let frontier = p.static_frontier(down)?;
                     if o.queue.is_empty()
-                        || o.queue
-                            .excess_compensated()
-                            .cmp(Distance::default())
-                            .is_gt()
-                        || frontier
-                            .start
-                            .combine(o.queue.head_compensated().unwrap_or_default())
-                            .minus(p.minimum)
-                            .cmp(Distance::default())
-                            .is_gt()
+                        || (o.step.cmp(Distance::ZERO).is_gt()
+                            && (o
+                                .queue
+                                .excess_compensated()
+                                .cmp(Distance::default())
+                                .is_gt()
+                                || frontier
+                                    .start
+                                    .combine(o.queue.head_compensated().unwrap_or_default())
+                                    .minus(p.minimum)
+                                    .cmp(Distance::default())
+                                    .is_gt()))
                     {
                         seed = i;
                         break;
@@ -1094,10 +1150,10 @@ pub(crate) fn plan<'a>(
                             Output::Downstream { segment, .. } => Some(segment),
                             _ => None,
                         },
-                        time: if sim.config().step == 0 {
+                        time: if p.duration.units() == 0 {
                             0.0
                         } else {
-                            event.time.units() as f64 / sim.config().step as f64
+                            event.time.units() as f64 / p.duration.units() as f64
                         },
                     });
                 }
@@ -1115,6 +1171,7 @@ pub(crate) fn plan<'a>(
         p.work.scratch_bytes += sim.departure_pool.bytes();
         Ok(FramePlan {
             objects: std::mem::take(&mut buffers.objects),
+            duration: p.duration,
             work: p.work,
             diagnostics: std::mem::take(&mut p.diagnostics),
             recycle: sim.planning_buffers.clone(),

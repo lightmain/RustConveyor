@@ -211,6 +211,7 @@ pub struct Object {
     pub key: LogicalKey,
     pub(crate) node_hold: Option<(ItemId, usize)>,
     pub(crate) units_per_meter: u64,
+    pub(crate) step: u64,
     active: bool,
 }
 impl Object {
@@ -300,6 +301,12 @@ impl Object {
     pub fn producer_tag(&self, slot: usize) -> ItemTag {
         self.producer_tags.get(slot).copied().unwrap_or_default()
     }
+    pub fn step_units(&self) -> u64 {
+        self.step
+    }
+    pub(crate) fn step_distance(&self) -> Distance {
+        Distance::from_units(self.step as i64)
+    }
     fn grid_position(&self, distance: Distance) -> (Distance, usize) {
         let total = self.length_distance();
         let position = total.minus(distance).max(Distance::ZERO).min(total);
@@ -307,7 +314,13 @@ impl Object {
         let rank = ((position.units() / scale) as usize).min(self.length() as usize - 1);
         (position, rank)
     }
-    fn ordinary(length: u32, queue: ItemQueue, key: LogicalKey, units_per_meter: u64) -> Self {
+    fn ordinary(
+        length: u32,
+        queue: ItemQueue,
+        key: LogicalKey,
+        units_per_meter: u64,
+        step: u64,
+    ) -> Self {
         Self {
             queue,
             geometry: SegmentGeometry::Abstract { length },
@@ -326,6 +339,7 @@ impl Object {
             key,
             node_hold: None,
             units_per_meter,
+            step,
             active: true,
         }
     }
@@ -467,6 +481,7 @@ pub struct Reservation {
     pub time: f64,
     profile: Option<motion_plan::Position>,
     step: u64,
+    duration: i64,
     units_per_meter: u64,
 }
 impl std::fmt::Debug for Reservation {
@@ -490,10 +505,19 @@ impl Reservation {
         if !progress_meters.is_finite() || progress_meters < 0.0 || progress_meters > step_meters {
             return Err(Error::InvalidConfig);
         }
-        let units = (progress_meters * self.units_per_meter as f64).round() as i64;
+        let time_units = if self.duration as u64 == self.step {
+            (progress_meters * self.units_per_meter as f64).round() as i64
+        } else if step_meters == 0.0 {
+            0
+        } else {
+            ((progress_meters / step_meters) * self.duration as f64).round() as i64
+        };
         Ok(self.profile.as_ref().map_or(0.0, |p| {
-            p.at(Distance::from_units(units), &mut PlanningWork::default())
-                .units() as f64
+            p.at(
+                Distance::from_units(time_units),
+                &mut PlanningWork::default(),
+            )
+            .units() as f64
                 / self.units_per_meter as f64
         }))
     }
@@ -642,6 +666,26 @@ impl Simulator {
         self.planning_cache.get_mut().invalidate();
         Ok(())
     }
+    /// Set per-segment per-tick travel step in integer units between frames.
+    /// Rejects atomically if `step_units > config.minimum` or `step_units >= segment length`
+    /// (or `>= half_cell_units` on centerline segments).
+    pub fn set_segment_step_units(&mut self, id: SegmentId, step_units: u64) -> Result<(), Error> {
+        self.ensure_running()?;
+        let o = self.object(id)?;
+        if step_units > self.config.minimum || step_units >= o.length_units() {
+            return Err(Error::InvalidConfig);
+        }
+        if o.is_centerline() && step_units >= self.config.half_cell_units()? {
+            return Err(Error::InvalidConfig);
+        }
+        self.objects.get_mut(&id).unwrap().step = step_units;
+        self.planning_cache.get_mut().invalidate();
+        Ok(())
+    }
+    /// Read per-segment per-tick travel step in integer units.
+    pub fn segment_step_units(&self, id: SegmentId) -> Result<u64, Error> {
+        Ok(self.object(id)?.step)
+    }
     pub fn stats(&self) -> Stats {
         self.scalars.stats
     }
@@ -681,6 +725,7 @@ impl Simulator {
             ratio_weights: o.ratio_weights,
             key: o.key,
             length: o.length_distance(),
+            step: o.step_distance(),
             centerline: o.is_centerline() || matches!(o.geometry, SegmentGeometry::Metric { .. }),
             levels: o.merge_priorities(),
             hold: o.node_reservation(),
@@ -817,7 +862,13 @@ impl Simulator {
         self.index.absorb(staged_index);
         self.objects.insert(
             id,
-            Object::ordinary(length, queue, key, self.config.units_per_meter),
+            Object::ordinary(
+                length,
+                queue,
+                key,
+                self.config.units_per_meter,
+                self.config.step,
+            ),
         );
         self.keys.insert(key, id);
         self.planning_cache.get_mut().invalidate();
@@ -900,6 +951,7 @@ impl Simulator {
             ItemQueue::with_minimum(self.config.minimum_distance()),
             key,
             self.config.units_per_meter,
+            self.config.step,
         );
         object.entry = cells[0].entry_policy();
         object.exit = cells.last().unwrap().exit_policy();
@@ -1705,7 +1757,8 @@ impl Simulator {
             || len_units <= 0
             || (len_units as u64) > MAX_UNITS
             || self.config.minimum > len_units as u64
-            || self.config.step >= len_units as u64
+            || object.step > self.config.minimum
+            || object.step >= len_units as u64
         {
             return Err(Error::InvalidConfig);
         }
@@ -1918,9 +1971,10 @@ impl Simulator {
                     return Err(Error::InvalidCut);
                 }
                 let downstream_length = old_length.minus(cut);
+                let old_step = old.step;
                 for len in [cut, downstream_length] {
                     let u = len.units() as u64;
-                    if self.config.minimum > u || self.config.step >= u {
+                    if self.config.minimum > u || old_step >= u {
                         return Err(Error::InvalidConfig);
                     }
                 }
@@ -1944,6 +1998,7 @@ impl Simulator {
                     back,
                     old.key.child(1),
                     self.config.units_per_meter,
+                    old.step,
                 );
                 up.inputs = old.inputs;
                 up.entry = old.entry;
@@ -1955,6 +2010,7 @@ impl Simulator {
                     front,
                     old.key.child(2),
                     self.config.units_per_meter,
+                    old.step,
                 );
                 if metric {
                     up.geometry = SegmentGeometry::Metric {
@@ -2000,6 +2056,9 @@ impl Simulator {
                 }
                 if up.exit != ExitPolicy::Single || down.entry != EntryPolicy::Single {
                     return Err(Error::UnsupportedObject);
+                }
+                if up.step != down.step {
+                    return Err(Error::SpeedMismatch);
                 }
                 match (
                     self.boundary_cell(upstream, false)?,
@@ -2064,6 +2123,7 @@ impl Simulator {
                     queue,
                     up.key.child(down.key.0),
                     self.config.units_per_meter,
+                    up.step,
                 );
                 if metric {
                     object.geometry = SegmentGeometry::Metric {
@@ -2379,6 +2439,7 @@ impl Simulator {
                     ItemQueue::with_minimum(self.config.minimum_distance()),
                     key,
                     self.config.units_per_meter,
+                    self.config.step,
                 );
                 object.entry = cells[0].entry_policy();
                 object.exit = cells.last().unwrap().exit_policy();
@@ -2489,12 +2550,12 @@ impl Simulator {
         side: Option<SegmentId>,
         tx: &mut Transaction,
     ) -> Result<EditResult, Error> {
+        let old = self.object(segment)?;
         if self.config.minimum > self.config.units_per_meter
-            || self.config.step >= self.config.units_per_meter
+            || old.step >= self.config.units_per_meter
         {
             return Err(Error::InvalidConfig);
         }
-        let old = self.object(segment)?;
         if old.legacy_path().is_some() || old.is_centerline() {
             return Err(Error::UnsupportedObject);
         }
@@ -2525,6 +2586,7 @@ impl Simulator {
             cell,
             old.key.child(3),
             self.config.units_per_meter,
+            old.step,
         );
         object.kind = ObjectKind::Junction;
         object.entry = EntryPolicy::Merge;
@@ -2537,8 +2599,13 @@ impl Simulator {
         object.output_priority = old.output_priority;
         let node = self.insert(object, tx)?;
         let upstream = if let Some(queue) = back {
-            let mut object =
-                Object::ordinary(c, queue, old.key.child(1), self.config.units_per_meter);
+            let mut object = Object::ordinary(
+                c,
+                queue,
+                old.key.child(1),
+                self.config.units_per_meter,
+                old.step,
+            );
             object.inputs = old.inputs;
             object.output = Output::Downstream {
                 segment: node,
@@ -2600,14 +2667,27 @@ impl Simulator {
         let result = motion_plan::plan(self, fault, &mut frame.planning);
         frame.boundary_plan_ns = elapsed(t);
         let plan = result?;
+        let frame_duration = plan.duration;
         frame.diagnostics = plan.diagnostics.clone();
         if self.capture {
             for planned in &plan.objects {
+                let obj = self.object(planned.id)?;
+                let obj_key = obj.key;
+                let obj_step = obj.step;
+                let obj_step_meters = self.config.units_to_meters(obj_step);
                 for (ordinal, event) in planned.motion.departures.iter().enumerate() {
+                    let time_meters = if frame_duration.units() == 0 {
+                        0.0
+                    } else if frame_duration.units() as u64 == obj_step {
+                        self.config.distance_to_meters(event.time)
+                    } else {
+                        (event.time.units() as f64 / frame_duration.units() as f64)
+                            * obj_step_meters
+                    };
                     frame.reservations.push(Reservation {
                         id: DepartureId {
                             frame: self.stats().frame + 1,
-                            source: self.object(planned.id)?.key,
+                            source: obj_key,
                             ordinal,
                         },
                         item: Some(event.item),
@@ -2615,9 +2695,10 @@ impl Simulator {
                         output_slot: Some(event.output_slot),
                         target: event.target,
                         attempt: event.attempt,
-                        time: self.config.distance_to_meters(event.time),
+                        time: time_meters,
                         profile: Some(event.profile.clone()),
-                        step: self.config.step,
+                        step: obj_step,
+                        duration: frame_duration.units(),
                         units_per_meter: self.config.units_per_meter,
                     });
                 }
@@ -2625,7 +2706,7 @@ impl Simulator {
                     frame.reservations.push(Reservation {
                         id: DepartureId {
                             frame: self.stats().frame + 1,
-                            source: self.object(planned.id)?.key,
+                            source: obj_key,
                             ordinal: 2 + slot,
                         },
                         item: None,
@@ -2636,9 +2717,10 @@ impl Simulator {
                             input: slot,
                         },
                         attempt: 1,
-                        time: self.config.step_meters(),
+                        time: obj_step_meters,
                         profile: None,
-                        step: self.config.step,
+                        step: obj_step,
+                        duration: frame_duration.units(),
                         units_per_meter: self.config.units_per_meter,
                     });
                 }
@@ -2652,15 +2734,16 @@ impl Simulator {
         frame.boundary_plan_ns = elapsed(t);
         let t = Instant::now();
         let mut motion_result = Ok(());
-        let step_dist = self.config.step_distance();
         for (number, planned) in plan.objects.iter().enumerate() {
             let id = planned.id;
             let o = self.objects.get_mut(&id).unwrap();
             tx.save(id, o);
+            let seg_step = o.step_distance();
             if let Err(e) = apply_motion(
                 &mut o.queue,
                 &planned.motion,
-                step_dist,
+                frame_duration,
+                seg_step,
                 &mut tx.nodes,
                 &mut frame.planning,
             ) {

@@ -10,9 +10,15 @@ use std::rc::Rc;
 pub(crate) enum Permit {
     Closed,
     Consumer(usize),
-    Transparent(Position),
+    Transparent {
+        ahead: Position,
+        down_step: Distance,
+    },
     /// One crossing, with unreserved followers held at the waiting line.
-    Junction(Position),
+    Junction {
+        ahead: Position,
+        down_step: Distance,
+    },
     Gate(Option<Curve>),
     Approach(Position),
     StopAt(Distance),
@@ -130,9 +136,11 @@ pub(crate) struct Motion {
 
 /// Only the constant-size output window and a root/prefix excess are read.
 /// Δ<=minimum bounds departures by two, including both endpoint events.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn predict_pooled(
     queue: &ItemQueue,
     duration: Distance,
+    step: Distance,
     minimum: Distance,
     permit: Permit,
     output_limit: usize,
@@ -142,6 +150,7 @@ pub(crate) fn predict_pooled(
     predict_with_start_pooled(
         queue,
         duration,
+        step,
         minimum,
         permit,
         output_limit,
@@ -152,9 +161,11 @@ pub(crate) fn predict_pooled(
 }
 
 #[cfg(test)]
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn predict_with_start(
     queue: &ItemQueue,
     duration: Distance,
+    step: Distance,
     minimum: Distance,
     permit: Permit,
     output_limit: usize,
@@ -164,6 +175,7 @@ pub(crate) fn predict_with_start(
     predict_with_start_pooled(
         queue,
         duration,
+        step,
         minimum,
         permit,
         output_limit,
@@ -177,6 +189,7 @@ pub(crate) fn predict_with_start(
 pub(crate) fn predict_with_start_pooled(
     queue: &ItemQueue,
     duration: Distance,
+    step: Distance,
     minimum: Distance,
     permit: Permit,
     output_limit: usize,
@@ -196,13 +209,13 @@ pub(crate) fn predict_with_start_pooled(
     let allowance = match &permit {
         Permit::Closed | Permit::Approach(_) | Permit::StopAt(_) => 0,
         Permit::Consumer(quota) => (*quota).min(output_limit),
-        Permit::Transparent(_) => output_limit,
-        Permit::Junction(_) => 1.min(output_limit),
+        Permit::Transparent { .. } => output_limit,
+        Permit::Junction { .. } => 1.min(output_limit),
         Permit::Gate(curve) => usize::from(curve.is_some()).min(output_limit),
     };
     let margin = match &permit {
         Permit::StopAt(margin) => *margin,
-        Permit::Junction(_) => minimum,
+        Permit::Junction { .. } => minimum,
         _ => Distance::default(),
     };
     let mut head_distance = Distance::default();
@@ -215,22 +228,29 @@ pub(crate) fn predict_with_start_pooled(
         }
         let start = Distance::default().minus(distance);
         let mut curve = if let Some(previous) = &previous {
-            previous.curve.follow_with_start(
+            previous.curve.follow_speed_with_start(
                 previous.start.minus(start).minus(minimum),
+                step,
                 work,
                 movement_start.as_deref_mut(),
             )
         } else {
             match &permit {
-                Permit::Transparent(ahead) | Permit::Junction(ahead) | Permit::Approach(ahead) => {
-                    ahead.curve.follow_with_start(
-                        ahead.start.minus(start).minus(minimum),
-                        work,
-                        movement_start.as_deref_mut(),
-                    )
-                }
+                Permit::Transparent { ahead, .. }
+                | Permit::Junction { ahead, .. }
+                | Permit::Approach(ahead) => ahead.curve.follow_speed_with_start(
+                    ahead.start.minus(start).minus(minimum),
+                    step,
+                    work,
+                    movement_start.as_deref_mut(),
+                ),
                 Permit::Gate(Some(curve)) => curve.clone_with_start(movement_start.as_deref_mut()),
-                _ => Curve::uniform_with_start(duration, true, work, movement_start.as_deref_mut()),
+                _ => Curve::uniform_speed_with_start(
+                    duration,
+                    step,
+                    work,
+                    movement_start.as_deref_mut(),
+                ),
             }
         };
         if ordinal >= allowance {
@@ -241,10 +261,9 @@ pub(crate) fn predict_with_start_pooled(
                 curve.cap(maximum, work)
             };
         }
-        let profile = Position { start, curve };
-        // No trajectory can move farther than duration in this frame.
-        let arrival = if ordinal < allowance && !distance.cmp(duration).is_gt() {
-            profile.curve.arrival(distance, work)
+        // No trajectory on this segment can reach farther than `step` in this frame.
+        let arrival = if ordinal < allowance && !distance.cmp(step).is_gt() {
+            curve.arrival(distance, work)
         } else {
             None
         };
@@ -252,6 +271,17 @@ pub(crate) fn predict_with_start_pooled(
             if ordinal >= 2 {
                 return Err(Error::Invariant);
             }
+            if let Permit::Transparent { ahead, down_step } | Permit::Junction { ahead, down_step } =
+                &permit
+                && *down_step != step
+            {
+                let leader = previous.as_ref().unwrap_or(ahead);
+                curve = curve.continue_after(time, distance, leader, minimum, *down_step, work);
+                if let Some(s) = movement_start.as_deref_mut() {
+                    *s = curve.first_movement_start();
+                }
+            }
+            let profile = Position { start, curve };
             let (item, _, tag) = queue.at_tagged(ordinal)?;
             plan.departures.push(
                 Departure {
@@ -268,6 +298,7 @@ pub(crate) fn predict_with_start_pooled(
             previous = Some(profile);
             ordinal += 1;
         } else {
+            let profile = Position { start, curve };
             let used = distance
                 .minus(head_distance)
                 .minus(Distance::scaled(ordinal, minimum));
@@ -277,9 +308,12 @@ pub(crate) fn predict_with_start_pooled(
                 .max(Distance::default());
             plan.tail = Some(Position {
                 start: Distance::default().minus(queue.prefix_compensated(count)?),
-                curve: profile
-                    .curve
-                    .follow_with_start(gap, work, movement_start.as_deref_mut()),
+                curve: profile.curve.follow_speed_with_start(
+                    gap,
+                    step,
+                    work,
+                    movement_start.as_deref_mut(),
+                ),
             });
             plan.anchor = Some(profile);
             break;
@@ -295,6 +329,7 @@ pub(crate) fn apply_motion(
     queue: &mut ItemQueue,
     motion: &Motion,
     duration: Distance,
+    step: Distance,
     journal: &mut Journal,
     work: &mut PlanningWork,
 ) -> Result<(), Error> {
@@ -312,9 +347,7 @@ pub(crate) fn apply_motion(
             .minus(before);
         queue.subtract_head_compensated(head, journal)?;
         queue.compress_compensated(
-            departure
-                .time
-                .minus(previous)
+            crate::trajectory::desired_travel(step, previous, departure.time, duration)
                 .minus(head)
                 .max(Distance::ZERO),
             journal,
@@ -334,7 +367,9 @@ pub(crate) fn apply_motion(
         let head = anchor.curve.end().minus(before);
         queue.subtract_head_compensated(head, journal)?;
         queue.compress_compensated(
-            duration.minus(previous).minus(head).max(Distance::ZERO),
+            crate::trajectory::desired_travel(step, previous, duration, duration)
+                .minus(head)
+                .max(Distance::ZERO),
             journal,
         )?;
     }

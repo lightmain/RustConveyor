@@ -901,6 +901,26 @@ impl Model {
         }
         ItemTag::DEFAULT
     }
+    /// Set the per-tick fixed-point travel step of the belt segment owning `p`.
+    pub fn set_segment_step(&mut self, p: Coord, step: u64) -> Result<(), String> {
+        let id = self.segment_at(p).ok_or("未找到传送带段")?;
+        self.sim
+            .set_segment_step_units(id, step)
+            .map_err(|e| e.to_string())?;
+        if let Some(recorder) = &mut self.recorder {
+            recorder
+                .operations
+                .push_back(crate::diagnostics::Operation::SegmentStep {
+                    cell: [p.x, p.y],
+                    step,
+                });
+        }
+        Ok(())
+    }
+    pub fn segment_step(&self, p: Coord) -> Option<u64> {
+        let id = self.segment_at(p)?;
+        self.sim.segment_step_units(id).ok()
+    }
     pub fn extract_mid_belt_item(&mut self, id: ItemId) -> Result<(SegmentId, f64), String> {
         let result = self
             .sim

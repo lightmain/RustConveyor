@@ -80,6 +80,7 @@ pub(crate) struct PlannedObject {
 }
 pub(crate) struct FramePlan {
     pub objects: Vec<PlannedObject>,
+    pub duration: Distance,
     pub work: PlanningWork,
     pub diagnostics: Vec<crate::simulation::Diagnostic>,
     pub(crate) recycle: Rc<std::cell::RefCell<Buffers>>,
@@ -189,7 +190,10 @@ impl<'a> Planner<'a> {
                         Some(frontier) => frontier,
                         None => self.static_frontier(down)?,
                     };
-                    Permit::Transparent(frontier)
+                    Permit::Transparent {
+                        ahead: frontier,
+                        down_step: self.views[down].step,
+                    }
                 }
             }
         })
@@ -208,6 +212,7 @@ impl<'a> Planner<'a> {
         let mut motion = segment::predict_with_start_pooled(
             o.queue,
             self.duration,
+            o.step,
             self.minimum,
             permit,
             2,
@@ -261,7 +266,13 @@ impl<'a> Planner<'a> {
                         Some(profile.curve.clone()),
                     )));
                 }
-                let time = head.max(safe);
+                let up_step = self.views[i].step;
+                let Some(head_time) =
+                    crate::trajectory::arrival_time_for_speed(head, up_step, self.duration)
+                else {
+                    return Ok(None);
+                };
+                let time = head_time.max(safe);
                 if time.cmp(self.duration).is_gt() {
                     return Ok(None);
                 }
@@ -271,6 +282,8 @@ impl<'a> Planner<'a> {
                     head,
                     time,
                     self.minimum,
+                    up_step,
+                    self.views[node].step,
                     &mut self.work,
                 );
                 Ok(Some((time, false, Some(curve))))
@@ -324,8 +337,9 @@ impl<'a> Planner<'a> {
                         let distance = queue.prefix_compensated(2)?;
                         Some(Position {
                             start: zero().minus(distance),
-                            curve: profile.curve.follow(
+                            curve: profile.curve.follow_speed(
                                 distance.combine(profile.start).minus(self.minimum),
+                                self.views[i].step,
                                 &mut self.work,
                             ),
                         })
@@ -450,7 +464,7 @@ pub(crate) fn plan(
         winners: std::mem::take(&mut buffers.winners),
         producers: std::mem::take(&mut buffers.producers),
         ready: std::mem::take(&mut buffers.ready),
-        duration: sim.config().step_distance(),
+        duration: topology.frame_duration,
         minimum: sim.config().minimum_distance(),
         work: cache_work,
         fault,
@@ -525,10 +539,10 @@ pub(crate) fn plan(
                             item: event.item,
                             from: object.id,
                             to,
-                            time: if sim.config().step == 0 {
+                            time: if planner.duration.units() == 0 {
                                 0.0
                             } else {
-                                event.time.units() as f64 / sim.config().step as f64
+                                event.time.units() as f64 / planner.duration.units() as f64
                             },
                         });
                 }
@@ -536,6 +550,7 @@ pub(crate) fn plan(
         }
         Ok(FramePlan {
             objects: std::mem::take(&mut buffers.objects),
+            duration: planner.duration,
             work: planner.work,
             diagnostics: std::mem::take(&mut planner.diagnostics),
             recycle: sim.planning_buffers.clone(),

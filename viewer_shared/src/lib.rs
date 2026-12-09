@@ -688,6 +688,8 @@ impl Viewer {
             ui.add_space(6.0);
         }
         let o = self.model.sim.object(id).unwrap();
+        let cfg = self.model.sim.config();
+        let current_step = o.step_units();
         ui.strong(format!("段 S{}  ·  L = {}", id.0, o.metric_length()));
         if self.model.cells[&p].is_merge() {
             ui.label("合并中心 → 公共输出段");
@@ -695,12 +697,49 @@ impl Viewer {
         if self.model.cells[&p].is_split() {
             ui.label("公共输入段 → 分离中心");
         }
+        const SPEED_TIERS: [(u64, &str, Color32); 5] = [
+            (0, "停", Color32::from_rgb(220, 118, 118)),
+            (32_000, "0.5x", Color32::from_rgb(122, 165, 224)),
+            (64_000, "1x", Color32::from_rgb(176, 198, 199)),
+            (128_000, "2x", Color32::from_rgb(245, 180, 72)),
+            (192_000, "3x", Color32::from_rgb(80, 224, 216)),
+        ];
+        let mut next_step = None;
+        ui.horizontal(|ui| {
+            ui.label(egui::RichText::new("带速").color(MUTED).size(12.0));
+            for (step_u, label, color) in SPEED_TIERS {
+                if ui
+                    .selectable_label(
+                        current_step == step_u,
+                        egui::RichText::new(label).color(color),
+                    )
+                    .clicked()
+                {
+                    next_step = Some((step_u, label));
+                }
+            }
+        });
+        if let Some((step_u, label)) = next_step {
+            match self.model.set_segment_step(p, step_u) {
+                Ok(()) => {
+                    self.error = false;
+                    self.message = format!("已将段 S{} 带速设为 {label}", id.0);
+                }
+                Err(error) => {
+                    self.error = true;
+                    self.message = error;
+                }
+            }
+        }
+        let o = self.model.sim.object(id).unwrap();
         ui.label(
             egui::RichText::new(format!(
-                "{} 入 / {} 出   ·   {} 件",
+                "{} 入 / {} 出   ·   {} 件   ·   {:.2}x ({} 单位/帧)",
                 o.input_count(),
                 o.output_count(),
-                o.queue.len()
+                o.queue.len(),
+                o.step_units() as f64 / cfg.step.max(1) as f64,
+                o.step_units()
             ))
             .color(MUTED),
         );
@@ -1268,6 +1307,39 @@ impl Viewer {
     fn paint_belt(&self, painter: &CanvasPainter, cell: Cell) {
         let p = cell.position;
         let center = self.screen_cell(p);
+        let default_step = self.model.sim.config().step;
+        let step = self.model.segment_step(p).unwrap_or(default_step);
+        let (outer_color, inner_color, arrow_color) = if step == 0 {
+            (
+                Color32::from_rgb(76, 52, 54),
+                Color32::from_rgb(56, 39, 41),
+                Color32::from_rgb(220, 118, 118),
+            )
+        } else if step < default_step {
+            (
+                Color32::from_rgb(52, 66, 86),
+                Color32::from_rgb(40, 52, 68),
+                Color32::from_rgb(122, 165, 224),
+            )
+        } else if step >= default_step.saturating_mul(3) {
+            (
+                Color32::from_rgb(42, 78, 82),
+                Color32::from_rgb(33, 62, 66),
+                Color32::from_rgb(80, 224, 216),
+            )
+        } else if step > default_step {
+            (
+                Color32::from_rgb(82, 68, 44),
+                Color32::from_rgb(64, 53, 35),
+                Color32::from_rgb(245, 180, 72),
+            )
+        } else {
+            (
+                Color32::from_rgb(57, 68, 73),
+                Color32::from_rgb(44, 55, 60),
+                Color32::from_rgb(138, 161, 162),
+            )
+        };
         painter.rect_filled(self.tile_rect(p), 3.0, Color32::from_rgb(38, 48, 55));
         for (sides, output) in [(cell.inputs, false), (cell.outputs, true)] {
             for d in sides.into_iter().flatten() {
@@ -1275,11 +1347,11 @@ impl Viewer {
                 let edge = center + v * self.cell_size * 0.49;
                 painter.line_segment(
                     [center, edge],
-                    Stroke::new(self.cell_size * 0.43, Color32::from_rgb(57, 68, 73)),
+                    Stroke::new(self.cell_size * 0.43, outer_color),
                 );
                 painter.line_segment(
                     [center, edge],
-                    Stroke::new(self.cell_size * 0.31, Color32::from_rgb(44, 55, 60)),
+                    Stroke::new(self.cell_size * 0.31, inner_color),
                 );
                 if output {
                     let at = center + v * self.cell_size * 0.26;
@@ -1291,7 +1363,7 @@ impl Viewer {
                             at,
                             at - v * length - n * length,
                         ],
-                        Stroke::new(1.7_f32, Color32::from_rgb(138, 161, 162)),
+                        Stroke::new(1.7_f32, arrow_color),
                     ));
                 }
             }
