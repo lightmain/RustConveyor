@@ -1,5 +1,6 @@
 //! Read-only planning data. Geometry roots, arm indexes and edit journals are
 //! absent from this interface; the simulator resolves physical length once.
+use crate::distance::Distance;
 use crate::item_queue::ItemQueue;
 use crate::ports::{EntryPolicy, ExitPolicy, Input, Output};
 use crate::{Error, ItemId, LogicalKey};
@@ -15,13 +16,13 @@ pub struct SegmentView<'a> {
     pub priority: usize,
     pub output_priority: usize,
     pub key: LogicalKey,
-    pub(crate) length: f64,
+    pub(crate) length: Distance,
     pub(crate) centerline: bool,
     pub(crate) levels: &'a [u32],
     pub(crate) hold: Option<(ItemId, usize)>,
 }
 impl SegmentView<'_> {
-    pub fn metric_length(&self) -> f64 {
+    pub(crate) fn length_distance(&self) -> Distance {
         self.length
     }
     pub fn is_centerline(&self) -> bool {

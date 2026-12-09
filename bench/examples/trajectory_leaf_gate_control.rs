@@ -4,10 +4,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     use rust_conveyor::simulation::{Config, Simulator};
     use rust_conveyor::topology::{Edit, EditResult};
 
-    let mut sim = Simulator::new(Config {
-        dt: 1.0 / 64.0,
-        ..Config::default()
-    })?;
+    let mut sim = Simulator::new(Config::from_metric(1.0, 1.0 / 64.0, 0.25)?)?;
     let old = sim.add_segment(1, &[0.7734375])?;
     let edit = sim.step(
         Some(Edit::Junction {

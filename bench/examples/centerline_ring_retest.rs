@@ -52,14 +52,16 @@ fn build(case: &str) -> Simulator {
             ));
         }
     }
-    let unit = 2f64.powi(-22); // Exact Case::build gap_bit for 8192 * 4 items.
-    let minimum = if internal { 0.25 - unit } else { 0.25 };
+    let scale = 60u64 * (1 << 22);
+    let config = if internal {
+        Config::fixed(scale, 1 << 22, scale / 4 - 60)
+    } else {
+        Config::fixed(scale, 1 << 22, scale / 4)
+    };
+    let unit = 60.0 / scale as f64;
+    let minimum = config.minimum_meters();
     let slack = 4.0 * unit;
-    let mut s = Simulator::new(Config {
-        minimum,
-        ..Config::default()
-    })
-    .unwrap();
+    let mut s = Simulator::new(config).unwrap();
     s.rebuild_centerlines(&cells, &[]).unwrap();
     if !empty {
         let mut seeds = Vec::with_capacity(n * 4);

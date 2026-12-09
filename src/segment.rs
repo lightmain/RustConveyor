@@ -267,7 +267,7 @@ pub(crate) fn predict_with_start_pooled(
         } else {
             let used = distance
                 .minus(head_distance)
-                .minus(Distance::scaled(ordinal, minimum.value()));
+                .minus(Distance::scaled(ordinal, minimum));
             let gap = queue
                 .excess_compensated()
                 .minus(used)
@@ -295,10 +295,10 @@ pub(crate) fn apply_motion(
     journal: &mut Journal,
     work: &mut PlanningWork,
 ) -> Result<(), Error> {
-    let mut previous = Distance::default();
+    let mut previous = Distance::ZERO;
     for departure in &motion.departures {
-        let before = if previous.main == 0.0 && previous.correction == 0.0 {
-            Distance::default()
+        let before = if previous == Distance::ZERO {
+            Distance::ZERO
         } else {
             departure.profile.curve.at(previous, work)
         };
@@ -313,28 +313,25 @@ pub(crate) fn apply_motion(
                 .time
                 .minus(previous)
                 .minus(head)
-                .max(Distance::default()),
+                .max(Distance::ZERO),
             journal,
         )?;
-        queue.set_head_distance(0.0, journal)?;
+        queue.set_head_distance(0, journal)?;
         if queue.pop(journal)? != Some(departure.item) {
             return Err(Error::Invariant);
         }
         previous = departure.time;
     }
     if let Some(anchor) = &motion.anchor {
-        let before = if previous.main == 0.0 && previous.correction == 0.0 {
-            Distance::default()
+        let before = if previous == Distance::ZERO {
+            Distance::ZERO
         } else {
             anchor.curve.at(previous, work)
         };
         let head = anchor.curve.end().minus(before);
         queue.subtract_head_compensated(head, journal)?;
         queue.compress_compensated(
-            duration
-                .minus(previous)
-                .minus(head)
-                .max(Distance::default()),
+            duration.minus(previous).minus(head).max(Distance::ZERO),
             journal,
         )?;
     }
@@ -345,11 +342,11 @@ pub(crate) fn apply_motion(
 /// remaining displacement; blocked followers shrink gaps via lazy AVL ranges.
 pub fn advance(
     queue: &mut ItemQueue,
-    movement: f64,
+    movement: i64,
     quota: usize,
     journal: &mut Journal,
 ) -> Result<Vec<ItemId>, Error> {
-    if !movement.is_finite() || movement < 0.0 {
+    if movement < 0 {
         return Err(Error::Numerical);
     }
     let mut remaining = movement;
@@ -360,7 +357,7 @@ pub fn advance(
             break;
         }
         remaining -= distance;
-        queue.set_head_distance(0.0, journal)?;
+        queue.set_head_distance(0, journal)?;
         if departed.len() < quota {
             departed.push(queue.pop(journal)?.ok_or(Error::Invariant)?);
         } else {

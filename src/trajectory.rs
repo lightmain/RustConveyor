@@ -673,18 +673,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn construction_returns_first_movement_at_exact_and_compensated_cuts() {
+    fn construction_returns_first_movement_at_exact_unit_cuts() {
         let mut work = PlanningWork::default();
-        let small = Distance::new(2f64.powi(-60));
+        let small = Distance::from_units(1);
+        let quarter = Distance::from_units(256);
         for first_moving in [false, true] {
             let mut curve = Curve::default();
             for i in 0..8 {
                 curve.append(
-                    if i % 3 == 0 {
-                        small
-                    } else {
-                        Distance::new(0.25)
-                    },
+                    if i % 3 == 0 { small } else { quarter },
                     (i % 2 == 0) == first_moving,
                     &mut work,
                 );
@@ -692,25 +689,15 @@ mod tests {
                     zero(),
                     small,
                     zero().minus(small),
-                    Distance::new(0.25),
-                    Distance::new(-0.25),
+                    quarter,
+                    zero().minus(quarter),
                 ] {
-                    let mut start = Some(Distance::new(-1.0));
+                    let mut start = Some(Distance::from_units(-1));
                     let followed = curve.follow_with_start(gap, &mut work, Some(&mut start));
-                    assert_eq!(
-                        start.map(|d| (d.main.to_bits(), d.correction.to_bits())),
-                        followed
-                            .movement_start(&mut work)
-                            .map(|d| (d.main.to_bits(), d.correction.to_bits()))
-                    );
-                    for maximum in [zero(), small, Distance::new(0.25), curve.end()] {
+                    assert_eq!(start, followed.movement_start(&mut work));
+                    for maximum in [zero(), small, quarter, curve.end()] {
                         let capped = followed.cap_with_start(maximum, &mut work, Some(&mut start));
-                        assert_eq!(
-                            start.map(|d| (d.main.to_bits(), d.correction.to_bits())),
-                            capped
-                                .movement_start(&mut work)
-                                .map(|d| (d.main.to_bits(), d.correction.to_bits()))
-                        );
+                        assert_eq!(start, capped.movement_start(&mut work));
                     }
                 }
             }
@@ -722,47 +709,41 @@ mod tests {
         let mut work = PlanningWork::default();
         let mut curve = Curve::default();
         for i in 0..1024 {
-            curve.append(Distance::new(1.0 / 1024.0), i % 2 == 0, &mut work);
+            curve.append(Distance::from_units(2), i % 2 == 0, &mut work);
         }
         assert_eq!(curve.interval_count(), 1024);
-        for gap in [-0.125, 0.0, 0.125, 0.75] {
-            let next = curve.follow(Distance::new(gap), &mut work);
-            let capped = next.cap(Distance::new(0.1), &mut work);
+        for gap in [-256i64, 0, 256, 1536] {
+            let gap = Distance::from_units(gap);
+            let cap_limit = Distance::from_units(200);
+            let next = curve.follow(gap, &mut work);
+            let capped = next.cap(cap_limit, &mut work);
             for i in 0..=2048 {
-                let time = Distance::new(i as f64 / 2048.0);
-                let expected = time.min(
-                    curve
-                        .at(time, &mut work)
-                        .combine(Distance::new(gap))
-                        .max(zero()),
-                );
-                assert!(next.at(time, &mut work).minus(expected).value().abs() < 1e-14);
-                assert!(
-                    capped
-                        .at(time, &mut work)
-                        .minus(expected.min(Distance::new(0.1)))
-                        .value()
-                        .abs()
-                        < 1e-14
-                );
+                let time = Distance::from_units(i);
+                let expected = time.min(curve.at(time, &mut work).combine(gap).max(zero()));
+                assert_eq!(next.at(time, &mut work), expected);
+                assert_eq!(capped.at(time, &mut work), expected.min(cap_limit));
             }
         }
-        for i in 1..=512 {
-            let amount = Distance::new(i as f64 / 1024.0);
+        for i in 1..=512i64 {
+            let amount = Distance::from_units(2 * i);
             assert_eq!(
-                curve.arrival(amount, &mut work).unwrap().value(),
-                (2 * i - 1) as f64 / 1024.0
+                curve.arrival(amount, &mut work).unwrap(),
+                Distance::from_units(2 * (2 * i - 1))
             );
             assert_eq!(
-                curve.inverse(amount, false, &mut work).unwrap().value(),
-                (2 * i) as f64 / 1024.0
+                curve.inverse(amount, false, &mut work).unwrap(),
+                Distance::from_units(4 * i)
             );
         }
-        assert_eq!(curve.arrival(zero(), &mut work).unwrap().value(), 0.0);
-        assert!(curve.arrival(Distance::new(0.5001), &mut work).is_none());
+        assert_eq!(curve.arrival(zero(), &mut work).unwrap(), zero());
+        assert!(
+            curve
+                .arrival(Distance::from_units(1025), &mut work)
+                .is_none()
+        );
         assert_eq!(work.trajectory_nodes, 0);
         assert_eq!(work.query_depth, 0);
-        assert_eq!(std::mem::size_of::<Curve>(), 40);
+        assert_eq!(std::mem::size_of::<Curve>(), 32);
     }
 
     #[test]
@@ -771,25 +752,25 @@ mod tests {
         let mut work = PlanningWork::default();
         {
             let leader = Position {
-                start: Distance::new(0.25),
-                curve: Curve::uniform(Distance::new(1.0), true, &mut work),
+                start: Distance::from_units(250),
+                curve: Curve::uniform(Distance::from_units(1000), true, &mut work),
             };
             let gate = Curve::gated(
                 &leader,
                 zero(),
-                Distance::new(0.1),
-                Distance::new(0.3),
-                Distance::new(0.25),
+                Distance::from_units(100),
+                Distance::from_units(300),
+                Distance::from_units(250),
                 &mut work,
             );
             assert_eq!(gate.interval_count(), 3);
-            assert_eq!(gate.at(Distance::new(0.2), &mut work).value(), 0.1);
-            assert!(
-                gate.at(Distance::new(0.4), &mut work)
-                    .minus(Distance::new(0.2))
-                    .value()
-                    .abs()
-                    < 1e-14
+            assert_eq!(
+                gate.at(Distance::from_units(200), &mut work),
+                Distance::from_units(100)
+            );
+            assert_eq!(
+                gate.at(Distance::from_units(400), &mut work),
+                Distance::from_units(200)
             );
             let clone = gate.clone();
             assert_eq!(clone.interval_count(), 3);
@@ -803,21 +784,15 @@ mod tests {
     }
 
     #[test]
-    fn inline_queries_preserve_sub_ulp_progress_and_earliest_arrival() {
+    fn inline_queries_preserve_unit_progress_and_earliest_arrival() {
         let mut work = PlanningWork::default();
-        let small = Distance::new(2f64.powi(-60));
-        let cut = Distance::new(1.0);
+        let small = Distance::from_units(1);
+        let cut = Distance::from_units(1_000_000);
         let mut curve = Curve::uniform(cut, false, &mut work);
         curve.append(small, true, &mut work);
-        assert!(curve.end().cmp(small).is_eq());
-        assert!(
-            curve
-                .arrival(small, &mut work)
-                .unwrap()
-                .cmp(cut.combine(small))
-                .is_eq()
-        );
-        assert!(curve.at(cut.combine(small), &mut work).cmp(small).is_eq());
+        assert_eq!(curve.end(), small);
+        assert_eq!(curve.arrival(small, &mut work).unwrap(), cut.combine(small));
+        assert_eq!(curve.at(cut.combine(small), &mut work), small);
         let before = crate::allocation::trajectory_counts();
         let capped = curve.cap(small, &mut work);
         let followed = capped.follow(zero(), &mut work);

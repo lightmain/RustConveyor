@@ -107,8 +107,8 @@ mod tests {
     use super::*;
     #[test]
     fn priority_round_robin_supports_five_entrances_and_skips_absent_inputs() {
-        let minimum = Distance::new(0.25);
-        let travel = Distance::new(1.0 / 60.0);
+        let minimum = Distance::from_units(960_000);
+        let travel = Distance::from_units(64_000);
         let choose = |cursor, levels: &[u32], slots: &[usize]| {
             select_merge_input(
                 slots.iter().map(|&i| (i, minimum)),

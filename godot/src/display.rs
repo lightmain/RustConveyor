@@ -138,12 +138,7 @@ mod tests {
 
     #[test]
     fn adjacency_keeps_caller_order_duplicates_limits_and_exact_boundaries() {
-        let mut net = Network::new(Config {
-            speed: 1.0,
-            dt: 0.01,
-            minimum: 0.1,
-        })
-        .unwrap();
+        let mut net = Network::new(Config::from_metric(1.0, 0.01, 0.1).unwrap()).unwrap();
         net.add_segment(
             SegmentSpec {
                 key: SegmentKey(1),
@@ -210,33 +205,19 @@ mod tests {
     }
 
     #[test]
-    fn compensated_items_with_identical_rounded_positions_keep_distinct_ownership() {
-        use rust_conveyor::api::SeedGap;
-        for (correction, owner) in [(2f64.powi(-56), 0), (0.0, 1), (-2f64.powi(-56), 1)] {
-            let mut net = Network::new(Config {
-                speed: 1.0,
-                dt: 0.01,
-                minimum: 0.1,
-            })
-            .unwrap();
-            net.add_segment_gaps(
-                SegmentSpec {
-                    key: SegmentKey(1),
-                    length: 1.0,
-                    entry: EntryPolicy::Single,
-                    exit: ExitPolicy::Single,
-                },
-                &[SeedGap {
-                    id: ItemId(1),
-                    distance: 0.5,
-                    correction,
-                }],
+    fn fixed_point_unit_boundary_items_keep_distinct_ownership() {
+        let config = Config::from_metric(1.0, 0.01, 0.1).unwrap();
+        let half = config.units_per_meter / 2;
+        for (gap_units, owner) in [(half + 1, 0), (half, 1), (half - 1, 1)] {
+            let mut net = Network::new(config).unwrap();
+            net.add_segment_gap_units(
+                SegmentKey(1),
+                config.units_per_meter,
+                EntryPolicy::Single,
+                ExitPolicy::Single,
+                &[(ItemId(1), gap_units)],
             )
             .unwrap();
-            assert_eq!(
-                net.sample(SegmentKey(1), 0.0, 1.0, 1).unwrap().items[0].position,
-                0.5
-            );
             let (rows, queries) = pages(&net, &[cell(0.0), cell(0.5)], &[0, 1], 1).unwrap();
             assert_eq!(queries, 1);
             assert_eq!(rows[owner].required, 1);

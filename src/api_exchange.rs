@@ -139,14 +139,15 @@ impl Network {
             object.queue.height(),
         );
         let mut journal = Journal::new(self.sim.index.clone());
+        let min_dist = self.sim.config.minimum_distance();
         let result = (|| {
             let mut accepted = Vec::new();
             for &item in ids.iter().take(limit) {
                 let object = self.sim.objects.get_mut(&id).ok_or(Error::Invariant)?;
-                if !object.has_entrance_space(self.sim.config.minimum) {
+                if !object.has_entrance_space(min_dist) {
                     break;
                 }
-                let gap = object.queue.remaining_distance(object.metric_length());
+                let gap = object.queue.remaining_distance(object.length_distance());
                 object.queue.push_compensated(item, gap, &mut journal)?;
                 object.queue.set_owner(id, &mut journal);
                 self.sim.scalars.last_item = self.sim.scalars.last_item.max(item.0);

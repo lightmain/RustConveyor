@@ -71,10 +71,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             (fixtures::dynamic::build(name)?, 1500)
         }
         "gate" => {
-            let mut sim = Simulator::new(Config {
-                dt: 1.0 / 64.0,
-                ..Config::default()
-            })?;
+            let mut sim = Simulator::new(Config::from_metric(1.0, 1.0 / 64.0, 0.25)?)?;
             let old = sim.add_segment(1, &[0.7734375])?;
             let edited = sim.step(
                 Some(Edit::Junction {

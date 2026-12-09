@@ -14,11 +14,11 @@ pub fn build(name: &str) -> Result<Simulator, Error> {
         }
         .build();
     }
-    let mut s = Simulator::new(Config {
-        dt: 1.0 / 64.0,
-        minimum: 0.2499,
-        speed: if name == "zero_speed" { 0.0 } else { 1.0 },
-    })?;
+    let mut s = Simulator::new(Config::from_metric(
+        if name == "zero_speed" { 0.0 } else { 1.0 },
+        1.0 / 64.0,
+        0.2499,
+    )?)?;
     for ring in 0..3u128 {
         let ids: Vec<_> = (0..7)
             .map(|i| {

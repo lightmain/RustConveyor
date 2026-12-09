@@ -304,7 +304,7 @@ impl State {
                 let loc = sim.grid_location(item).map_err(|e| e.to_string())?;
                 queue.push(QueueItem {
                     id: item.0,
-                    distance,
+                    distance: sim.config().units_to_meters(distance as u64),
                     position,
                     cell_id: loc.cell.0,
                     cell: [loc.position.x, loc.position.y],
@@ -431,7 +431,7 @@ impl Snapshot {
                 .as_millis(),
             scene: recorder.scene,
             scene_name: SCENES[recorder.scene].into(),
-            config: [config.speed, config.dt, config.minimum],
+            config: [1.0, config.step_meters(), config.minimum_meters()],
             directions: "0=north, 1=east, 2=south, 3=west".into(),
             error,
             operations: recorder.operations.iter().cloned().collect(),
@@ -549,7 +549,9 @@ impl Snapshot {
     /// remain strict; obsolete final item positions are deliberately ignored.
     pub fn replay_operations(&self) -> Result<Model, String> {
         let config = Config::default();
-        if self.schema != SCHEMA || self.config != [config.speed, config.dt, config.minimum] {
+        if self.schema != SCHEMA
+            || self.config != [1.0, config.step_meters(), config.minimum_meters()]
+        {
             return Err("快照版本或模拟配置不兼容".into());
         }
         let mut model = Model::new(self.scene)?;
@@ -661,7 +663,7 @@ impl Snapshot {
     }
     fn migrate_legacy(&self) -> Result<Model, String> {
         let config = Config::default();
-        if self.config != [config.speed, config.dt, config.minimum] {
+        if self.config != [1.0, config.step_meters(), config.minimum_meters()] {
             return Err("旧快照模拟配置不兼容，拒绝迁移".into());
         }
         let state = self

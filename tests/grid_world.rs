@@ -73,10 +73,12 @@ fn source_collision_and_duplicate_geometry_do_not_publish_topology() {
 }
 
 #[test]
-fn initial_seed_rejects_even_sub_ulp_minimum_spacing_shortfall() {
-    let mut sim = Simulator::new(Config::default()).unwrap();
+fn initial_seed_rejects_even_single_unit_minimum_spacing_shortfall() {
+    let config = Config::default();
+    let mut sim = Simulator::new(config).unwrap();
     sim.rebuild_grid(&[vec![cell(0), cell(1)]], &[]).unwrap();
-    let just_above_half = f64::from_bits(0.5f64.to_bits() + 1);
+    let half = config.half_cell_units().unwrap();
+    let just_above_half = config.units_to_meters(half + 1);
     assert_eq!(
         sim.seed_grid_items(&[
             (cell(0).position, 0.75),
@@ -93,12 +95,8 @@ fn initial_seed_rejects_even_sub_ulp_minimum_spacing_shortfall() {
 }
 
 #[test]
-fn rebuilding_a_grid_keeps_sub_ulp_motion_compensation() {
-    let config = Config {
-        speed: 1e-18,
-        dt: 1.0,
-        minimum: 0.25,
-    };
+fn rebuilding_a_grid_keeps_exact_single_unit_motion() {
+    let config = Config::fixed(10_000_000, 1, 2_500_000);
     let paths = [vec![cell(0), cell(1)]];
     let mut edited = Simulator::new(config).unwrap();
     let mut reference = Simulator::new(config).unwrap();
@@ -126,14 +124,28 @@ fn rebuilding_a_grid_keeps_sub_ulp_motion_compensation() {
 }
 
 #[test]
-fn rounded_cell_boundary_does_not_reassign_or_delete_an_item() {
-    let mut sim = Simulator::new(Config::default()).unwrap();
+fn exact_fixed_point_cell_boundary_and_one_unit_interior_ownership() {
+    let config = Config::default();
+    // 30 ticks of 1/60 m from 0.5 m reaches cell(1) at progress 0.0 exactly.
+    let mut exact = Simulator::new(config).unwrap();
+    exact.rebuild_grid(&[vec![cell(0), cell(1)]], &[]).unwrap();
+    exact.seed_grid_items(&[(cell(0).position, 0.5)]).unwrap();
+    for _ in 0..30 {
+        exact.step(None, None).unwrap();
+    }
+    let at_boundary = exact.grid_location(ItemId(1)).unwrap();
+    assert_eq!(at_boundary.position, cell(1).position);
+    assert_eq!(at_boundary.progress, 0.0);
+
+    // Starting 1 unit earlier stays strictly inside cell(0) after 30 ticks.
+    let half = config.half_cell_units().unwrap();
+    let mut sim = Simulator::new(config).unwrap();
     sim.rebuild_grid(&[vec![cell(0), cell(1)]], &[]).unwrap();
-    sim.seed_grid_items(&[(cell(0).position, 0.5)]).unwrap();
+    sim.seed_grid_items(&[(cell(0).position, config.units_to_meters(half - 1))])
+        .unwrap();
     for _ in 0..30 {
         sim.step(None, None).unwrap();
     }
-    // 30 * the binary dt is just below 0.5, despite the display rounding to 1.
     let before = sim.grid_location(ItemId(1)).unwrap();
     assert_eq!(before.position, cell(0).position);
     sim.rebuild_grid(&[vec![cell(0)]], &[]).unwrap();

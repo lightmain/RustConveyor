@@ -151,18 +151,18 @@ impl<'a> Planner<'a> {
     fn static_frontier(&mut self, i: usize) -> Result<Position, Error> {
         self.work.boundary_queries += 1;
         let o = self.views[i];
-        let mut start = o.queue.remaining_distance(o.metric_length());
+        let mut start = o.queue.remaining_distance(o.length_distance());
         if o.queue.is_empty() {
-            start = Distance::new(o.metric_length()).combine(self.minimum);
+            start = o.length_distance().combine(self.minimum);
             if let Some(down) = self.ports[i].outputs[0] {
                 let down = self.views[down];
                 if down.entry == EntryPolicy::Single {
                     // Safety horizon <= minimum+Δ < two shortest lengths.
                     // One adjacent boundary suffices; never follow an empty chain.
-                    start = Distance::new(o.metric_length()).combine(if down.queue.is_empty() {
-                        Distance::new(down.metric_length())
+                    start = o.length_distance().combine(if down.queue.is_empty() {
+                        down.length_distance()
                     } else {
-                        down.queue.remaining_distance(down.metric_length())
+                        down.queue.remaining_distance(down.length_distance())
                     });
                 }
             }
@@ -355,7 +355,7 @@ impl<'a> Planner<'a> {
     fn finalize(&mut self, i: usize, motion: Motion) -> Result<(), Error> {
         let o = self.views[i];
         let frontier = if let Some(tail) = &motion.tail {
-            tail.shifted(Distance::new(o.metric_length()))
+            tail.shifted(o.length_distance())
         } else {
             match self.ports[i].outputs[0] {
                 Some(down) if self.views[down].entry == EntryPolicy::Single => {
@@ -363,10 +363,10 @@ impl<'a> Planner<'a> {
                         Some(frontier) => frontier,
                         None => self.static_frontier(down)?,
                     };
-                    frontier.shifted(Distance::new(o.metric_length()))
+                    frontier.shifted(o.length_distance())
                 }
                 _ => Position {
-                    start: Distance::new(o.metric_length()).combine(self.minimum),
+                    start: o.length_distance().combine(self.minimum),
                     curve: Curve::uniform(self.duration, false, &mut self.work),
                 },
             }
@@ -448,8 +448,8 @@ pub(crate) fn plan(
         winners: std::mem::take(&mut buffers.winners),
         producers: std::mem::take(&mut buffers.producers),
         ready: std::mem::take(&mut buffers.ready),
-        duration: Distance::new(sim.config().speed * sim.config().dt),
-        minimum: Distance::new(sim.config().minimum),
+        duration: sim.config().step_distance(),
+        minimum: sim.config().minimum_distance(),
         work: cache_work,
         fault,
         diagnostics: Vec::new(),
@@ -523,10 +523,10 @@ pub(crate) fn plan(
                             item: event.item,
                             from: object.id,
                             to,
-                            time: if sim.config().speed == 0.0 {
+                            time: if sim.config().step == 0 {
                                 0.0
                             } else {
-                                event.time.value() / sim.config().speed
+                                event.time.units() as f64 / sim.config().step as f64
                             },
                         });
                 }

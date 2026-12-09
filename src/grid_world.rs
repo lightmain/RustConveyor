@@ -35,7 +35,7 @@ impl Simulator {
         next.grid.index = Index::default();
         let ids: Vec<_> = next.active_ids().collect();
         for (&segment, cells) in ids.iter().zip(paths) {
-            let mut geometry = ItemQueue::new(1.0);
+            let mut geometry = ItemQueue::new(1);
             for chunk in cells.chunks(256) {
                 let mut journal = Journal::new(next.grid.index.clone());
                 for &cell in chunk {
@@ -47,7 +47,7 @@ impl Simulator {
                             CellId(next.grid.last_id)
                         }
                     };
-                    with_geometry(|| geometry.push(ItemId(id.0), 1.0, &mut journal))?;
+                    with_geometry(|| geometry.push(ItemId(id.0), 1, &mut journal))?;
                     next.grid.cells.insert(id, cell);
                     next.grid.occupied.insert(cell.position, id);
                 }
@@ -143,7 +143,8 @@ impl Simulator {
                 if let Some((new_cell, _)) = next.cell_at(coord) {
                     let (segment, rank) = next.locate_cell(new_cell)?;
                     let mut translated = position;
-                    translated.add(rank as f64 - old_rank as f64);
+                    translated
+                        .add((rank as i64 - old_rank as i64) * self.config.units_per_meter as i64);
                     items.push((item, segment, translated));
                 }
             }
@@ -193,8 +194,13 @@ impl Simulator {
             }
             let (cell, _) = self.cell_at(coord).ok_or(Error::InvalidCell)?;
             let (segment, rank) = self.locate_cell(cell)?;
-            let mut position = Distance::new(rank as f64);
-            position.add(progress);
+            let progress_units = self
+                .config
+                .meters_to_units(progress)
+                .map_err(|_| Error::InvalidCell)? as i64;
+            let position = Distance::from_units(
+                rank as i64 * self.config.units_per_meter as i64 + progress_units,
+            );
             positioned.push((item, segment, position));
         }
         self.load_positioned_items(&positioned)
@@ -213,11 +219,12 @@ impl Simulator {
         }
         let index = Index::default();
         let mut queues = BTreeMap::new();
+        let min_dist = self.config.minimum_distance();
         for (segment, mut items) in by_segment {
             items.sort_by(|a, b| b.1.cmp(a.1).then(a.0.cmp(&b.0)));
-            let length = self.object(segment)?.metric_length();
-            let mut previous = Distance::new(length);
-            let mut queue = ItemQueue::new(self.config.minimum);
+            let length = self.object(segment)?.length_distance();
+            let mut previous = length;
+            let mut queue = ItemQueue::with_minimum(min_dist);
             for chunk in items.chunks(64) {
                 let mut journal = Journal::new(index.clone());
                 for &(id, position) in chunk {
@@ -227,12 +234,7 @@ impl Simulator {
                 queue.set_owner(segment, &mut journal);
                 journal.commit();
             }
-            if queue
-                .remaining_distance(length)
-                .cmp(Distance::default())
-                .is_lt()
-                || queue.excess() < 0.0
-            {
+            if queue.remaining_distance(length).cmp(Distance::ZERO).is_lt() || queue.excess() < 0 {
                 return Err(Error::InsufficientSpace);
             }
             queues.insert(segment, queue);
@@ -242,7 +244,7 @@ impl Simulator {
         for (id, object) in &mut self.objects {
             object.queue = queues
                 .remove(id)
-                .unwrap_or_else(|| ItemQueue::new(self.config.minimum));
+                .unwrap_or_else(|| ItemQueue::with_minimum(min_dist));
         }
         Ok(())
     }

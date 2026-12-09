@@ -1,6 +1,5 @@
 //! Local centerline operations. Only changed arms, path endpoints, and their
 //! fixed-degree port neighbors enter the work set.
-use super::tolerance;
 use super::{Object, SegmentGeometry, Simulator, Transaction};
 use crate::centerline_delta::{CenterlineChangeSet, CenterlineDelta, EditWork};
 use crate::grid::{Cell, CellId};
@@ -229,18 +228,19 @@ impl Simulator {
             .map(|s| entry.levels[s as usize])
             .collect::<Vec<_>>()
             .into();
+        let min_dist = self.config.minimum_distance();
         let hold = entry.hold.and_then(|(item, side)| {
             let slot = cell.inputs.iter().position(|s| *s == Some(side))?;
             let (owner, distance) = self.index.locate_compensated(item).ok()?;
             let old = self.object(owner).ok()?;
             let near = if owner == id {
-                Distance::new(old.metric_length())
+                old.length_distance()
                     .minus(distance)
-                    .cmp(Distance::default())
+                    .cmp(Distance::ZERO)
                     .is_le()
             } else {
                 o.inputs[slot].source().is_some_and(|(s, _)| s == owner)
-                    && distance.cmp(Distance::new(self.config.minimum)).is_lt()
+                    && distance.cmp(min_dist).is_lt()
             };
             near.then_some((item, slot))
         });
@@ -266,7 +266,12 @@ impl Simulator {
     }
     fn line_object(&self, geometry: LinePath, queue: ItemQueue) -> Object {
         let key = LogicalKey((1u128 << 127) | geometry.first().unwrap().id.0 as u128);
-        let mut o = Object::ordinary(geometry.len().div_ceil(2) as u32, queue, key);
+        let mut o = Object::ordinary(
+            geometry.len().div_ceil(2) as u32,
+            queue,
+            key,
+            self.config.units_per_meter,
+        );
         o.geometry = SegmentGeometry::Centerline(geometry);
         o
     }
@@ -280,7 +285,9 @@ impl Simulator {
         work: &mut EditWork,
     ) -> Result<(SegmentId, SegmentId), Error> {
         let old = self.object(id)?;
-        let length = old.metric_length();
+        let length = old.length_distance();
+        let half = (self.config.units_per_meter / 2) as i64;
+        let cut = Distance::from_units(at as i64 * half);
         let count = old.line_path().ok_or(Error::UnsupportedObject)?.len();
         if at == 0 || at >= count {
             return Err(Error::InvalidCut);
@@ -289,16 +296,17 @@ impl Simulator {
         work.boundaries += 1;
         let ordinal = old
             .queue
-            .boundary_ordinal(length, at as f64 * 0.5, &mut tx.nodes)?;
-        let offset = old.queue.prefix_offset(ordinal, length - at as f64 * 0.5)?;
+            .boundary_ordinal_compensated(length, cut, &mut tx.nodes)?;
+        let offset = old.queue.prefix_offset(ordinal, length.minus(cut))?;
         let mut old = self.retire(id, tx)?;
         let geometry = path(&mut old)?;
         let (g_up, g_down) = geometry.split_at(at, &mut tx.lines)?;
+        let min_dist = self.config.minimum_distance();
         let (q_down, mut q_up) =
-            std::mem::replace(&mut old.queue, ItemQueue::new(self.config.minimum))
+            std::mem::replace(&mut old.queue, ItemQueue::with_minimum(min_dist))
                 .split_at(ordinal, &mut tx.nodes)?;
         if !q_up.is_empty() {
-            q_up.shift_head_compensated(offset, tolerance(length), &mut tx.nodes)?;
+            q_up.shift_head_compensated(offset, &mut tx.nodes)?;
         }
         let mut up = self.line_object(g_up, q_up);
         let mut down = self.line_object(g_down, q_down);
@@ -331,18 +339,15 @@ impl Simulator {
         work.joins += 1;
         let mut a = self.retire(up, tx)?;
         let mut b = self.retire(down, tx)?;
-        let offset = b.queue.remaining_distance(b.metric_length());
+        let offset = b.queue.remaining_distance(b.length_distance());
         if !a.queue.is_empty() {
-            a.queue.shift_head_compensated(
-                offset,
-                tolerance(a.metric_length() + b.metric_length()),
-                &mut tx.nodes,
-            )?;
+            a.queue.shift_head_compensated(offset, &mut tx.nodes)?;
         }
         let geometry = LinePath::join(path(&mut a)?, path(&mut b)?, &mut tx.lines)?;
+        let min_dist = self.config.minimum_distance();
         let queue = ItemQueue::join(
-            std::mem::replace(&mut b.queue, ItemQueue::new(self.config.minimum)),
-            std::mem::replace(&mut a.queue, ItemQueue::new(self.config.minimum)),
+            std::mem::replace(&mut b.queue, ItemQueue::with_minimum(min_dist)),
+            std::mem::replace(&mut a.queue, ItemQueue::with_minimum(min_dist)),
             &mut tx.nodes,
         )?;
         let mut merged = self.line_object(geometry, queue);
@@ -529,7 +534,8 @@ impl Simulator {
         if self.grid.arms.is_empty() && !self.objects.is_empty() {
             return Err(Error::UnsupportedObject);
         }
-        if self.config.minimum > 0.5 || self.config.speed * self.config.dt >= 0.5 {
+        let half = self.config.half_cell_units()?;
+        if self.config.minimum > half || self.config.step >= half {
             return Err(Error::InvalidConfig);
         }
         work.commands = delta.cells.len() + delta.sources.len();
@@ -717,7 +723,10 @@ impl Simulator {
                 arm,
             };
             let geometry = LinePath::build(&[record], &mut tx.lines)?;
-            let o = self.line_object(geometry, ItemQueue::new(self.config.minimum));
+            let o = self.line_object(
+                geometry,
+                ItemQueue::with_minimum(self.config.minimum_distance()),
+            );
             let id = self.insert(o, tx)?;
             dirty.insert(id);
             result.created_arms.push(arm_id);
@@ -836,9 +845,8 @@ impl Simulator {
     }
     fn check_line_endpoint(&self, id: SegmentId) -> Result<(), Error> {
         let o = self.object(id)?;
-        if o.queue.distance_sum() > o.metric_length() + tolerance(o.metric_length())
-            || o.queue.excess() < 0.0
-        {
+        let min_dist = self.config.minimum_distance();
+        if o.queue.distance_sum() > o.length_distance().units() || o.queue.excess() < 0 {
             return Err(Error::Numerical);
         }
         let mut inner = 0;
@@ -857,7 +865,7 @@ impl Simulator {
                     source
                         .queue
                         .head_compensated()
-                        .is_some_and(|head| head.cmp(Distance::new(self.config.minimum)).is_lt()),
+                        .is_some_and(|head| head.cmp(min_dist).is_lt()),
                 );
             }
         }
@@ -873,8 +881,8 @@ impl Simulator {
                 if (down.entry.is_merge() || !o.exit.is_split())
                     && !down.queue.is_empty()
                     && o.queue.head_compensated().is_some_and(|head| {
-                        head.combine(down.queue.remaining_distance(down.metric_length()))
-                            .cmp(Distance::new(self.config.minimum))
+                        head.combine(down.queue.remaining_distance(down.length_distance()))
+                            .cmp(min_dist)
                             .is_lt()
                     })
                 {

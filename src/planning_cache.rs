@@ -210,10 +210,11 @@ fn eligible_views(
     if o.queue.is_empty() {
         return Ok(true);
     }
-    if config.speed == 0.0 {
+    if config.step == 0 {
         return Ok(false);
     }
-    let zero = Distance::default();
+    let zero = Distance::ZERO;
+    let minimum = config.minimum_distance();
     if o.queue.excess_compensated().cmp(zero).is_gt() {
         return Ok(true);
     }
@@ -225,26 +226,23 @@ fn eligible_views(
             if down.entry != EntryPolicy::Single {
                 head.cmp(zero).is_gt()
             } else {
-                let mut start = down.queue.remaining_distance(down.metric_length());
+                let mut start = down.queue.remaining_distance(down.length_distance());
                 if down.queue.is_empty() {
-                    start =
-                        Distance::new(down.metric_length()).combine(Distance::new(config.minimum));
+                    start = down.length_distance().combine(minimum);
                     if let Some(next) = ports[target].outputs[0] {
                         let next = views[next];
                         if next.entry == EntryPolicy::Single {
-                            start = Distance::new(down.metric_length()).combine(
-                                if next.queue.is_empty() {
-                                    Distance::new(next.metric_length())
-                                } else {
-                                    next.queue.remaining_distance(next.metric_length())
-                                },
-                            );
+                            start = down.length_distance().combine(if next.queue.is_empty() {
+                                next.length_distance()
+                            } else {
+                                next.queue.remaining_distance(next.length_distance())
+                            });
                         }
                     }
                 }
                 start
                     .minus(zero.minus(head))
-                    .minus(Distance::new(config.minimum))
+                    .minus(minimum)
                     .cmp(zero)
                     .is_gt()
             }
@@ -277,40 +275,39 @@ mod tests {
     #[test]
     fn candidate_condition_matches_complete_static_prediction() {
         let mut rng = 19u64;
-        for minimum in [0.25f64, 1.0 / 3.0, 0.1] {
-            for speed in [0.0, 0.01, 1.0] {
+        let scale = 60_000u64;
+        for minimum in [15_000u64, 20_000, 6_000] {
+            for step in [0u64, 6, 600] {
                 for _ in 0..2000 {
                     rng = rng.wrapping_mul(6364136223846793005).wrapping_add(1);
-                    let head = [
-                        0.0,
-                        minimum,
-                        f64::from_bits(minimum.to_bits() - 1),
-                        f64::from_bits(minimum.to_bits() + 1),
-                        1e-30,
-                    ][rng as usize % 5];
-                    let mut s = Simulator::new(Config {
-                        minimum,
-                        speed,
-                        dt: 0.01,
-                    })
-                    .unwrap();
+                    let head = [0u64, minimum, minimum - 1, minimum + 1, 1][rng as usize % 5];
+                    let config = Config::fixed(scale, step, minimum);
+                    let mut s = Simulator::new(config).unwrap();
                     let gaps = if rng & 8 == 0 {
                         vec![]
                     } else {
-                        vec![head, minimum + if rng & 16 == 0 { 0.0 } else { 1e-14 }]
+                        vec![
+                            config.units_to_meters(head),
+                            config.units_to_meters(minimum + u64::from(rng & 16 != 0)),
+                        ]
                     };
                     let a = s.add_segment(4, &gaps).unwrap();
-                    let downstream = if rng & 32 == 0 { vec![] } else { vec![minimum] };
+                    let downstream = if rng & 32 == 0 {
+                        vec![]
+                    } else {
+                        vec![config.units_to_meters(minimum)]
+                    };
                     let b = s.add_segment(4, &downstream).unwrap();
                     s.link(a, b, 0).unwrap();
                     let o = s.object(a).unwrap();
                     let down = s.object(b).unwrap();
-                    let duration = Distance::new(speed * 0.01);
+                    let duration = config.step_distance();
+                    let len4 = Distance::from_units((4 * scale) as i64);
                     let mut work = PlanningWork::default();
                     let start = if down.queue.is_empty() {
-                        Distance::new(4.0).combine(Distance::new(minimum))
+                        len4.combine(config.minimum_distance())
                     } else {
-                        down.queue.remaining_distance(4.0)
+                        down.queue.remaining_distance(len4)
                     };
                     let permit = Permit::Transparent(Position {
                         start,
@@ -320,14 +317,14 @@ mod tests {
                     segment::predict_with_start(
                         &o.queue,
                         duration,
-                        Distance::new(minimum),
+                        config.minimum_distance(),
                         permit,
                         2,
                         &mut work,
                         Some(&mut movement),
                     )
                     .unwrap();
-                    assert!(movement.is_none_or(|v| v.cmp(Distance::default()).is_eq()));
+                    assert!(movement.is_none_or(|v| v == Distance::ZERO));
                     assert_eq!(
                         eligible(&s, a).unwrap(),
                         movement.is_some() || o.queue.is_empty()
@@ -339,37 +336,53 @@ mod tests {
 
     #[test]
     fn tight_boundaries_and_empty_neighbor_match_complete_seed_prediction() {
-        let minimum = 0.25f64;
-        for room in [0.0, 1e-30, minimum, f64::from_bits(minimum.to_bits() + 1)] {
-            for head in [0.0, minimum, minimum - room, minimum + 1e-14] {
-                for excess in [0.0, 1e-30, 1e-14] {
+        let config = Config::default();
+        let minimum = config.minimum;
+        let len4 = Distance::from_units((4 * config.units_per_meter) as i64);
+        for room in [0u64, 1, minimum, minimum + 1] {
+            for head in [0u64, minimum, minimum.saturating_sub(room), minimum + 1] {
+                for excess in [0u64, 1, 10] {
                     for empty in [false, true] {
-                        let mut s = Simulator::new(Config::default()).unwrap();
+                        let mut s = Simulator::new(config).unwrap();
                         let a = s
-                            .add_segment(4, &[head.max(0.0), minimum + excess])
+                            .add_segment(
+                                4,
+                                &[
+                                    config.units_to_meters(head),
+                                    config.units_to_meters(minimum + excess),
+                                ],
+                            )
                             .unwrap();
-                        let distances = if empty { vec![] } else { vec![4.0 - room] };
+                        let distances = if empty {
+                            vec![]
+                        } else {
+                            vec![config.units_to_meters(4 * config.units_per_meter - room)]
+                        };
                         let b = s.add_segment(4, &distances).unwrap();
-                        let c = s.add_segment(4, &[4.0 - minimum]).unwrap();
+                        let c = s
+                            .add_segment(
+                                4,
+                                &[config.units_to_meters(4 * config.units_per_meter - minimum)],
+                            )
+                            .unwrap();
                         if s.link(a, b, 0).is_err() {
                             continue;
                         }
                         s.link(b, c, 0).unwrap();
-                        let duration = Distance::new(s.config().speed * s.config().dt);
+                        let duration = config.step_distance();
                         let mut work = PlanningWork::default();
                         let down = s.object(b).unwrap();
                         let start = if empty {
-                            Distance::new(4.0)
-                                .combine(s.object(c).unwrap().queue.remaining_distance(4.0))
+                            len4.combine(s.object(c).unwrap().queue.remaining_distance(len4))
                         } else {
-                            down.queue.remaining_distance(4.0)
+                            down.queue.remaining_distance(len4)
                         };
                         let mut movement = None;
                         let o = s.object(a).unwrap();
                         segment::predict_with_start(
                             &o.queue,
                             duration,
-                            Distance::new(minimum),
+                            config.minimum_distance(),
                             Permit::Transparent(Position {
                                 start,
                                 curve: Curve::uniform(duration, false, &mut work),
@@ -379,7 +392,7 @@ mod tests {
                             Some(&mut movement),
                         )
                         .unwrap();
-                        assert!(movement.is_none_or(|v| v.cmp(Distance::default()).is_eq()));
+                        assert!(movement.is_none_or(|v| v == Distance::ZERO));
                         assert_eq!(
                             eligible(&s, a).unwrap(),
                             movement.is_some(),
@@ -396,12 +409,8 @@ mod tests {
         use crate::topology::Edit;
         use crate::{ItemId, LogicalKey};
         let setup = || {
-            let mut s = Simulator::new(Config {
-                dt: 1.0 / 64.0,
-                minimum: 0.2499,
-                ..Config::default()
-            })
-            .unwrap();
+            let mut s =
+                Simulator::new(Config::from_metric(1.0, 1.0 / 64.0, 0.2499).unwrap()).unwrap();
             s.capture_diagnostics(true);
             for ring in 0..3u128 {
                 let ids: Vec<_> = (0..7)

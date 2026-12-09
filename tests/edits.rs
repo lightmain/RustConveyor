@@ -5,7 +5,7 @@ use rust_conveyor::{Error, ItemId};
 #[test]
 fn cut_join_boundary_positions_and_handles() {
     let mut s = Simulator::new(Config {
-        speed: 0.0,
+        step: 0,
         ..Config::default()
     })
     .unwrap();
@@ -54,7 +54,7 @@ fn cut_join_boundary_positions_and_handles() {
 fn invalid_edits_and_empty_sides_are_atomic() {
     for distances in [vec![], vec![0.0], vec![4.0]] {
         let mut s = Simulator::new(Config {
-            speed: 0.0,
+            step: 0,
             ..Config::default()
         })
         .unwrap();
@@ -102,7 +102,7 @@ fn large_coordinates_and_adjacent_float_cut_positions_use_exact_query_rule() {
         f64::from_bits(cut.to_bits() + 1),
     ] {
         let mut sim = Simulator::new(Config {
-            speed: 0.0,
+            step: 0,
             ..Config::default()
         })
         .unwrap();
@@ -149,9 +149,7 @@ fn large_coordinates_and_adjacent_float_cut_positions_use_exact_query_rule() {
         for (item, _, position) in before {
             let (owner, actual) = sim.locate(item).unwrap();
             assert_eq!(owner, id);
-            assert!(
-                (actual - position).abs() <= rust_conveyor::simulation::tolerance(length as f64)
-            );
+            assert_eq!(actual, position);
         }
         sim.validate().unwrap();
     }
@@ -159,13 +157,18 @@ fn large_coordinates_and_adjacent_float_cut_positions_use_exact_query_rule() {
 
 #[test]
 fn insufficient_seam_and_occupied_endpoint_are_not_tolerance_exceptions() {
-    let mut sim = Simulator::new(Config {
-        speed: 0.0,
+    let config = Config {
+        step: 0,
         ..Config::default()
-    })
-    .unwrap();
+    };
+    let mut sim = Simulator::new(config).unwrap();
     let up = sim.add_segment(1, &[0.0]).unwrap();
-    let down = sim.add_segment(1, &[1.0 - 0.24999999]).unwrap();
+    let down = sim
+        .add_segment(
+            1,
+            &[config.units_to_meters(config.units_per_meter - (config.minimum - 1))],
+        )
+        .unwrap();
     let before = sim.export().unwrap();
     assert_eq!(
         sim.step(
@@ -202,12 +205,9 @@ fn insufficient_seam_and_occupied_endpoint_are_not_tolerance_exceptions() {
 }
 
 #[test]
-fn repeated_edits_preserve_sub_ulp_head_progress() {
+fn repeated_edits_preserve_exact_single_unit_head_progress() {
     let length = 1u32 << 30;
-    let config = Config {
-        dt: 1e-9,
-        ..Config::default()
-    };
+    let config = Config::fixed(3_840_000, 1, 960_000);
     let mut edited = Simulator::new(config).unwrap();
     let mut control = Simulator::new(config).unwrap();
     let mut id = edited.add_segment(length, &[length as f64 * 0.75]).unwrap();
@@ -379,16 +379,8 @@ fn link_unlink_touch_two_neighbors() {
 #[test]
 fn edits_reject_generated_objects_that_violate_length_assumptions() {
     for config in [
-        Config {
-            minimum: 2.0,
-            dt: 0.25,
-            speed: 1.0,
-        },
-        Config {
-            minimum: 1.0,
-            dt: 1.0,
-            speed: 1.0,
-        },
+        Config::from_metric(1.0, 0.25, 2.0).unwrap(),
+        Config::from_metric(1.0, 1.0, 1.0).unwrap(),
     ] {
         let mut sim = Simulator::new(config).unwrap();
         let old = sim.add_segment(4, &[]).unwrap();

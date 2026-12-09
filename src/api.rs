@@ -3,6 +3,8 @@
 //! Edits occur between fixed ticks. Invalid caller input is rejected before
 //! publication; an internal mutation failure stops the instance.
 use super::{Object, SegmentGeometry, Simulator};
+use crate::distance::Distance;
+pub use crate::distance::{DEFAULT_UNITS_PER_METER, MAX_UNITS};
 use crate::item_queue::{Index, ItemQueue, Journal};
 pub use crate::ports::{EntryPolicy, ExitPolicy};
 pub use crate::simulation::{Config, Stats};
@@ -193,7 +195,7 @@ impl Network {
             outputs: 3,
             uniform_speed: true,
             uniform_spacing: true,
-            snapshot_version: 2,
+            snapshot_version: 3,
         }
     }
     pub fn config(&self) -> Config {
@@ -352,41 +354,97 @@ impl Network {
         *self.sim.heights.entry(height).or_default() += 1;
         Ok(())
     }
+    /// Exact fixed-point length in caller-configured integer units.
+    pub fn segment_length_units(&self, key: SegmentKey) -> Result<u64, Error> {
+        Ok(self.sim.object(self.id(key)?)?.length_units())
+    }
+    pub(super) fn quantize_seed_gaps(
+        &self,
+        seeds: &[SeedGap],
+    ) -> Result<Vec<(ItemId, u64)>, Error> {
+        let config = self.config();
+        let mut gaps = Vec::with_capacity(seeds.len());
+        for seed in seeds {
+            if !seed.distance.is_finite() || !seed.correction.is_finite() {
+                return Err(Error::InsufficientSpace);
+            }
+            let total = seed.distance + seed.correction;
+            let units = config
+                .meters_to_units(total)
+                .map_err(|_| Error::InsufficientSpace)?;
+            gaps.push((seed.id, units));
+        }
+        Ok(gaps)
+    }
     /// O(items log items) initial import; caller input is fully preflighted.
     pub fn add_segment(&mut self, spec: SegmentSpec, seeds: &[Seed]) -> Result<(), Error> {
         self.sim.ensure_running()?;
-        let mut previous = spec.length;
-        let mut gaps = Vec::with_capacity(seeds.len());
+        let config = self.config();
+        let length_units = config.meters_to_units(spec.length)?;
+        let mut seed_units = Vec::with_capacity(seeds.len());
         for seed in seeds {
-            if !seed.position.is_finite() || seed.position < 0.0 || seed.position > spec.length {
+            let pos = config
+                .meters_to_units(seed.position)
+                .map_err(|_| Error::InsufficientSpace)?;
+            if pos > length_units {
                 return Err(Error::InsufficientSpace);
             }
-            let gap = crate::distance::Distance::new(previous)
-                .minus(crate::distance::Distance::new(seed.position));
-            gaps.push(SeedGap {
-                id: seed.id,
-                distance: gap.main,
-                correction: gap.correction,
-            });
-            previous = seed.position;
+            seed_units.push((seed.id, pos));
         }
-        self.add_segment_gaps(spec, &gaps)
+        self.add_segment_units(spec.key, length_units, spec.entry, spec.exit, &seed_units)
+    }
+    /// Exact integer-unit segment import with downstream-to-upstream positions.
+    pub fn add_segment_units(
+        &mut self,
+        key: SegmentKey,
+        length_units: u64,
+        entry: EntryPolicy,
+        exit: ExitPolicy,
+        seeds: &[(ItemId, u64)],
+    ) -> Result<(), Error> {
+        self.sim.ensure_running()?;
+        let mut previous = length_units;
+        let mut gaps = Vec::with_capacity(seeds.len());
+        for &(id, pos) in seeds {
+            if pos > previous {
+                return Err(Error::InsufficientSpace);
+            }
+            gaps.push((id, previous - pos));
+            previous = pos;
+        }
+        self.add_segment_gap_units(key, length_units, entry, exit, &gaps)
     }
     /// Precision-preserving bulk import for hosts with long weighted paths.
     pub fn add_segment_gaps(&mut self, spec: SegmentSpec, seeds: &[SeedGap]) -> Result<(), Error> {
         self.sim.ensure_running()?;
-        if self.sim.keys.contains_key(&LogicalKey(spec.key.0 as u128)) {
+        let config = self.config();
+        let length_units = config.meters_to_units(spec.length)?;
+        let gaps = self.quantize_seed_gaps(seeds)?;
+        self.add_segment_gap_units(spec.key, length_units, spec.entry, spec.exit, &gaps)
+    }
+    /// Exact integer-unit gap import (downstream-first gaps from outlet).
+    pub fn add_segment_gap_units(
+        &mut self,
+        key: SegmentKey,
+        length_units: u64,
+        entry: EntryPolicy,
+        exit: ExitPolicy,
+        seeds: &[(ItemId, u64)],
+    ) -> Result<(), Error> {
+        self.sim.ensure_running()?;
+        if self.sim.keys.contains_key(&LogicalKey(key.0 as u128)) {
             return Err(Error::DuplicateKey);
         }
         let config = self.config();
-        if spec.key.0 == 0
-            || spec.key.0 > self.sim.item_limit
-            || !spec.length.is_finite()
-            || spec.length < config.minimum
-            || spec.length > (1u64 << 30) as f64
-            || config.speed * config.dt >= spec.length
-            || (spec.entry.is_merge() && spec.exit.is_split() && spec.length < 2.0)
-            || ((spec.entry.is_merge() || spec.exit.is_split()) && config.minimum > 1.0)
+        if key.0 == 0
+            || key.0 > self.sim.item_limit
+            || length_units == 0
+            || length_units > MAX_UNITS
+            || length_units < config.minimum
+            || length_units.div_ceil(config.units_per_meter) > (1u64 << 30)
+            || config.step >= length_units
+            || (entry.is_merge() && exit.is_split() && length_units < 2 * config.units_per_meter)
+            || ((entry.is_merge() || exit.is_split()) && config.minimum > config.units_per_meter)
             || (self.stats().items as u64)
                 .checked_add(seeds.len() as u64)
                 .is_none_or(|count| count > 1 << 53)
@@ -394,37 +452,20 @@ impl Network {
             return Err(Error::InvalidConfig);
         }
         let mut ids = std::collections::BTreeSet::new();
-        let mut remaining = crate::distance::Distance::new(spec.length);
-        for (ordinal, seed) in seeds.iter().enumerate() {
-            if seed.id.0 == 0
-                || seed.id.0 > self.sim.item_limit
-                || !ids.insert(seed.id)
-                || self.sim.index.locate(seed.id).is_ok()
+        let mut remaining = length_units as i128;
+        for (ordinal, &(item_id, gap_units)) in seeds.iter().enumerate() {
+            if item_id.0 == 0
+                || item_id.0 > self.sim.item_limit
+                || !ids.insert(item_id)
+                || self.sim.index.locate(item_id).is_ok()
             {
                 return Err(Error::InvalidItem);
             }
-            if !seed.distance.is_finite() || !seed.correction.is_finite() {
+            if gap_units > MAX_UNITS || (ordinal > 0 && gap_units < config.minimum) {
                 return Err(Error::InsufficientSpace);
             }
-            let gap = crate::distance::Distance {
-                main: seed.distance,
-                correction: seed.correction,
-            };
-            if !gap.value().is_finite()
-                || gap
-                    .cmp(crate::distance::Distance::new(if ordinal == 0 {
-                        0.0
-                    } else {
-                        config.minimum
-                    }))
-                    .is_lt()
-            {
-                return Err(Error::InsufficientSpace);
-            }
-            remaining = remaining.minus(gap);
-            if !remaining.value().is_finite()
-                || remaining.cmp(crate::distance::Distance::default()).is_lt()
-            {
+            remaining -= gap_units as i128;
+            if remaining < 0 {
                 return Err(Error::InsufficientSpace);
             }
         }
@@ -436,37 +477,36 @@ impl Network {
                 .ok_or(Error::IdExhausted)?,
         );
         let staged = Index::default();
-        let mut queue = ItemQueue::new(config.minimum);
+        let mut queue = ItemQueue::with_minimum(config.minimum_distance());
         for chunk in seeds.chunks(64) {
             let mut journal = Journal::new(staged.clone());
-            for seed in chunk {
+            for &(item_id, gap_units) in chunk {
                 queue.push_compensated(
-                    seed.id,
-                    crate::distance::Distance {
-                        main: seed.distance,
-                        correction: seed.correction,
-                    },
+                    item_id,
+                    Distance::from_units(gap_units as i64),
                     &mut journal,
                 )?;
             }
             queue.set_owner(id, &mut journal);
             journal.commit();
         }
-        if queue.space_excess(spec.length, 0.0) < 0.0 {
+        let length_dist = Distance::from_units(length_units as i64);
+        if queue.space_excess(length_dist, Distance::ZERO) < 0 {
             return Err(Error::InsufficientSpace);
         }
-        let mut object = Object::ordinary(1, queue, LogicalKey(spec.key.0 as u128));
+        let mut object =
+            Object::ordinary(1, queue, LogicalKey(key.0 as u128), config.units_per_meter);
         object.geometry = SegmentGeometry::Metric {
-            length: spec.length,
+            length: length_dist.units(),
         };
-        object.entry = spec.entry;
-        object.exit = spec.exit;
+        object.entry = entry;
+        object.exit = exit;
         self.sim.index.absorb(staged);
         self.sim.objects.insert(id, object);
-        self.sim.keys.insert(LogicalKey(spec.key.0 as u128), id);
+        self.sim.keys.insert(LogicalKey(key.0 as u128), id);
         self.sim.scalars.last_segment = id.0;
-        for seed in seeds {
-            self.sim.scalars.last_item = self.sim.scalars.last_item.max(seed.id.0);
+        for &(item_id, _) in seeds {
+            self.sim.scalars.last_item = self.sim.scalars.last_item.max(item_id.0);
         }
         self.sim.scalars.stats.initial += seeds.len() as u64;
         self.sim.planning_cache.get_mut().invalidate();
@@ -527,23 +567,32 @@ impl Network {
         upstream: SegmentKey,
         downstream: SegmentKey,
     ) -> Result<(), Error> {
+        let cut = self
+            .config()
+            .meters_to_units(at)
+            .map_err(|_| Error::InvalidCut)?;
+        self.split_units(key, cut, upstream, downstream)
+    }
+    /// Exact integer-unit split along a segment or weighted piece boundary.
+    pub fn split_units(
+        &mut self,
+        key: SegmentKey,
+        at_units: u64,
+        upstream: SegmentKey,
+        downstream: SegmentKey,
+    ) -> Result<(), Error> {
+        let cut = Distance::from_u64(at_units).map_err(|_| Error::InvalidCut)?;
         let rank = if self.paths.contains(key) {
-            Some(self.paths.boundary(key, at)?)
+            Some(self.paths.boundary(key, cut)?)
         } else {
             None
         };
-        self.split_resolved(
-            key,
-            crate::distance::Distance::new(at),
-            rank,
-            upstream,
-            downstream,
-        )
+        self.split_resolved(key, cut, rank, upstream, downstream)
     }
     fn split_resolved(
         &mut self,
         key: SegmentKey,
-        at: crate::distance::Distance,
+        at: Distance,
         rank: Option<usize>,
         upstream: SegmentKey,
         downstream: SegmentKey,
@@ -551,7 +600,7 @@ impl Network {
         let keys = self.edit_keys(&[upstream, downstream])?;
         let edit = crate::topology::Edit::Cut {
             segment: self.id(key)?,
-            at: at.value(),
+            at: self.config().distance_to_meters(at),
         };
         self.sim.run_transaction_at_cut(
             (Some(edit), Some(super::MetricBoundary::Cut(at))),
@@ -734,11 +783,16 @@ impl Network {
         })
     }
     pub fn locate(&self, item: ItemId) -> Result<Location, Error> {
-        let (id, position) = self.sim.locate(item)?;
+        let (segment, units) = self.locate_units(item)?;
         Ok(Location {
-            segment: self.key(id)?,
-            position,
+            segment,
+            position: self.config().units_to_meters(units),
         })
+    }
+    /// Exact integer-unit item location along its owning segment.
+    pub fn locate_units(&self, item: ItemId) -> Result<(SegmentKey, u64), Error> {
+        let (id, units) = self.sim.locate_units(item)?;
+        Ok((self.key(id)?, units))
     }
     /// Known only after an insertion/transfer into the current logical key.
     /// Imports and retired entry boundaries never infer an incoming direction.
@@ -753,43 +807,41 @@ impl Network {
                 input: route.input,
             }))
     }
-    fn ordinals(
+    fn ordinals_units(
         &self,
         key: SegmentKey,
-        start: f64,
-        end: f64,
+        start: Distance,
+        end: Distance,
     ) -> Result<(SegmentId, usize, usize), Error> {
         let id = self.id(key)?;
         let object = self.sim.object(id)?;
-        if !start.is_finite()
-            || !end.is_finite()
-            || start < 0.0
-            || end < start
-            || end > object.metric_length()
-        {
+        let length = object.length_distance();
+        if start.units() < 0 || end.units() < start.units() || end.units() > length.units() {
             return Err(Error::InvalidConfig);
         }
         let mut reads = Journal::new(Index::default());
-        let upper = if end == object.metric_length() {
+        let upper = if end == length {
             0
         } else {
             object
                 .queue
-                .boundary_ordinal(object.metric_length(), end, &mut reads)?
+                .boundary_ordinal_compensated(length, end, &mut reads)?
         };
         let lower = object
             .queue
-            .boundary_ordinal(object.metric_length(), start, &mut reads)?;
+            .boundary_ordinal_compensated(length, start, &mut reads)?;
         Ok((id, upper, lower))
     }
     /// `[start,end)`; the terminal outlet is included when end equals length.
     /// Internal-boundary equality belongs to the downstream interval.
     pub fn count(&self, key: SegmentKey, start: f64, end: f64) -> Result<usize, Error> {
-        if start == end {
-            self.ordinals(key, start, end)?;
+        let config = self.config();
+        let start_d = config.meters_to_distance(start)?;
+        let end_d = config.meters_to_distance(end)?;
+        let (_, first, last) = self.ordinals_units(key, start_d, end_d)?;
+        if start_d == end_d {
             return Ok(0);
         }
-        let (_, first, last) = self.ordinals(key, start, end)?;
         Ok(last - first)
     }
     /// Downstream-to-upstream page; visit only intersecting queue subtrees.
@@ -800,19 +852,40 @@ impl Network {
         end: f64,
         limit: usize,
     ) -> Result<SamplePage, Error> {
-        let (id, first, last) = self.ordinals(key, start, end)?;
+        let config = self.config();
+        let start_u = config.meters_to_units(start)?;
+        let end_u = config.meters_to_units(end)?;
+        let (unit_items, required) = self.sample_units(key, start_u, end_u, limit)?;
+        let items = unit_items
+            .into_iter()
+            .map(|(id, pos_u)| Sample {
+                id,
+                position: config.units_to_meters(pos_u),
+            })
+            .collect();
+        Ok(SamplePage { items, required })
+    }
+    /// Exact integer-unit downstream-to-upstream range sample.
+    pub fn sample_units(
+        &self,
+        key: SegmentKey,
+        start_units: u64,
+        end_units: u64,
+        limit: usize,
+    ) -> Result<(Vec<(ItemId, u64)>, usize), Error> {
+        let start_d = Distance::from_u64(start_units)?;
+        let end_d = Distance::from_u64(end_units)?;
+        let (id, first, last) = self.ordinals_units(key, start_d, end_d)?;
         let object = self.sim.object(id)?;
-        let required = if start == end { 0 } else { last - first };
+        let length = object.length_distance();
+        let required = if start_d == end_d { 0 } else { last - first };
         let items = object
             .queue
             .range_prefixes(first, first + required.min(limit))?
             .into_iter()
-            .map(|(id, prefix)| Sample {
-                id,
-                position: object.metric_length() - prefix.value(),
-            })
+            .map(|(id, prefix)| (id, length.minus(prefix).units() as u64))
             .collect();
-        Ok(SamplePage { items, required })
+        Ok((items, required))
     }
     /// Sample consecutive nonempty ranges with shared exact ordinal boundaries.
     /// Each row retains its own limit; no rounded item position decides ownership.
@@ -822,25 +895,31 @@ impl Network {
         boundaries: &[f64],
         limit: usize,
     ) -> Result<Vec<SamplePage>, Error> {
+        let config = self.config();
         if boundaries.len() < 2 || boundaries.windows(2).any(|pair| pair[0] >= pair[1]) {
             return Err(Error::InvalidConfig);
         }
+        let mut unit_bounds = Vec::with_capacity(boundaries.len());
+        for &b in boundaries {
+            unit_bounds.push(config.meters_to_distance(b)?);
+        }
+        if unit_bounds.windows(2).any(|pair| pair[0] >= pair[1]) {
+            return Err(Error::InvalidConfig);
+        }
         let (id, upper, mut last) =
-            self.ordinals(key, boundaries[0], *boundaries.last().unwrap())?;
+            self.ordinals_units(key, unit_bounds[0], *unit_bounds.last().unwrap())?;
         let object = self.sim.object(id)?;
+        let length = object.length_distance();
         let mut reads = Journal::new(Index::default());
         let lower = last;
-        let mut windows = Vec::with_capacity(boundaries.len() - 1);
-        for (row, &end) in boundaries[1..].iter().enumerate() {
-            if !end.is_finite() {
-                return Err(Error::InvalidConfig);
-            }
-            let first = if row == boundaries.len() - 2 {
+        let mut windows = Vec::with_capacity(unit_bounds.len() - 1);
+        for (row, &end) in unit_bounds[1..].iter().enumerate() {
+            let first = if row == unit_bounds.len() - 2 {
                 upper
             } else {
                 object
                     .queue
-                    .boundary_ordinal(object.metric_length(), end, &mut reads)?
+                    .boundary_ordinal_compensated(length, end, &mut reads)?
             };
             windows.push((first, last));
             last = first;
@@ -866,7 +945,7 @@ impl Network {
                 .into_iter()
                 .map(|(id, prefix)| Sample {
                     id,
-                    position: object.metric_length() - prefix.value(),
+                    position: config.distance_to_meters(length.minus(prefix)),
                 })
                 .collect();
             pages.push(SamplePage { items, required });
@@ -934,8 +1013,8 @@ impl Network {
         self.sim.validate()?;
         self.paths.validate()?;
         for (key, _) in self.paths.records() {
-            let metric = self.segment_spec(key)?.length;
-            if (metric - self.paths.length(key)).abs() > 8.0 * f64::EPSILON * metric.max(1.0) {
+            let segment_length = self.sim.object(self.id(key)?)?.length_distance();
+            if segment_length != self.paths.length_compensated(key) {
                 return Err(Error::Invariant);
             }
         }

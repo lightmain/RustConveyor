@@ -62,7 +62,7 @@ impl Policy for ItemPolicy {
     type Leaf = bool;
     type Summary = Summary;
     type Lazy = bool;
-    type Context = f64;
+    type Context = Distance;
     type Owner = SegmentId;
 }
 
@@ -103,11 +103,10 @@ impl Index {
         self.len() == 0
     }
 
-    /// Uses the same root-to-leaf summation order as cut boundary queries.
-    /// Reads lazy flags without materializing leaves.
-    pub fn locate(&self, id: ItemId) -> Result<(SegmentId, f64), Error> {
+    /// Reads lazy flags without materializing leaves; exact integer prefix sum.
+    pub fn locate(&self, id: ItemId) -> Result<(SegmentId, i64), Error> {
         let (owner, distance) = self.locate_compensated(id)?;
-        Ok((owner, distance.value()))
+        Ok((owner, distance.units()))
     }
     pub(crate) fn locate_compensated(&self, id: ItemId) -> Result<(SegmentId, Distance), Error> {
         let (current, ordinal) = self
@@ -135,6 +134,7 @@ impl Journal {
     pub fn work(&self) -> Work {
         self.0.work
     }
+    #[allow(dead_code)]
     pub fn numerical_repair(&mut self) {
         self.0.work.numerical_repairs += 1;
     }
@@ -156,10 +156,10 @@ fn stats(root: &Root) -> Summary {
 }
 
 fn distance_sum<'a>(items: impl Iterator<Item = &'a Item>) -> Distance {
-    items.fold(Distance::default(), |sum, item| sum.combine(item.distance))
+    items.fold(Distance::ZERO, |sum, item| sum.combine(item.distance))
 }
 
-fn refresh(node: &Link, minimum: f64, journal: &mut Journal) {
+fn refresh(node: &Link, minimum: Distance, journal: &mut Journal) {
     journal.save(node);
     let mut n = node.borrow_mut();
     n.summary = match &n.kind {
@@ -178,8 +178,8 @@ fn refresh(node: &Link, minimum: f64, journal: &mut Journal) {
                     .iter()
                     .enumerate()
                     .filter(|(i, _)| !(*has_head && *i == 0))
-                    .fold(Distance::default(), |sum, (_, x)| {
-                        sum.combine(x.distance.minus(Distance::new(minimum)))
+                    .fold(Distance::ZERO, |sum, (_, x)| {
+                        sum.combine(x.distance.minus(minimum))
                     }),
                 has_head: *has_head,
             }
@@ -208,16 +208,16 @@ fn parent(node: &Link, p: Option<&Link>, journal: &mut Journal) {
     }
 }
 
-fn tight(node: &Link, minimum: f64, journal: &mut Journal) {
+fn tight(node: &Link, minimum: Distance, journal: &mut Journal) {
     journal.save(node);
     let mut n = node.borrow_mut();
     n.lazy = true;
     n.summary.distance = Distance::scaled(n.summary.count, minimum);
-    n.summary.excess = Distance::default();
+    n.summary.excess = Distance::ZERO;
     journal.0.work.lazy_covers += 1;
 }
 
-fn expose(node: &Link, minimum: f64, journal: &mut Journal) {
+fn expose(node: &Link, minimum: Distance, journal: &mut Journal) {
     if !node.borrow().lazy {
         return;
     }
@@ -239,7 +239,7 @@ fn expose(node: &Link, minimum: f64, journal: &mut Journal) {
             journal.0.work.visited_blocks += 1;
             journal.0.work.visited_items += items.len() as u64;
             for item in items {
-                item.distance = Distance::new(minimum);
+                item.distance = minimum;
             }
         }
     }
@@ -247,7 +247,7 @@ fn expose(node: &Link, minimum: f64, journal: &mut Journal) {
     node.borrow_mut().lazy = false;
 }
 
-fn children(node: &Link, minimum: f64, journal: &mut Journal) -> (Link, Link) {
+fn children(node: &Link, minimum: Distance, journal: &mut Journal) -> (Link, Link) {
     expose(node, minimum, journal);
     match &node.borrow().kind {
         Kind::Branch { left, right } => (left.clone(), right.clone()),
@@ -255,7 +255,7 @@ fn children(node: &Link, minimum: f64, journal: &mut Journal) -> (Link, Link) {
     }
 }
 
-fn leaf(items: VecDeque<Item>, has_head: bool, minimum: f64, journal: &mut Journal) -> Link {
+fn leaf(items: VecDeque<Item>, has_head: bool, minimum: Distance, journal: &mut Journal) -> Link {
     let node = allocate_node(Node {
         kind: Kind::Leaf {
             records: items,
@@ -277,7 +277,7 @@ fn leaf(items: VecDeque<Item>, has_head: bool, minimum: f64, journal: &mut Journ
     node
 }
 
-fn branch(left: Link, right: Link, minimum: f64, journal: &mut Journal) -> Link {
+fn branch(left: Link, right: Link, minimum: Distance, journal: &mut Journal) -> Link {
     let node = allocate_node(Node {
         kind: Kind::Branch {
             left: left.clone(),
@@ -296,7 +296,13 @@ fn branch(left: Link, right: Link, minimum: f64, journal: &mut Journal) -> Link 
     node
 }
 
-fn replace_children(node: &Link, left: Link, right: Link, minimum: f64, journal: &mut Journal) {
+fn replace_children(
+    node: &Link,
+    left: Link,
+    right: Link,
+    minimum: Distance,
+    journal: &mut Journal,
+) {
     expose(node, minimum, journal);
     journal.save(node);
     node.borrow_mut().kind = Kind::Branch {
@@ -309,7 +315,7 @@ fn replace_children(node: &Link, left: Link, right: Link, minimum: f64, journal:
 }
 
 struct ItemStructure<'a> {
-    minimum: f64,
+    minimum: Distance,
     journal: &'a mut Journal,
 }
 impl Structure for ItemStructure<'_> {
@@ -375,14 +381,14 @@ impl avl_rope::Window for ItemStructure<'_> {
         self.journal.0.work.moved_items += count as u64;
     }
 }
-fn join_roots(a: Root, b: Root, minimum: f64, journal: &mut Journal) -> Root {
+fn join_roots(a: Root, b: Root, minimum: Distance, journal: &mut Journal) -> Root {
     avl_rope::join(&mut ItemStructure { minimum, journal }, a, b)
 }
-fn split_root(root: Root, at: usize, minimum: f64, journal: &mut Journal) -> (Root, Root) {
+fn split_root(root: Root, at: usize, minimum: Distance, journal: &mut Journal) -> (Root, Root) {
     avl_rope::split(&mut ItemStructure { minimum, journal }, root, at)
 }
 
-fn first(node: &Link, minimum: f64, journal: &mut Journal) -> Link {
+fn first(node: &Link, minimum: Distance, journal: &mut Journal) -> Link {
     journal.0.work.visited_nodes += 1;
     expose(node, minimum, journal);
     let next = match &node.borrow().kind {
@@ -392,7 +398,7 @@ fn first(node: &Link, minimum: f64, journal: &mut Journal) -> Link {
     next.map_or_else(|| node.clone(), |n| first(&n, minimum, journal))
 }
 
-fn last(node: &Link, minimum: f64, journal: &mut Journal) -> Link {
+fn last(node: &Link, minimum: Distance, journal: &mut Journal) -> Link {
     journal.0.work.visited_nodes += 1;
     expose(node, minimum, journal);
     let next = match &node.borrow().kind {
@@ -402,7 +408,7 @@ fn last(node: &Link, minimum: f64, journal: &mut Journal) -> Link {
     next.map_or_else(|| node.clone(), |n| last(&n, minimum, journal))
 }
 
-fn refresh_path(node: &Link, minimum: f64, journal: &mut Journal) {
+fn refresh_path(node: &Link, minimum: Distance, journal: &mut Journal) {
     refresh(node, minimum, journal);
     let mut current = node.borrow().parent.upgrade();
     while let Some(node) = current {
@@ -411,7 +417,7 @@ fn refresh_path(node: &Link, minimum: f64, journal: &mut Journal) {
     }
 }
 
-fn make_head(root: &Root, is_head: bool, minimum: f64, journal: &mut Journal) {
+fn make_head(root: &Root, is_head: bool, minimum: Distance, journal: &mut Journal) {
     if let Some(root) = root {
         parent(root, None, journal);
         let node = first(root, minimum, journal);
@@ -423,15 +429,20 @@ fn make_head(root: &Root, is_head: bool, minimum: f64, journal: &mut Journal) {
     }
 }
 
-fn prefix(node: &Link, count: usize, inherited_tight: bool, minimum: f64) -> Result<f64, Error> {
-    Ok(prefix_state(node, count, inherited_tight, minimum)?.value())
+fn prefix(
+    node: &Link,
+    count: usize,
+    inherited_tight: bool,
+    minimum: Distance,
+) -> Result<i64, Error> {
+    Ok(prefix_state(node, count, inherited_tight, minimum)?.units())
 }
 
 fn prefix_state(
     node: &Link,
     count: usize,
     inherited_tight: bool,
-    minimum: f64,
+    minimum: Distance,
 ) -> Result<Distance, Error> {
     read(1, 0, 0);
     let n = node.borrow();
@@ -439,7 +450,7 @@ fn prefix_state(
         return Err(Error::InvalidItem);
     }
     if count == 0 {
-        return Ok(Distance::default());
+        return Ok(Distance::ZERO);
     }
     let is_tight = inherited_tight || n.lazy;
     if is_tight {
@@ -475,17 +486,17 @@ fn item_at(
     node: &Link,
     at: usize,
     inherited_tight: bool,
-    minimum: f64,
-) -> Result<(ItemId, f64), Error> {
+    minimum: Distance,
+) -> Result<(ItemId, i64), Error> {
     let (id, distance) = item_at_compensated(node, at, inherited_tight, minimum)?;
-    Ok((id, distance.value()))
+    Ok((id, distance.units()))
 }
 
 fn item_at_compensated(
     node: &Link,
     at: usize,
     inherited_tight: bool,
-    minimum: f64,
+    minimum: Distance,
 ) -> Result<(ItemId, Distance), Error> {
     read(1, 0, 0);
     let n = node.borrow();
@@ -499,7 +510,7 @@ fn item_at_compensated(
             Ok((
                 items[at].id,
                 if is_tight {
-                    Distance::new(minimum)
+                    minimum
                 } else {
                     items[at].distance
                 },
@@ -518,13 +529,13 @@ fn item_at_compensated(
 }
 
 /// Append node-local prefixes without exposing lazy covers or walking unrelated
-/// leaves. Combine right prefixes on return in exactly prefix_state's order.
+/// leaves.
 fn range_prefixes(
     node: &Link,
     first: usize,
     last: usize,
     inherited_tight: bool,
-    minimum: f64,
+    minimum: Distance,
     result: &mut Vec<(ItemId, Distance)>,
 ) {
     if first == last {
@@ -537,7 +548,7 @@ fn range_prefixes(
     match &n.kind {
         Kind::Leaf { records, .. } => {
             read(0, 1, last as u64);
-            let mut prefix = Distance::default();
+            let mut prefix = Distance::ZERO;
             for (rank, item) in records.iter().take(last).enumerate() {
                 prefix = if is_tight {
                     Distance::scaled(rank + 1, minimum)
@@ -578,8 +589,6 @@ fn range_prefixes(
                     }
                 }
             }
-            // A covered ancestor uses one scaled prefix, rather than combining
-            // independently rounded child products.
             if is_tight {
                 for (offset, (_, prefix)) in result[output_start..].iter_mut().enumerate() {
                     *prefix = Distance::scaled(first + offset + 1, minimum);
@@ -594,15 +603,15 @@ fn range_prefixes(
 fn compress_node(
     node: &Link,
     budget: &mut Distance,
-    minimum: f64,
+    minimum: Distance,
     journal: &mut Journal,
 ) -> Result<bool, Error> {
     journal.0.work.visited_nodes += 1;
     let excess = node.borrow().summary.excess;
-    if excess.value() == 0.0 {
+    if excess.units() == 0 {
         return Ok(false);
     }
-    if !node.borrow().summary.has_head && !budget.cmp(excess).is_lt() {
+    if !node.borrow().summary.has_head && !(*budget).cmp(excess).is_lt() {
         *budget = budget.minus(excess);
         tight(node, minimum, journal);
         return Ok(false);
@@ -622,23 +631,17 @@ fn compress_node(
                 if *has_head && i == 0 {
                     continue;
                 }
-                let gap = item.distance.minus(Distance::new(minimum));
-                if gap.cmp(Distance::default()).is_lt() {
+                let gap = item.distance.minus(minimum);
+                if gap.units() < 0 {
                     return Err(Error::Numerical);
                 }
                 if !gap.cmp(*budget).is_gt() {
                     *budget = budget.minus(gap);
-                    item.distance = Distance::new(minimum);
+                    item.distance = minimum;
                 } else {
                     item.distance = item.distance.minus(*budget);
-                    if item.distance.excess(minimum) < 0.0 {
-                        if item.distance.excess(minimum) < -1e-7 {
-                            return Err(Error::Numerical);
-                        }
-                        item.distance = Distance::new(minimum);
-                        journal.0.work.numerical_repairs += 1;
-                    }
-                    *budget = Distance::default();
+                    debug_assert!(item.distance.excess(minimum) >= 0);
+                    *budget = Distance::ZERO;
                     stopped = true;
                     break;
                 }
@@ -658,11 +661,17 @@ fn compress_node(
 /// A queue owns its root. Shallow copies are restricted to the simulator's undo.
 pub struct ItemQueue {
     root: Root,
-    minimum: f64,
+    minimum: Distance,
 }
 
 impl ItemQueue {
-    pub fn new(minimum: f64) -> Self {
+    pub fn new(minimum_units: i64) -> Self {
+        Self {
+            root: None,
+            minimum: Distance::from_units(minimum_units),
+        }
+    }
+    pub(crate) fn with_minimum(minimum: Distance) -> Self {
         Self {
             root: None,
             minimum,
@@ -680,22 +689,18 @@ impl ItemQueue {
     pub fn height(&self) -> usize {
         stats(&self.root).height
     }
-    pub fn distance_sum(&self) -> f64 {
-        stats(&self.root).distance.value()
+    pub fn distance_sum(&self) -> i64 {
+        stats(&self.root).distance.units()
     }
-    pub(crate) fn remaining_distance(&self, length: f64) -> Distance {
-        let sum = stats(&self.root).distance;
-        let mut remaining = Distance::new(length);
-        remaining.add(-sum.main);
-        remaining.add(-sum.correction);
-        remaining
+    pub(crate) fn remaining_distance(&self, length: Distance) -> Distance {
+        length.minus(stats(&self.root).distance)
     }
-    pub(crate) fn space_excess(&self, length: f64, required: f64) -> f64 {
+    pub(crate) fn space_excess(&self, length: Distance, required: Distance) -> i64 {
         self.remaining_distance(length).excess(required)
     }
-    pub(crate) fn prefix_offset(&self, count: usize, length: f64) -> Result<Distance, Error> {
-        let mut sum = if count == 0 {
-            Distance::default()
+    pub(crate) fn prefix_offset(&self, count: usize, length: Distance) -> Result<Distance, Error> {
+        let sum = if count == 0 {
+            Distance::ZERO
         } else {
             prefix_state(
                 self.root.as_ref().ok_or(Error::InvalidItem)?,
@@ -704,24 +709,22 @@ impl ItemQueue {
                 self.minimum,
             )?
         };
-        sum.add(-length);
-        Ok(sum)
+        Ok(sum.minus(length))
     }
-    pub(crate) fn translated_head_excess(&self, offset: Distance) -> Option<f64> {
+    pub(crate) fn translated_head_excess(&self, offset: Distance) -> Option<i64> {
         let root = self.root.as_ref()?;
-        // The first prefix contains just the head and respects lazy state.
         let head = prefix_state(root, 1, false, self.minimum).ok()?;
         Some(head.combine(offset).excess(self.minimum))
     }
-    pub fn excess(&self) -> f64 {
-        stats(&self.root).excess.value()
+    pub fn excess(&self) -> i64 {
+        stats(&self.root).excess.units()
     }
     pub(crate) fn excess_compensated(&self) -> Distance {
         stats(&self.root).excess
     }
     pub(crate) fn prefix_compensated(&self, count: usize) -> Result<Distance, Error> {
         if count == 0 {
-            return Ok(Distance::default());
+            return Ok(Distance::ZERO);
         }
         prefix_state(
             self.root.as_ref().ok_or(Error::InvalidItem)?,
@@ -733,19 +736,11 @@ impl ItemQueue {
     pub(crate) fn head_compensated(&self) -> Option<Distance> {
         self.prefix_compensated(1).ok()
     }
-    /// Half-cell editing uses compensated comparisons throughout. Equality
-    /// belongs to the downstream fragment at an internal boundary.
-    pub(crate) fn boundary_ordinal(
-        &self,
-        length: f64,
-        at: f64,
-        journal: &mut Journal,
-    ) -> Result<usize, Error> {
-        self.boundary_ordinal_compensated(length, Distance::new(at), journal)
-    }
+    /// Exact integer boundary cut. Equality belongs to the downstream fragment
+    /// at an internal boundary.
     pub(crate) fn boundary_ordinal_compensated(
         &self,
-        length: f64,
+        length: Distance,
         at: Distance,
         journal: &mut Journal,
     ) -> Result<usize, Error> {
@@ -753,14 +748,14 @@ impl ItemQueue {
             n: &Link,
             budget: Distance,
             tight: bool,
-            minimum: f64,
+            minimum: Distance,
             j: &mut Journal,
         ) -> usize {
             j.0.work.visited_nodes += 1;
             let n = n.borrow();
             let tight = tight || n.lazy;
             let sum = if tight {
-                Distance::new(n.summary.count as f64 * minimum)
+                Distance::scaled(n.summary.count, minimum)
             } else {
                 n.summary.distance
             };
@@ -770,15 +765,11 @@ impl ItemQueue {
             match &n.kind {
                 Kind::Leaf { records, .. } => {
                     j.0.work.visited_blocks += 1;
-                    let mut sum = Distance::default();
+                    let mut sum = Distance::ZERO;
                     let mut count = 0;
                     for r in records {
                         j.0.work.visited_items += 1;
-                        sum = sum.combine(if tight {
-                            Distance::new(minimum)
-                        } else {
-                            r.distance
-                        });
+                        sum = sum.combine(if tight { minimum } else { r.distance });
                         if sum.cmp(budget).is_gt() {
                             break;
                         }
@@ -789,7 +780,7 @@ impl ItemQueue {
                 Kind::Branch { left, right } => {
                     let a = left.borrow().summary;
                     let sum = if tight {
-                        Distance::new(a.count as f64 * minimum)
+                        Distance::scaled(a.count, minimum)
                     } else {
                         a.distance
                     };
@@ -802,30 +793,10 @@ impl ItemQueue {
             }
         }
         let Some(root) = &self.root else { return Ok(0) };
-        let mut ordinal = descend(
-            root,
-            Distance::new(length).minus(at),
-            false,
-            self.minimum,
-            journal,
-        );
-        let belongs = |i| -> Result<bool, Error> {
-            Ok(Distance::new(length)
-                .minus(self.prefix_compensated(i + 1)?)
-                .cmp(at)
-                .is_ge())
-        };
-        if ordinal > 0 && !belongs(ordinal - 1)? {
-            ordinal -= 1;
-        } else if ordinal < self.len() && belongs(ordinal)? {
-            ordinal += 1;
-        }
-        if (ordinal > 0 && !belongs(ordinal - 1)?) || (ordinal < self.len() && belongs(ordinal)?) {
-            return Err(Error::Numerical);
-        }
+        let ordinal = descend(root, length.minus(at), false, self.minimum, journal);
         Ok(ordinal)
     }
-    pub fn at(&self, at: usize) -> Result<(ItemId, f64), Error> {
+    pub fn at(&self, at: usize) -> Result<(ItemId, i64), Error> {
         item_at(
             self.root.as_ref().ok_or(Error::InvalidItem)?,
             at,
@@ -841,9 +812,9 @@ impl ItemQueue {
             self.minimum,
         )
     }
-    pub fn prefix_distance(&self, count: usize) -> Result<f64, Error> {
+    pub fn prefix_distance(&self, count: usize) -> Result<i64, Error> {
         if count == 0 {
-            return Ok(0.0);
+            return Ok(0);
         }
         prefix(
             self.root.as_ref().ok_or(Error::InvalidItem)?,
@@ -873,7 +844,7 @@ impl ItemQueue {
         }
         Ok(result)
     }
-    pub fn head_distance(&self) -> Option<f64> {
+    pub fn head_distance(&self) -> Option<i64> {
         self.at(0).ok().map(|x| x.1)
     }
     pub fn set_owner(&mut self, owner: SegmentId, journal: &mut Journal) {
@@ -883,15 +854,15 @@ impl ItemQueue {
             root.borrow_mut().owner = Some(owner);
         }
     }
-    pub fn set_head_distance(&mut self, distance: f64, journal: &mut Journal) -> Result<(), Error> {
-        self.set_head_compensated(Distance::new(distance), journal)
+    pub fn set_head_distance(&mut self, distance: i64, journal: &mut Journal) -> Result<(), Error> {
+        self.set_head_compensated(Distance::from_units(distance), journal)
     }
     pub(crate) fn set_head_compensated(
         &mut self,
         distance: Distance,
         journal: &mut Journal,
     ) -> Result<(), Error> {
-        if !distance.value().is_finite() || distance.cmp(Distance::default()).is_lt() {
+        if distance.units() < 0 {
             return Err(Error::Numerical);
         }
         let node = first(
@@ -906,16 +877,15 @@ impl ItemQueue {
         refresh_path(&node, self.minimum, journal);
         Ok(())
     }
-    pub fn subtract_head(&mut self, movement: f64, journal: &mut Journal) -> Result<(), Error> {
-        self.subtract_head_compensated(Distance::new(movement), journal)
+    pub fn subtract_head(&mut self, movement: i64, journal: &mut Journal) -> Result<(), Error> {
+        self.subtract_head_compensated(Distance::from_units(movement), journal)
     }
     pub(crate) fn subtract_head_compensated(
         &mut self,
         movement: Distance,
         journal: &mut Journal,
     ) -> Result<(), Error> {
-        let movement_value = movement.value();
-        if !movement_value.is_finite() || movement_value < 0.0 {
+        if movement.units() < 0 {
             return Err(Error::Numerical);
         }
         let node = first(
@@ -925,42 +895,20 @@ impl ItemQueue {
         );
         journal.save(&node);
         if let Kind::Leaf { records: items, .. } = &mut node.borrow_mut().kind {
-            let before = items[0].distance;
             items[0].distance = items[0].distance.minus(movement);
-            if items[0].distance.value() < 0.0 && items[0].distance.value() >= -1e-7 {
-                items[0].distance = Distance::new(0.0);
-                journal.0.work.numerical_repairs += 1;
-            }
-            if items[0].distance.value() < 0.0
-                || !items[0].distance.value().is_finite()
-                || (movement_value > 0.0
-                    && items[0].distance.main == before.main
-                    && items[0].distance.correction == before.correction)
-            {
+            if items[0].distance.units() < 0 {
                 return Err(Error::Numerical);
             }
         }
         refresh_path(&node, self.minimum, journal);
         Ok(())
     }
-    /// Translate a boundary head without discarding accumulated low-order progress.
-    pub fn shift_head_distance(
-        &mut self,
-        offset: f64,
-        tolerance: f64,
-        journal: &mut Journal,
-    ) -> Result<(), Error> {
-        self.shift_head_compensated(Distance::new(offset), tolerance, journal)
-    }
+    /// Translate a boundary head in exact integer units.
     pub(crate) fn shift_head_compensated(
         &mut self,
         offset: Distance,
-        tolerance: f64,
         journal: &mut Journal,
     ) -> Result<(), Error> {
-        if !offset.value().is_finite() {
-            return Err(Error::Numerical);
-        }
         let node = first(
             self.root.as_ref().ok_or(Error::InvalidItem)?,
             self.minimum,
@@ -969,20 +917,15 @@ impl ItemQueue {
         journal.save(&node);
         if let Kind::Leaf { records: items, .. } = &mut node.borrow_mut().kind {
             items[0].distance = items[0].distance.combine(offset);
-            let value = items[0].distance.value();
-            if !value.is_finite() || value < -tolerance {
+            if items[0].distance.units() < 0 {
                 return Err(Error::Numerical);
-            }
-            if value < 0.0 {
-                items[0].distance = Distance::new(0.0);
-                journal.numerical_repair();
             }
         }
         refresh_path(&node, self.minimum, journal);
         Ok(())
     }
-    pub fn push(&mut self, id: ItemId, distance: f64, journal: &mut Journal) -> Result<(), Error> {
-        self.push_compensated(id, Distance::new(distance), journal)
+    pub fn push(&mut self, id: ItemId, distance: i64, journal: &mut Journal) -> Result<(), Error> {
+        self.push_compensated(id, Distance::from_units(distance), journal)
     }
     pub(crate) fn push_compensated(
         &mut self,
@@ -993,10 +936,7 @@ impl ItemQueue {
         if journal.0.index.0.borrow().contains_key(&id) && !journal.0.retired.contains(&id) {
             return Err(Error::InvalidItem);
         }
-        if !distance.value().is_finite()
-            || distance.excess(0.0) < 0.0
-            || (!self.is_empty() && distance.excess(self.minimum) < 0.0)
-        {
+        if distance.units() < 0 || (!self.is_empty() && distance.excess(self.minimum) < 0) {
             return Err(Error::InsufficientSpace);
         }
         let item = Item { id, distance };
@@ -1029,7 +969,7 @@ impl ItemQueue {
         if self.is_empty() {
             return Ok(None);
         }
-        if self.head_distance() != Some(0.0) {
+        if self.head_distance() != Some(0) {
             return Err(Error::Invariant);
         }
         let node = first(self.root.as_ref().unwrap(), self.minimum, journal);
@@ -1078,15 +1018,15 @@ impl ItemQueue {
             }
         }
     }
-    pub fn compress(&mut self, movement: f64, journal: &mut Journal) -> Result<(), Error> {
-        self.compress_compensated(Distance::new(movement), journal)
+    pub fn compress(&mut self, movement: i64, journal: &mut Journal) -> Result<(), Error> {
+        self.compress_compensated(Distance::from_units(movement), journal)
     }
     pub(crate) fn compress_compensated(
         &mut self,
         movement: Distance,
         journal: &mut Journal,
     ) -> Result<(), Error> {
-        if !movement.value().is_finite() || movement.value() < 0.0 {
+        if movement.units() < 0 {
             return Err(Error::Numerical);
         }
         if let Some(root) = &self.root {
@@ -1123,7 +1063,7 @@ impl ItemQueue {
         if back.is_empty() {
             return Ok(front);
         }
-        if back.translated_head_excess(Distance::default()).unwrap() < 0.0 {
+        if back.translated_head_excess(Distance::ZERO).unwrap() < 0 {
             return Err(Error::InsufficientSpace);
         }
         let minimum = front.minimum;
@@ -1138,22 +1078,14 @@ impl ItemQueue {
         }
         Ok(Self { root, minimum })
     }
-    /// Single descent, followed by at most one local boundary correction using
-    /// the exact position-query summation order.
-    pub fn cut_ordinal(&self, length: f64, at: f64, journal: &mut Journal) -> Result<usize, Error> {
-        let Some(root) = &self.root else { return Ok(0) };
-        let mut ordinal = threshold(root, length - at, false, self.minimum, journal);
-        let belongs =
-            |i: usize| -> Result<bool, Error> { Ok(length - self.prefix_distance(i + 1)? >= at) };
-        if ordinal > 0 && !belongs(ordinal - 1)? {
-            ordinal -= 1;
-        } else if ordinal < self.len() && belongs(ordinal)? {
-            ordinal += 1;
-        }
-        if (ordinal > 0 && !belongs(ordinal - 1)?) || (ordinal < self.len() && belongs(ordinal)?) {
-            return Err(Error::Numerical);
-        }
-        Ok(ordinal)
+    /// Exact integer single descent for segment cuts.
+    pub(crate) fn cut_ordinal(
+        &self,
+        length: Distance,
+        at: Distance,
+        journal: &mut Journal,
+    ) -> Result<usize, Error> {
+        self.boundary_ordinal_compensated(length, at, journal)
     }
     /// Explicit full diagnostic; never called on the frame/edit hot path.
     pub fn validate(&self) -> Result<(), Error> {
@@ -1175,68 +1107,15 @@ impl ItemQueue {
     }
 }
 
-fn remove_empty_first(node: Link, minimum: f64, journal: &mut Journal) -> Root {
+fn remove_empty_first(node: Link, minimum: Distance, journal: &mut Journal) -> Root {
     avl_rope::remove_first(&mut ItemStructure { minimum, journal }, node)
-}
-
-fn threshold(
-    node: &Link,
-    budget: f64,
-    inherited_tight: bool,
-    minimum: f64,
-    journal: &mut Journal,
-) -> usize {
-    journal.0.work.visited_nodes += 1;
-    let n = node.borrow();
-    let is_tight = inherited_tight || n.lazy;
-    let sum = if is_tight {
-        n.summary.count as f64 * minimum
-    } else {
-        n.summary.distance.value()
-    };
-    if sum <= budget {
-        return n.summary.count;
-    }
-    match &n.kind {
-        Kind::Leaf { records: items, .. } => {
-            journal.0.work.visited_blocks += 1;
-            let mut sum = Distance::default();
-            let mut count = 0;
-            for item in items {
-                journal.0.work.visited_items += 1;
-                sum = sum.combine(if is_tight {
-                    Distance::new(minimum)
-                } else {
-                    item.distance
-                });
-                if sum.value() > budget {
-                    break;
-                }
-                count += 1;
-            }
-            count
-        }
-        Kind::Branch { left, right } => {
-            let a = if is_tight {
-                left.borrow().summary.count as f64 * minimum
-            } else {
-                left.borrow().summary.distance.value()
-            };
-            if a > budget {
-                threshold(left, budget, is_tight, minimum, journal)
-            } else {
-                left.borrow().summary.count
-                    + threshold(right, budget - a, is_tight, minimum, journal)
-            }
-        }
-    }
 }
 
 fn validate_node(
     node: &Link,
     expected_parent: Option<&Link>,
     inherited_tight: bool,
-    minimum: f64,
+    minimum: Distance,
     leaves: &mut Vec<(usize, bool)>,
 ) -> Result<Summary, Error> {
     let n = node.borrow();
@@ -1255,19 +1134,9 @@ fn validate_node(
         } => {
             leaves.push((items.len(), *has_head));
             for (i, item) in items.iter().enumerate() {
-                let distance = if is_tight {
-                    minimum
-                } else {
-                    item.distance.value()
-                };
-                if !distance.is_finite()
-                    || distance < 0.0
-                    || ((!*has_head || i > 0)
-                        && if is_tight {
-                            false
-                        } else {
-                            item.distance.excess(minimum) < 0.0
-                        })
+                let distance = if is_tight { minimum } else { item.distance };
+                if distance.units() < 0
+                    || ((!*has_head || i > 0) && !is_tight && item.distance.excess(minimum) < 0)
                 {
                     return Err(Error::Numerical);
                 }
@@ -1282,14 +1151,14 @@ fn validate_node(
                     distance_sum(items.iter())
                 },
                 excess: if is_tight {
-                    Distance::default()
+                    Distance::ZERO
                 } else {
                     items
                         .iter()
                         .enumerate()
                         .filter(|(i, _)| !(*has_head && *i == 0))
-                        .fold(Distance::default(), |sum, (_, x)| {
-                            sum.combine(x.distance.minus(Distance::new(minimum)))
+                        .fold(Distance::ZERO, |sum, (_, x)| {
+                            sum.combine(x.distance.minus(minimum))
                         })
                 },
                 has_head: *has_head,
@@ -1315,8 +1184,7 @@ fn validate_node(
         || actual.count != n.summary.count
         || actual.blocks != n.summary.blocks
         || (!inherited_tight
-            && ((actual.distance.value() - n.summary.distance.value()).abs() > 1e-8
-                || actual.excess.minus(n.summary.excess).value().abs() > 1e-15))
+            && (actual.distance != n.summary.distance || actual.excess != n.summary.excess))
     {
         return Err(Error::Invariant);
     }
@@ -1327,17 +1195,19 @@ fn validate_node(
 mod seam_tests {
     use super::*;
 
+    const MIN: Distance = Distance::from_units(960_000);
+
     #[test]
-    fn sequential_prefixes_preserve_compensation_and_lazy_tree_state() {
+    fn sequential_prefixes_preserve_exact_units_and_lazy_tree_state() {
         let index = Index::default();
         let mut journal = Journal::new(index);
         let mut next = 0;
         let queue = built(&[64; 16], &mut next, &mut journal);
         let root = queue.root.as_ref().unwrap();
         if let Kind::Branch { right, .. } = &root.borrow().kind {
-            tight(right, 0.25, &mut journal);
+            tight(right, MIN, &mut journal);
         }
-        refresh(root, 0.25, &mut journal);
+        refresh(root, MIN, &mut journal);
         journal.commit();
         let mut original = Vec::new();
         records(root, false, &mut original);
@@ -1351,18 +1221,14 @@ mod seam_tests {
             let expected: Vec<_> = (first..last)
                 .map(|rank| {
                     let prefix = queue.prefix_compensated(rank + 1).unwrap();
-                    (
-                        queue.at(rank).unwrap().0,
-                        prefix.main.to_bits(),
-                        prefix.correction.to_bits(),
-                    )
+                    (queue.at(rank).unwrap().0, prefix.units())
                 })
                 .collect();
             let actual: Vec<_> = queue
                 .range_prefixes(first, last)
                 .unwrap()
                 .into_iter()
-                .map(|(id, prefix)| (id, prefix.main.to_bits(), prefix.correction.to_bits()))
+                .map(|(id, prefix)| (id, prefix.units()))
                 .collect();
             assert_eq!(actual, expected, "range {first}..{last}");
         }
@@ -1387,18 +1253,14 @@ mod seam_tests {
             }
         }
     }
-    fn records(node: &Link, inherited: bool, result: &mut Vec<(ItemId, u64, u64)>) {
+    fn records(node: &Link, inherited: bool, result: &mut Vec<(ItemId, i64)>) {
         let n = node.borrow();
         let covered = inherited || n.lazy;
         match &n.kind {
             Kind::Leaf { records: items, .. } => {
                 for item in items {
-                    let d = if covered {
-                        Distance::new(0.25)
-                    } else {
-                        item.distance
-                    };
-                    result.push((item.id, d.main.to_bits(), d.correction.to_bits()));
+                    let d = if covered { MIN } else { item.distance };
+                    result.push((item.id, d.units()));
                 }
             }
             Kind::Branch { left, right } => {
@@ -1415,29 +1277,21 @@ mod seam_tests {
                 *next += 1;
                 items.push_back(Item {
                     id: ItemId(*next),
-                    distance: Distance {
-                        main: 0.25 + 1e-9,
-                        correction: 1e-18,
-                    },
+                    distance: Distance::from_units(MIN.units() + 7),
                 });
             }
-            let node = leaf(items, block == 0, 0.25, journal);
-            // Some seam and outside leaves carry pending covers. Others retain
-            // a nonzero correction which repacking must copy bit for bit.
+            let node = leaf(items, block == 0, MIN, journal);
             if block > 0 && block % 2 == 0 {
-                tight(&node, 0.25, journal);
+                tight(&node, MIN, journal);
             }
-            root = join_roots(root, Some(node), 0.25, journal);
+            root = join_roots(root, Some(node), MIN, journal);
         }
-        make_head(&root, true, 0.25, journal);
-        ItemQueue {
-            root,
-            minimum: 0.25,
-        }
+        make_head(&root, true, MIN, journal);
+        ItemQueue { root, minimum: MIN }
     }
 
     #[test]
-    fn exact_four_leaf_window_preserves_outside_nodes_and_compensation() {
+    fn exact_four_leaf_window_preserves_outside_nodes_and_units() {
         for (front_sizes, back_sizes, expected) in [
             (vec![1], vec![1], vec![2]),
             (vec![32, 1], vec![1, 32], vec![33, 33]),

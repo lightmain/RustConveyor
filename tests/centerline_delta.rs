@@ -264,18 +264,17 @@ fn cycle_guards_are_stable_local_and_removed_when_opened() {
 }
 
 #[test]
-fn exact_and_adjacent_ulp_center_boundaries_use_old_arm_ownership() {
-    for progress in [
-        f64::from_bits(0.5f64.to_bits() - 1),
-        0.5,
-        f64::from_bits(0.5f64.to_bits() + 1),
-    ] {
+fn exact_and_adjacent_unit_center_boundaries_use_old_arm_ownership() {
+    let config = Config::default();
+    let half = config.half_cell_units().unwrap();
+    for units in [half - 1, half, half + 1] {
+        let progress = config.units_to_meters(units);
         let mut sim = line(2);
         sim.seed_grid_items(&[(cell(0).position, progress)])
             .unwrap();
         let item = sim.export().unwrap()[0].0;
         let outgoing = sim.grid_location(item).unwrap().progress >= 0.5;
-        assert_eq!(outgoing, progress >= 0.5);
+        assert_eq!(outgoing, units >= half);
         let after = Cell::ordinary(cell(0).position, D::West, D::South);
         sim.apply_centerline_delta(change(Some(cell(0)), Some(after)), None)
             .unwrap();
@@ -286,15 +285,13 @@ fn exact_and_adjacent_ulp_center_boundaries_use_old_arm_ownership() {
 }
 
 #[test]
-fn repeated_local_edits_preserve_compensated_sub_ulp_motion() {
-    let mut sim = Simulator::new(Config {
-        speed: 1e-14,
-        ..Config::default()
-    })
-    .unwrap();
+fn repeated_local_edits_preserve_exact_single_unit_motion() {
+    let config = Config::fixed(3_840_000, 1, 960_000);
+    let mut sim = Simulator::new(config).unwrap();
     sim.rebuild_centerlines(&(0..4).map(cell).collect::<Vec<_>>(), &[])
         .unwrap();
-    sim.seed_grid_items(&[(cell(0).position, 0.5 - 2e-14)])
+    let half = config.half_cell_units().unwrap();
+    sim.seed_grid_items(&[(cell(0).position, config.units_to_meters(half - 2))])
         .unwrap();
     let item = sim.export().unwrap()[0].0;
     let before = sim.grid_point(item).unwrap();
@@ -308,7 +305,7 @@ fn repeated_local_edits_preserve_compensated_sub_ulp_motion() {
     let after = sim.grid_point(item).unwrap();
     assert!(after[0] > 0.5);
     assert!(
-        (after[0] - before[0] - 800.0e-14 / 60.0).abs() < 2e-16,
+        (after[0] - before[0] - config.units_to_meters(800)).abs() < 1e-15,
         "{before:?} -> {after:?}"
     );
     sim.validate().unwrap();
@@ -317,11 +314,7 @@ fn repeated_local_edits_preserve_compensated_sub_ulp_motion() {
 #[test]
 fn reserved_merge_failure_stops_combined_edit_and_fresh_replay_matches() {
     let setup = || {
-        let mut sim = Simulator::new(Config {
-            dt: 0.25,
-            ..Config::default()
-        })
-        .unwrap();
+        let mut sim = Simulator::new(Config::from_metric(1.0, 0.25, 0.25).unwrap()).unwrap();
         let a = Coord { x: -1, y: 0 };
         let b = Coord { x: 0, y: -1 };
         let j = Coord { x: 0, y: 0 };

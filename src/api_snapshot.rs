@@ -1,17 +1,21 @@
 //! Versioned little-endian logical checkpoints. No pointers or engine data.
+//!
+//! - `RCNV v3` (native): exact fixed-point integer units (`units_per_meter`,
+//!   `step`, `minimum`, segment/piece lengths, and item gaps).
+//! - `RCNV v1` / `v2` (legacy read-only compatibility): quantized into
+//!   fixed-point units via [`Config::from_metric`].
 use super::*;
 use crate::distance::Distance;
 use crate::ports::{Input, Output};
 
-const MAGIC: &[u8; 8] = b"RCNV\x01\0\0\0";
-const WEIGHTED_MAGIC: &[u8; 8] = b"RCNV\x02\0\0\0";
+const MAGIC_V1: &[u8; 8] = b"RCNV\x01\0\0\0";
+const MAGIC_V2: &[u8; 8] = b"RCNV\x02\0\0\0";
+const MAGIC_V3: &[u8; 8] = b"RCNV\x03\0\0\0";
+
 struct Writer(Vec<u8>);
 impl Writer {
     fn u64(&mut self, value: u64) {
         self.0.extend(value.to_le_bytes());
-    }
-    fn f64(&mut self, value: f64) {
-        self.u64(value.to_bits());
     }
     fn port(&mut self, kind: u64, key: u64, slot: u64) {
         self.u64(kind);
@@ -68,12 +72,11 @@ impl Network {
     /// never performed implicitly by a tick or range query.
     pub fn snapshot(&self) -> Result<Vec<u8>, Error> {
         self.sim.ensure_running()?;
-        let extended = !self.paths.is_empty() || !self.routes.is_empty();
-        let mut out = Writer(if extended { WEIGHTED_MAGIC } else { MAGIC }.to_vec());
+        let mut out = Writer(MAGIC_V3.to_vec());
         let config = self.config();
-        out.f64(config.speed);
-        out.f64(config.dt);
-        out.f64(config.minimum);
+        out.u64(config.units_per_meter);
+        out.u64(config.step);
+        out.u64(config.minimum);
         let stats = self.stats();
         for value in [
             stats.frame,
@@ -92,7 +95,7 @@ impl Network {
         for id in self.sim.active_ids() {
             let o = self.sim.object(id)?;
             out.u64(self.key(id)?.0);
-            out.f64(o.metric_length());
+            out.u64(o.length_units());
             out.u64(o.input_count() as u64);
             out.u64(o.output_count() as u64);
             out.u64(o.priority as u64);
@@ -135,54 +138,62 @@ impl Network {
             for rank in 0..o.queue.len() {
                 let (item, gap) = o.queue.at_compensated(rank)?;
                 out.u64(item.0);
-                out.f64(gap.main);
-                out.f64(gap.correction);
+                out.u64(gap.to_u64()?);
             }
         }
-        if extended {
-            let routes: Vec<_> = self
-                .routes
-                .keys()
-                .map(|&item| {
-                    self.entry_route(item)
-                        .map(|route| route.map(|route| (item, route)))
-                })
-                .collect::<Result<Vec<_>, _>>()?
-                .into_iter()
-                .flatten()
-                .collect();
-            out.u64(routes.len() as u64);
-            for (item, route) in routes {
-                out.u64(item.0);
-                out.u64(route.segment.0);
-                out.u64(route.input as u64);
-            }
-            let records = self.paths.records();
-            out.u64(records.len() as u64);
-            for (key, pieces) in records {
-                out.u64(key.0);
-                out.u64(pieces.len() as u64);
-                for piece in pieces {
-                    out.u64(piece.id.0);
-                    out.f64(piece.length);
-                }
+        let routes: Vec<_> = self
+            .routes
+            .keys()
+            .map(|&item| {
+                self.entry_route(item)
+                    .map(|route| route.map(|route| (item, route)))
+            })
+            .collect::<Result<Vec<_>, _>>()?
+            .into_iter()
+            .flatten()
+            .collect();
+        out.u64(routes.len() as u64);
+        for (item, route) in routes {
+            out.u64(item.0);
+            out.u64(route.segment.0);
+            out.u64(route.input as u64);
+        }
+        let records = self.paths.records();
+        out.u64(records.len() as u64);
+        for (key, pieces) in records {
+            out.u64(key.0);
+            out.u64(pieces.len() as u64);
+            for piece in pieces {
+                out.u64(piece.id.0);
+                out.u64(piece.length.to_u64()?);
             }
         }
         Ok(out.0)
     }
+
     /// Builds and validates a separate instance. The caller replaces its active
     /// instance only after this succeeds; malformed input cannot mutate it.
     pub fn restore(bytes: &[u8]) -> Result<Self, Error> {
-        let weighted = bytes.get(..8) == Some(WEIGHTED_MAGIC.as_slice());
-        if !weighted && bytes.get(..8) != Some(MAGIC.as_slice()) {
-            return Err(Error::InvalidConfig);
-        }
+        let version = match bytes.get(..8) {
+            Some(m) if m == MAGIC_V3.as_slice() => 3u32,
+            Some(m) if m == MAGIC_V2.as_slice() => 2u32,
+            Some(m) if m == MAGIC_V1.as_slice() => 1u32,
+            _ => return Err(Error::InvalidConfig),
+        };
         let mut input = Reader { bytes, at: 8 };
-        let mut net = Self::new(Config {
-            speed: input.f64()?,
-            dt: input.f64()?,
-            minimum: input.f64()?,
-        })?;
+        let config = if version >= 3 {
+            Config {
+                units_per_meter: input.u64()?,
+                step: input.u64()?,
+                minimum: input.u64()?,
+            }
+        } else {
+            let speed = input.f64()?;
+            let dt = input.f64()?;
+            let minimum = input.f64()?;
+            Config::from_metric(speed, dt, minimum)?
+        };
+        let mut net = Self::new(config)?;
         let frame = input.u64()?;
         let initial = input.u64()?;
         let produced = input.u64()?;
@@ -200,7 +211,11 @@ impl Network {
         let mut records = Vec::with_capacity(count);
         for _ in 0..count {
             let key = SegmentKey(input.u64()?);
-            let length = input.f64()?;
+            let length_units = if version >= 3 {
+                input.u64()?
+            } else {
+                config.meters_to_units(input.f64()?)?
+            };
             let entry = match input.u64()? {
                 1 => EntryPolicy::Single,
                 2 => EntryPolicy::Merge,
@@ -239,40 +254,39 @@ impl Network {
             for port in &mut outputs {
                 *port = input.port()?;
             }
-            net.add_segment(
-                SegmentSpec {
-                    key,
-                    length,
-                    entry,
-                    exit,
-                },
-                &[],
-            )?;
+            net.add_segment_gap_units(key, length_units, entry, exit, &[])?;
             let id = net.id(key)?;
-            let item_count = input.bounded_count(24)?;
+            let item_bytes = if version >= 3 { 16 } else { 24 };
+            let item_count = input.bounded_count(item_bytes)?;
             let mut journal = Journal::new(net.sim.index.clone());
             let o = net.sim.objects.get_mut(&id).unwrap();
             for _ in 0..item_count {
                 let item = ItemId(input.u64()?);
-                let gap = Distance {
-                    main: input.f64()?,
-                    correction: input.f64()?,
+                let gap_units = if version >= 3 {
+                    input.u64()?
+                } else {
+                    let main = input.f64()?;
+                    let correction = input.f64()?;
+                    config
+                        .meters_to_units(main + correction)
+                        .map_err(|_| Error::InvalidItem)?
                 };
-                if item.0 == 0 || item.0 > last_item || !gap.value().is_finite() {
+                if item.0 == 0 || item.0 > last_item {
                     return Err(Error::InvalidItem);
                 }
+                let gap = Distance::from_u64(gap_units).map_err(|_| Error::InvalidItem)?;
                 o.queue.push_compensated(item, gap, &mut journal)?;
             }
+            let length_dist = Distance::from_u64(length_units)?;
             if o.queue
-                .remaining_distance(length)
-                .cmp(Distance::default())
+                .remaining_distance(length_dist)
+                .cmp(Distance::ZERO)
                 .is_lt()
             {
                 return Err(Error::InsufficientSpace);
             }
             o.queue.set_owner(id, &mut journal);
             journal.commit();
-            // Update the previously empty segment without rescanning the world.
             let blocks = o.queue.blocks();
             let height = o.queue.height();
             net.sim.scalars.stats.initial += item_count as u64;
@@ -297,7 +311,7 @@ impl Network {
                 levels,
             });
         }
-        if weighted {
+        if version >= 2 {
             let route_count = input.bounded_count(24)?;
             for _ in 0..route_count {
                 let item = ItemId(input.u64()?);
@@ -320,22 +334,28 @@ impl Network {
             }
             for _ in 0..path_count {
                 let key = SegmentKey(input.u64()?);
-                let spec = net.segment_spec(key)?;
+                let seg_length_units = net.segment_length_units(key)?;
                 if net.paths.contains(key) {
                     return Err(Error::DuplicateKey);
                 }
                 let piece_count = input.bounded_count(16)?;
                 let mut pieces = Vec::with_capacity(piece_count);
                 for _ in 0..piece_count {
-                    pieces.push(PieceSpec {
-                        id: PieceId(input.u64()?),
-                        length: input.f64()?,
+                    let piece_id = PieceId(input.u64()?);
+                    let piece_len_units = if version >= 3 {
+                        input.u64()?
+                    } else {
+                        config.meters_to_units(input.f64()?)?
+                    };
+                    pieces.push(path::PieceRecord {
+                        id: piece_id,
+                        length: Distance::from_u64(piece_len_units)?,
                     });
                 }
-                let length = net.paths.preflight(&pieces, item_limit)?.value();
-                // Metric endpoints are binary64. Weighted aggregates retain the
-                // low-order sum; cut subtraction can differ by a few ULPs.
-                if (length - spec.length).abs() > 8.0 * f64::EPSILON * spec.length.max(1.0) {
+                let total =
+                    net.paths
+                        .preflight_units(&pieces, item_limit, config.units_per_meter)?;
+                if total.units() as u64 != seg_length_units {
                     return Err(Error::InvalidConfig);
                 }
                 net.paths.build(key, &pieces);
@@ -344,8 +364,6 @@ impl Network {
         if input.at != bytes.len() || last_segment < count as u32 {
             return Err(Error::InvalidConfig);
         }
-        // Reconstruct connections from outputs, then validate reciprocal input
-        // records, including inactive slots. Never trust a one-sided link.
         for record in &records {
             for (slot, &(kind, target, port)) in record.outputs.iter().enumerate() {
                 match kind {

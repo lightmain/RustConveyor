@@ -16,7 +16,7 @@ impl Simulator {
         for (&id, o) in &self.objects {
             if let Some(path) = o.line_path() {
                 path.validate()?;
-                if path.is_empty() || self.config.minimum > o.metric_length() {
+                if path.is_empty() || self.config.minimum > o.length_units() {
                     return Err(Error::Invariant);
                 }
                 total += path.len();
@@ -64,7 +64,7 @@ impl Simulator {
         &self,
         queue: impl Fn(SegmentId) -> Option<&'a ItemQueue>,
     ) -> Result<(), Error> {
-        let minimum = Distance::new(self.config.minimum);
+        let minimum = self.config.minimum_distance();
         for (&id, o) in &self.objects {
             if !o.is_centerline() {
                 continue;
@@ -92,7 +92,7 @@ impl Simulator {
                     if (down.entry.is_merge() || !o.exit.is_split())
                         && let Some(tail) = queue(segment).filter(|q| !q.is_empty())
                         && head
-                            .combine(tail.remaining_distance(down.metric_length()))
+                            .combine(tail.remaining_distance(down.length_distance()))
                             .cmp(minimum)
                             .is_lt()
                     {
@@ -120,15 +120,11 @@ impl Simulator {
     }
 
     pub(super) fn line_position(o: &Object, distance: Distance) -> (Distance, usize) {
-        let position = Distance::new(o.metric_length())
-            .minus(distance)
-            .max(Distance::default())
-            .min(Distance::new(o.metric_length()));
+        let total = o.length_distance();
+        let position = total.minus(distance).max(Distance::ZERO).min(total);
         let count = o.line_path().unwrap().len();
-        let mut rank = ((position.value() * 2.0).floor() as usize).min(count - 1);
-        if position.cmp(Distance::new(rank as f64 * 0.5)).is_lt() {
-            rank = rank.saturating_sub(1);
-        }
+        let half = (o.units_per_meter / 2) as i64;
+        let rank = ((position.units() / half) as usize).min(count - 1);
         (position, rank)
     }
 
@@ -137,10 +133,9 @@ impl Simulator {
         let o = self.object(owner)?;
         let lines = o.line_path().ok_or(Error::InvalidCell)?;
         let (position, rank) = Self::line_position(o, distance);
-        Ok(lines
-            .arm_at(rank)?
-            .arm
-            .point(position.minus(Distance::new(rank as f64 * 0.5)).value()))
+        let half = (o.units_per_meter / 2) as i64;
+        let local = (position.units() - rank as i64 * half) as f64 / o.units_per_meter as f64;
+        Ok(lines.arm_at(rank)?.arm.point(local))
     }
 
     /// Explicit initialization/import/reference reconstruction. Linear or
@@ -148,9 +143,10 @@ impl Simulator {
     /// Preserves surviving arm and item identities when importing a new world.
     pub fn rebuild_centerlines(&mut self, cells: &[Cell], sources: &[Coord]) -> Result<(), Error> {
         self.ensure_running()?;
+        let half = self.config.half_cell_units()?;
         if self.objects.values().any(|o| !o.is_centerline())
-            || self.config.minimum > 0.5
-            || self.config.speed * self.config.dt >= 0.5
+            || self.config.minimum > half
+            || self.config.step >= half
         {
             return Err(Error::InvalidConfig);
         }
@@ -259,8 +255,9 @@ impl Simulator {
             let id = next.segment_id()?;
             let mut o = Object::ordinary(
                 path.len().div_ceil(2) as u32,
-                ItemQueue::new(self.config.minimum),
+                ItemQueue::with_minimum(self.config.minimum_distance()),
                 LogicalKey(id.0 as u128),
+                self.config.units_per_meter,
             );
             let head = path[0];
             let tail = *path.last().unwrap();
@@ -389,7 +386,7 @@ impl Simulator {
                         rank: new_rank,
                     } = next.locate_arm(arm_id)?;
                     let mut translated = position;
-                    translated.add((new_rank as f64 - rank as f64) * 0.5);
+                    translated.add((new_rank as i64 - rank as i64) * half as i64);
                     items.push((item, segment, translated));
                 }
             }
@@ -472,7 +469,12 @@ impl Simulator {
         progress: f64,
     ) -> Result<(SegmentId, Distance), Error> {
         let cell = self.cell_at(coord).ok_or(Error::InvalidCell)?.1;
-        let incoming = progress < 0.5;
+        let half = self.config.half_cell_units()? as i64;
+        let progress_units = self
+            .config
+            .meters_to_units(progress)
+            .map_err(|_| Error::InvalidCell)? as i64;
+        let incoming = progress_units < half;
         let side = if incoming {
             cell.inputs[0]
         } else {
@@ -485,8 +487,14 @@ impl Simulator {
             incoming,
         }];
         let ArmLocation { segment, rank } = self.locate_arm(arm)?;
-        let mut position = Distance::new(rank as f64 * 0.5);
-        position.add(if incoming { progress } else { progress - 0.5 });
+        let position = Distance::from_units(
+            rank as i64 * half
+                + if incoming {
+                    progress_units
+                } else {
+                    progress_units - half
+                },
+        );
         Ok((segment, position))
     }
 
@@ -497,6 +505,7 @@ impl Simulator {
         if self.stats().frame != 0 || self.stats().items != 0 || self.stats().initial != 0 {
             return Err(Error::InvalidConfig);
         }
+        let half = self.config.half_cell_units()?;
         let last = self
             .scalars
             .last_item
@@ -507,10 +516,17 @@ impl Simulator {
             if !progress.is_finite() || !(0.0..=0.5).contains(&progress) {
                 return Err(Error::InvalidCell);
             }
+            let progress_units = self
+                .config
+                .meters_to_units(progress)
+                .map_err(|_| Error::InvalidCell)?;
+            if progress_units > half {
+                return Err(Error::InvalidCell);
+            }
             let arm_id = *self.grid.arms.get(&arm).ok_or(Error::InvalidCell)?;
             let at = self.locate_arm(arm_id)?;
-            let mut position = Distance::new(at.rank as f64 * 0.5);
-            position.add(progress);
+            let position =
+                Distance::from_units(at.rank as i64 * half as i64 + progress_units as i64);
             positioned.push((
                 ItemId(self.scalars.last_item + i as u64 + 1),
                 at.segment,
@@ -538,6 +554,8 @@ impl Simulator {
     }
 
     pub(super) fn prepare_center_holds(&mut self, tx: &mut Transaction) -> Result<(), Error> {
+        let min_dist = self.config.minimum_distance();
+        let step_dist = self.config.step_distance();
         let ids: Vec<_> = self
             .active_ids()
             .filter(|&id| {
@@ -558,12 +576,12 @@ impl Simulator {
                             .and_then(|i| i.source())
                             .is_some_and(|(s, _)| s == owner)
                         {
-                            return distance.cmp(Distance::new(self.config.minimum)).is_lt();
+                            return distance.cmp(min_dist).is_lt();
                         }
                         owner == id
-                            && Distance::new(o.metric_length())
+                            && o.length_distance()
                                 .minus(distance)
-                                .cmp(Distance::default())
+                                .cmp(Distance::ZERO)
                                 .is_le()
                     })
             });
@@ -576,8 +594,8 @@ impl Simulator {
                     o.input_count(),
                     o.priority,
                     &o.merge_levels,
-                    Distance::new(self.config.minimum),
-                    Distance::new(self.config.speed * self.config.dt),
+                    min_dist,
+                    step_dist,
                 );
                 if let Some(slot) = slot {
                     let (source, _) = o.inputs[slot].source().unwrap();

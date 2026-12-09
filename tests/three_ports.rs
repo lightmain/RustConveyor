@@ -5,11 +5,7 @@ use rust_conveyor::topology::{Edit, EditResult};
 use rust_conveyor::{Error, LogicalKey, SegmentId};
 
 fn world() -> Simulator {
-    let mut s = Simulator::new(Config {
-        dt: 0.25,
-        ..Config::default()
-    })
-    .unwrap();
+    let mut s = Simulator::new(Config::from_metric(1.0, 0.25, 0.25).unwrap()).unwrap();
     s.capture_diagnostics(true);
     s
 }
@@ -359,7 +355,7 @@ fn grid_three_ports_obey_four_sides_and_delete_disconnects_all_three_neighbors()
 #[test]
 fn editing_internal_three_port_devices_preserves_path_ids_and_item_positions() {
     let mut s = Simulator::new(Config {
-        speed: 0.0,
+        step: 0,
         ..Config::default()
     })
     .unwrap();

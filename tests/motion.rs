@@ -2,30 +2,34 @@ use rust_conveyor::ItemId;
 use rust_conveyor::item_queue::{Index, ItemQueue, Journal};
 use rust_conveyor::segment::advance;
 
+const SCALE: i64 = 3_840_000;
+const MIN: i64 = 960_000;
+const STEP: i64 = 64_000;
+
 #[test]
 fn remaining_movement_after_output_and_blocked_compression() {
     let index = Index::default();
-    let mut q = ItemQueue::new(0.25);
+    let mut q = ItemQueue::new(MIN);
     let mut tx = Journal::new(index.clone());
-    q.push(ItemId(1), 0.005, &mut tx).unwrap();
-    q.push(ItemId(2), 0.5, &mut tx).unwrap();
+    q.push(ItemId(1), 19_200, &mut tx).unwrap();
+    q.push(ItemId(2), 2 * MIN, &mut tx).unwrap();
     tx.commit();
     let mut tx = Journal::new(index);
-    let departed = advance(&mut q, 1.0 / 60.0, 1, &mut tx).unwrap();
+    let departed = advance(&mut q, STEP, 1, &mut tx).unwrap();
     assert_eq!(departed, vec![ItemId(1)]);
-    assert!((q.head_distance().unwrap() - (0.5 - (1.0 / 60.0 - 0.005))).abs() < 1e-14);
+    assert_eq!(q.head_distance().unwrap(), 2 * MIN - (STEP - 19_200));
     tx.commit();
 }
 
 #[test]
 fn already_at_head_can_leave_with_zero_movement() {
     let index = Index::default();
-    let mut q = ItemQueue::new(0.25);
+    let mut q = ItemQueue::new(MIN);
     let mut tx = Journal::new(index.clone());
-    q.push(ItemId(1), 0.0, &mut tx).unwrap();
+    q.push(ItemId(1), 0, &mut tx).unwrap();
     tx.commit();
     let mut tx = Journal::new(index);
-    assert_eq!(advance(&mut q, 0.0, 1, &mut tx).unwrap(), vec![ItemId(1)]);
+    assert_eq!(advance(&mut q, 0, 1, &mut tx).unwrap(), vec![ItemId(1)]);
     tx.commit();
 }
 
@@ -34,15 +38,15 @@ fn randomized_motion_matches_individual_reference() {
     let mut seed = 129u64;
     for case in 0..80 {
         let index = Index::default();
-        let mut q = ItemQueue::new(0.25);
+        let mut q = ItemQueue::new(MIN);
         let mut tx = Journal::new(index.clone());
         let mut distances = vec![];
         for i in 0..100 {
             seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
             let distance = if i == 0 {
-                0.0
+                0
             } else {
-                0.25 + (seed >> 32) as f64 / u32::MAX as f64 * 0.05
+                MIN + ((seed >> 32) % 192_000) as i64
             };
             q.push(ItemId(i + 1), distance, &mut tx).unwrap();
             distances.push((ItemId(i + 1), distance));
@@ -50,7 +54,7 @@ fn randomized_motion_matches_individual_reference() {
         tx.commit();
         for frame in 0..500 {
             let quota = usize::from((frame + case) % 11 < 5);
-            let delta = 1.0 / 60.0;
+            let delta = STEP;
             let mut remaining = delta;
             let mut expected_departed = vec![];
             while !distances.is_empty() {
@@ -59,14 +63,14 @@ fn randomized_motion_matches_individual_reference() {
                     break;
                 }
                 remaining -= distances[0].1;
-                distances[0].1 = 0.0;
+                distances[0].1 = 0;
                 if expected_departed.len() < quota {
                     expected_departed.push(distances.remove(0).0);
                 } else {
                     for item in distances.iter_mut().skip(1) {
-                        let gap = item.1 - 0.25;
+                        let gap = item.1 - MIN;
                         if gap <= remaining {
-                            item.1 = 0.25;
+                            item.1 = MIN;
                             remaining -= gap;
                         } else {
                             item.1 -= remaining;
@@ -86,8 +90,8 @@ fn randomized_motion_matches_individual_reference() {
             for (i, &(id, distance)) in distances.iter().enumerate() {
                 let actual = q.at(i).unwrap();
                 assert_eq!(actual.0, id);
-                assert!(
-                    (actual.1 - distance).abs() < 1e-10,
+                assert_eq!(
+                    actual.1, distance,
                     "seed {seed}, case {case}, frame {frame}, item {i}"
                 );
             }
@@ -97,16 +101,17 @@ fn randomized_motion_matches_individual_reference() {
 }
 
 #[test]
-fn millions_of_head_updates_keep_compensated_progress() {
+fn millions_of_head_updates_keep_exact_fixed_point_progress() {
     let index = Index::default();
-    let mut q = ItemQueue::new(0.25);
+    let mut q = ItemQueue::new(MIN);
     let mut tx = Journal::new(index.clone());
-    q.push(ItemId(1), (1u64 << 30) as f64, &mut tx).unwrap();
+    let initial = (1i64 << 30) * SCALE;
+    q.push(ItemId(1), initial, &mut tx).unwrap();
     tx.commit();
-    for _ in 0..1000000 {
+    for _ in 0..1_000_000 {
         let mut tx = Journal::new(index.clone());
-        advance(&mut q, 1.0 / 60.0, 0, &mut tx).unwrap();
+        advance(&mut q, STEP, 0, &mut tx).unwrap();
         tx.commit();
     }
-    assert!((q.head_distance().unwrap() - ((1u64 << 30) as f64 - 1000000.0 / 60.0)).abs() < 1e-7);
+    assert_eq!(q.head_distance().unwrap(), initial - 1_000_000 * STEP);
 }

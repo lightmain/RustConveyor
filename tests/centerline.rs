@@ -79,7 +79,7 @@ fn side_merge_and_side_split_move_continuously_through_the_center() {
             let point = s.grid_point(ItemId(1)).unwrap();
             let travel = (point[0] - previous[0]).abs() + (point[1] - previous[1]).abs();
             assert!(
-                travel <= s.config().speed * s.config().dt + 1e-12,
+                travel <= s.config().step_meters() + 1e-12,
                 "{previous:?} -> {point:?}"
             );
             previous = point;
@@ -177,12 +177,11 @@ fn center_reservation_failure_stops_the_world() {
 
 #[test]
 fn seeds_reject_short_merge_seams_atomically_without_a_tolerance_allowance() {
+    let config = Config::default();
+    let min_plus_one = config.units_to_meters(config.minimum + 1);
     for seeds in [
         vec![(p(0, 0), 0.5), (p(0, 0), 0.49)],
-        vec![
-            (p(0, 0), f64::from_bits(0.25f64.to_bits() + 1)),
-            (p(0, 0), 0.5),
-        ],
+        vec![(p(0, 0), min_plus_one), (p(0, 0), 0.5)],
     ] {
         let mut s = sim(&merge());
         let before = s.export().unwrap();
@@ -203,15 +202,14 @@ fn seeds_reject_short_merge_seams_atomically_without_a_tolerance_allowance() {
 }
 
 #[test]
-fn half_cell_boundaries_keep_compensated_positions_through_rebuilds() {
+fn half_cell_boundaries_keep_exact_unit_positions_through_rebuilds() {
     let cells = merge();
-    let mut s = Simulator::new(Config {
-        speed: 1e-14,
-        ..Config::default()
-    })
-    .unwrap();
+    let config = Config::fixed(3_840_000, 1, 960_000);
+    let mut s = Simulator::new(config).unwrap();
     s.rebuild_centerlines(&cells, &[]).unwrap();
-    s.seed_grid_items(&[(p(0, 0), 0.5 - 2e-14)]).unwrap();
+    let half = config.half_cell_units().unwrap();
+    s.seed_grid_items(&[(p(0, 0), config.units_to_meters(half - 2))])
+        .unwrap();
     let before = s.grid_point(ItemId(1)).unwrap();
     for _ in 0..800 {
         s.step(None, None).unwrap();
@@ -219,7 +217,7 @@ fn half_cell_boundaries_keep_compensated_positions_through_rebuilds() {
     }
     let after = s.grid_point(ItemId(1)).unwrap();
     assert!(after[0] > 0.5, "{before:?} -> {after:?}");
-    assert!((after[0] - before[0] - 800.0e-14 / 60.0).abs() < 2e-16);
+    assert!((after[0] - before[0] - config.units_to_meters(800)).abs() < 1e-15);
     s.validate().unwrap();
 }
 
@@ -241,6 +239,7 @@ fn three_merge_inputs_have_only_one_inner_approach() {
     ])
     .unwrap();
     let common = s.locate_cell(s.cell_at(p(0, 0)).unwrap().0).unwrap().0;
+    let min_units = s.config().minimum as i64;
     for _ in 0..180 {
         s.step(None, None).unwrap();
         let o = s.object(common).unwrap();
@@ -250,7 +249,7 @@ fn three_merge_inputs_have_only_one_inner_approach() {
             .filter_map(|i| i.source())
             .filter(|(id, _)| {
                 let q = &s.object(*id).unwrap().queue;
-                !q.is_empty() && q.at(0).unwrap().1 < 0.25
+                !q.is_empty() && q.at(0).unwrap().1 < min_units
             })
             .count();
         assert!(inside <= 1, "{inside} inputs inside J");
@@ -260,11 +259,7 @@ fn three_merge_inputs_have_only_one_inner_approach() {
 
 #[test]
 fn maximum_frame_travel_stays_valid_across_half_cell_segments() {
-    let mut s = Simulator::new(Config {
-        dt: 0.25,
-        ..Config::default()
-    })
-    .unwrap();
+    let mut s = Simulator::new(Config::from_metric(1.0, 0.25, 0.25).unwrap()).unwrap();
     s.rebuild_centerlines(&merge(), &[p(-2, 0), p(0, -2), p(2, 0)])
         .unwrap();
     for _ in 0..180 {
@@ -365,11 +360,7 @@ fn saturated_merge(inputs: usize, dt: f64) -> (Simulator, rust_conveyor::Segment
         cells[2] = Cell::merge3(p(0, 0), [West, North, South], East);
         cells.push(Cell::ordinary(p(0, 1), South, North));
     }
-    let mut s = Simulator::new(Config {
-        dt,
-        ..Config::default()
-    })
-    .unwrap();
+    let mut s = Simulator::new(Config::from_metric(1.0, dt, 0.25).unwrap()).unwrap();
     let mut sources = vec![p(-2, 0), p(0, -2), p(2, 0)];
     if inputs == 3 {
         sources.push(p(0, 2));

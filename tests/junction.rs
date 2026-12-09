@@ -5,11 +5,7 @@ use rust_conveyor::{Error, ItemId, LogicalKey};
 
 #[test]
 fn folded_merge_has_no_hidden_one_item_gate_at_first_cell_tail() {
-    let mut s = Simulator::new(Config {
-        dt: 0.25,
-        ..Config::default()
-    })
-    .unwrap();
+    let mut s = Simulator::new(Config::from_metric(1.0, 0.25, 0.25).unwrap()).unwrap();
     let old = s.add_segment(3, &[0.0, 0.25]).unwrap();
     s.set_output(
         old,
@@ -86,11 +82,7 @@ fn frozen_ring_source_keeps_follower_motion_when_head_is_admitted_later() {
 
 #[test]
 fn safe_arrival_tie_is_round_robin_and_unselected_near_head_stays_isolated() {
-    let mut sim = Simulator::new(Config {
-        dt: 1.0 / 64.0,
-        ..Config::default()
-    })
-    .unwrap();
+    let mut sim = Simulator::new(Config::from_metric(1.0, 1.0 / 64.0, 0.25).unwrap()).unwrap();
     let old = sim.add_segment(1, &[0.7734375]).unwrap();
     let f = sim
         .step(
@@ -122,11 +114,7 @@ fn safe_arrival_tie_is_round_robin_and_unselected_near_head_stays_isolated() {
 
 #[test]
 fn frame_end_upstream_and_producer_tie_uses_round_robin_priority() {
-    let mut sim = Simulator::new(Config {
-        dt: 0.25,
-        ..Config::default()
-    })
-    .unwrap();
+    let mut sim = Simulator::new(Config::from_metric(1.0, 0.25, 0.25).unwrap()).unwrap();
     let old = sim.add_segment(1, &[]).unwrap();
     let f = sim
         .step(
@@ -199,7 +187,9 @@ fn earlier_safe_arrival_wins_before_round_robin_priority() {
     sim.step(None, None).unwrap();
     assert_eq!(sim.locate(ItemId(2)).unwrap().0, node);
     assert_eq!(sim.locate(ItemId(1)).unwrap().0, a);
-    assert!((sim.locate(ItemId(2)).unwrap().1 - (sim.config().dt - 0.005)).abs() < 1e-12);
+    assert!(
+        (sim.locate(ItemId(2)).unwrap().1 - (sim.config().step_meters() - 0.005)).abs() < 1e-12
+    );
     sim.validate().unwrap();
 }
 
@@ -207,7 +197,7 @@ fn earlier_safe_arrival_wins_before_round_robin_priority() {
 fn middle_and_end_cells_keep_exact_ownership() {
     for at in [0.0, 1.0, 3.0] {
         let mut s = Simulator::new(Config {
-            speed: 0.0,
+            step: 0,
             ..Config::default()
         })
         .unwrap();
@@ -395,7 +385,7 @@ fn creation_and_arbitration_preserve_priority_and_reject_unsupported_cut() {
 #[test]
 fn specialized_input_rewire_is_atomic_and_keeps_reciprocal_links() {
     let mut sim = Simulator::new(Config {
-        speed: 0.0,
+        step: 0,
         ..Config::default()
     })
     .unwrap();

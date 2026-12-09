@@ -4,11 +4,7 @@ use rust_conveyor::topology::Edit;
 use rust_conveyor::{Error, ItemId, LogicalKey, SegmentId};
 
 fn world() -> Simulator {
-    Simulator::new(Config {
-        dt: 0.25,
-        ..Config::default()
-    })
-    .unwrap()
+    Simulator::new(Config::from_metric(1.0, 0.25, 0.25).unwrap()).unwrap()
 }
 fn split(s: &mut Simulator, key: u128, items: &[f64]) -> SegmentId {
     let id = s.add_segment_with_key(LogicalKey(key), 1, items).unwrap();

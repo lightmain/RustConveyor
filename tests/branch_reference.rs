@@ -20,12 +20,8 @@ fn randomized_split_remerge_matches_every_item_trace_and_confirmation() {
         for speed in [0.0, 1.0] {
             for reverse in [false, true] {
                 let mut state = seed;
-                let mut s = Simulator::new(Config {
-                    speed,
-                    dt: 0.25,
-                    ..Config::default()
-                })
-                .unwrap();
+                let mut s =
+                    Simulator::new(Config::from_metric(speed, 0.25, 0.25).unwrap()).unwrap();
                 s.capture_diagnostics(true);
                 let mut handles = [rust_conveyor::SegmentId(0); 4];
                 let mut queues = vec![Vec::new(); 4];

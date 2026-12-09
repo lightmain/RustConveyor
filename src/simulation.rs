@@ -22,42 +22,153 @@ mod grid_world;
 #[path = "api.rs"]
 pub(crate) mod host_api;
 
-#[derive(Clone, Copy, Debug)]
+use crate::distance::Distance;
+pub use crate::distance::{DEFAULT_UNITS_PER_METER, MAX_UNITS};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Config {
-    pub speed: f64,
-    pub dt: f64,
-    pub minimum: f64,
+    /// Caller-configurable fixed-point scale (integer units per logical meter).
+    /// Immutable for the lifetime of a simulator or network.
+    pub units_per_meter: u64,
+    /// Default per-tick travel step in integer units (0 allowed for paused belts).
+    pub step: u64,
+    /// Uniform minimum center-to-center spacing between items in integer units (> 0).
+    pub minimum: u64,
 }
 impl Default for Config {
     fn default() -> Self {
+        // Exact representation of 1.0 m/s at 60 Hz (1/60 m/tick) and 0.25 m minimum spacing.
         Self {
-            speed: 1.0,
-            dt: 1.0 / 60.0,
-            minimum: 0.25,
+            units_per_meter: DEFAULT_UNITS_PER_METER,
+            step: 64_000,
+            minimum: 960_000,
         }
     }
 }
 impl Config {
+    /// Construct a fixed-point configuration directly in caller-defined integer units.
+    pub const fn fixed(units_per_meter: u64, step: u64, minimum: u64) -> Self {
+        Self {
+            units_per_meter,
+            step,
+            minimum,
+        }
+    }
+
+    /// Construct a fixed-point configuration from metric `(speed m/s, dt s, minimum m)`
+    /// using [`DEFAULT_UNITS_PER_METER`].
+    pub fn from_metric(speed: f64, dt: f64, minimum: f64) -> Result<Self, Error> {
+        Self::from_metric_scaled(DEFAULT_UNITS_PER_METER, speed, dt, minimum)
+    }
+
+    /// Construct a fixed-point configuration from metric values at a custom scale.
+    pub fn from_metric_scaled(
+        units_per_meter: u64,
+        speed: f64,
+        dt: f64,
+        minimum: f64,
+    ) -> Result<Self, Error> {
+        if units_per_meter == 0
+            || units_per_meter > MAX_UNITS
+            || !speed.is_finite()
+            || speed < 0.0
+            || !dt.is_finite()
+            || dt <= 0.0
+            || !minimum.is_finite()
+            || minimum <= 0.0
+            || !(speed * dt).is_finite()
+            || speed * dt > minimum
+        {
+            return Err(Error::InvalidConfig);
+        }
+        let scale = units_per_meter as f64;
+        let step_f = (speed * dt * scale).round();
+        let min_f = (minimum * scale).round();
+        if !step_f.is_finite()
+            || !min_f.is_finite()
+            || step_f < 0.0
+            || min_f <= 0.0
+            || step_f > MAX_UNITS as f64
+            || min_f > MAX_UNITS as f64
+        {
+            return Err(Error::InvalidConfig);
+        }
+        let step = step_f as u64;
+        let minimum_units = min_f as u64;
+        if (speed > 0.0 && step == 0) || step > minimum_units {
+            return Err(Error::InvalidConfig);
+        }
+        let config = Self {
+            units_per_meter,
+            step,
+            minimum: minimum_units,
+        };
+        config.validate()?;
+        Ok(config)
+    }
+
     pub fn validate(self) -> Result<(), Error> {
-        if !self.speed.is_finite()
-            || self.speed < 0.0
-            || !self.dt.is_finite()
-            || self.dt <= 0.0
-            || !self.minimum.is_finite()
-            || self.minimum <= 0.0
-            || !(self.speed * self.dt).is_finite()
-            || self.speed * self.dt > self.minimum
-            || tolerance((1u64 << 30) as f64) >= self.minimum / 16.0
-            || (self.speed > 0.0 && self.speed * self.dt == 0.0)
+        if self.units_per_meter == 0
+            || self.units_per_meter > MAX_UNITS
+            || self.minimum == 0
+            || self.minimum > MAX_UNITS
+            || self.step > self.minimum
         {
             return Err(Error::InvalidConfig);
         }
         Ok(())
     }
-}
-pub fn tolerance(length: f64) -> f64 {
-    let ulp = f64::from_bits(length.to_bits() + 1) - length;
-    1e-7f64.max(64.0 * ulp)
+
+    /// Per-tick travel step expressed in logical meters.
+    pub fn step_meters(self) -> f64 {
+        self.step as f64 / self.units_per_meter as f64
+    }
+
+    /// Minimum spacing expressed in logical meters.
+    pub fn minimum_meters(self) -> f64 {
+        self.minimum as f64 / self.units_per_meter as f64
+    }
+
+    /// Quantize a non-negative finite meter measurement to integer units.
+    pub fn meters_to_units(self, meters: f64) -> Result<u64, Error> {
+        if !meters.is_finite() || meters < 0.0 {
+            return Err(Error::InvalidConfig);
+        }
+        let scaled = (meters * self.units_per_meter as f64).round();
+        if !scaled.is_finite() || scaled < 0.0 || scaled > MAX_UNITS as f64 {
+            return Err(Error::InvalidConfig);
+        }
+        Ok(scaled as u64)
+    }
+
+    /// Convert integer units back to logical meters for display or metric APIs.
+    pub fn units_to_meters(self, units: u64) -> f64 {
+        units as f64 / self.units_per_meter as f64
+    }
+
+    /// Exact integer units of a half-cell (0.5 m) for 2D grid centerlines.
+    pub fn half_cell_units(self) -> Result<u64, Error> {
+        if self.units_per_meter < 2 || !self.units_per_meter.is_multiple_of(2) {
+            return Err(Error::InvalidConfig);
+        }
+        Ok(self.units_per_meter / 2)
+    }
+
+    pub(crate) fn step_distance(self) -> Distance {
+        Distance::from_units(self.step as i64)
+    }
+
+    pub(crate) fn minimum_distance(self) -> Distance {
+        Distance::from_units(self.minimum as i64)
+    }
+
+    pub(crate) fn meters_to_distance(self, meters: f64) -> Result<Distance, Error> {
+        Ok(Distance::from_units(self.meters_to_units(meters)? as i64))
+    }
+
+    pub(crate) fn distance_to_meters(self, d: Distance) -> f64 {
+        d.units() as f64 / self.units_per_meter as f64
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -67,9 +178,9 @@ pub enum ObjectKind {
 }
 
 pub enum SegmentGeometry {
-    /// Host-defined transport distance, independent of world coordinates.
+    /// Host-defined transport distance in fixed-point units, independent of world coordinates.
     Metric {
-        length: f64,
+        length: i64,
     },
     Centerline(crate::line_path::LinePath),
     Abstract {
@@ -96,23 +207,36 @@ pub struct Object {
     pub(crate) merge_levels: std::rc::Rc<[u32]>,
     pub key: LogicalKey,
     pub(crate) node_hold: Option<(ItemId, usize)>,
+    pub(crate) units_per_meter: u64,
     active: bool,
 }
 impl Object {
-    /// Physical distance; centerline segments may end at a half-cell boundary.
-    pub fn metric_length(&self) -> f64 {
+    /// Exact fixed-point transport length in internal integer units.
+    pub(crate) fn length_distance(&self) -> Distance {
         match &self.geometry {
-            SegmentGeometry::Metric { length } => *length,
-            SegmentGeometry::Centerline(path) => path.metric_length(),
+            SegmentGeometry::Metric { length } => Distance::from_units(*length),
+            SegmentGeometry::Centerline(path) => {
+                Distance::from_units(path.len() as i64 * (self.units_per_meter / 2) as i64)
+            }
             SegmentGeometry::Abstract { length } | SegmentGeometry::LegacyGrid { length, .. } => {
-                *length as f64
+                Distance::from_units(*length as i64 * self.units_per_meter as i64)
             }
         }
+    }
+    /// Exact transport length in fixed-point units.
+    pub fn length_units(&self) -> u64 {
+        self.length_distance().units() as u64
+    }
+    /// Physical distance in logical meters; centerline segments may end at a half-cell boundary.
+    pub fn metric_length(&self) -> f64 {
+        self.length_distance().units() as f64 / self.units_per_meter as f64
     }
     /// Integer-cell length for the isolated legacy API.
     pub fn length(&self) -> u32 {
         match &self.geometry {
-            SegmentGeometry::Metric { length } => length.ceil() as u32,
+            SegmentGeometry::Metric { length } => {
+                ((*length).max(0) as u64).div_ceil(self.units_per_meter) as u32
+            }
             SegmentGeometry::Centerline(path) => path.len().div_ceil(2) as u32,
             SegmentGeometry::Abstract { length } | SegmentGeometry::LegacyGrid { length, .. } => {
                 *length
@@ -164,24 +288,14 @@ impl Object {
     pub fn merge_priorities(&self) -> &[u32] {
         &self.merge_levels
     }
-    fn grid_position(
-        &self,
-        distance: crate::item_queue::Distance,
-    ) -> (crate::item_queue::Distance, usize) {
-        use crate::item_queue::Distance;
-        let position = Distance::new(self.length() as f64)
-            .minus(distance)
-            .max(Distance::default())
-            .min(Distance::new(self.length() as f64));
-        let mut rank = (position.value().floor() as usize).min(self.length() as usize - 1);
-        // A rounded f64 can lie on the next cell even though the low-order
-        // compensation is still just before its entrance.
-        if position.cmp(Distance::new(rank as f64)).is_lt() {
-            rank = rank.saturating_sub(1);
-        }
+    fn grid_position(&self, distance: Distance) -> (Distance, usize) {
+        let total = self.length_distance();
+        let position = total.minus(distance).max(Distance::ZERO).min(total);
+        let scale = self.units_per_meter as i64;
+        let rank = ((position.units() / scale) as usize).min(self.length() as usize - 1);
         (position, rank)
     }
-    fn ordinary(length: u32, queue: ItemQueue, key: LogicalKey) -> Self {
+    fn ordinary(length: u32, queue: ItemQueue, key: LogicalKey, units_per_meter: u64) -> Self {
         Self {
             queue,
             geometry: SegmentGeometry::Abstract { length },
@@ -196,11 +310,17 @@ impl Object {
             merge_levels: std::rc::Rc::from([]),
             key,
             node_hold: None,
+            units_per_meter,
             active: true,
         }
     }
     pub fn entrance_space(&self) -> f64 {
-        self.queue.remaining_distance(self.metric_length()).value()
+        self.entrance_space_units() as f64 / self.units_per_meter as f64
+    }
+    pub fn entrance_space_units(&self) -> i64 {
+        self.queue
+            .remaining_distance(self.length_distance())
+            .units()
     }
     pub fn input_count(&self) -> usize {
         self.entry.port_count()
@@ -225,8 +345,8 @@ impl Object {
             self.extra_outputs[slot - 1] = output;
         }
     }
-    fn has_entrance_space(&self, required: f64) -> bool {
-        self.queue.space_excess(self.metric_length(), required) >= 0.0
+    pub(crate) fn has_entrance_space(&self, required: Distance) -> bool {
+        self.queue.space_excess(self.length_distance(), required) >= 0
     }
 }
 
@@ -331,8 +451,8 @@ pub struct Reservation {
     pub attempt: usize,
     pub time: f64,
     profile: Option<motion_plan::Position>,
-    speed: f64,
-    dt: f64,
+    step: u64,
+    units_per_meter: u64,
 }
 impl std::fmt::Debug for Reservation {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -348,17 +468,18 @@ impl std::fmt::Debug for Reservation {
     }
 }
 impl Reservation {
-    /// Position relative to the source outlet (target entrance after transfer).
-    pub fn position_at(&self, seconds: f64) -> Result<f64, Error> {
-        if !seconds.is_finite() || seconds < 0.0 || seconds > self.dt {
+    /// Position relative to the source outlet (target entrance after transfer),
+    /// queried at displacement progress `progress_meters` in `[0, step_meters]`.
+    pub fn position_at(&self, progress_meters: f64) -> Result<f64, Error> {
+        let step_meters = self.step as f64 / self.units_per_meter as f64;
+        if !progress_meters.is_finite() || progress_meters < 0.0 || progress_meters > step_meters {
             return Err(Error::InvalidConfig);
         }
+        let units = (progress_meters * self.units_per_meter as f64).round() as i64;
         Ok(self.profile.as_ref().map_or(0.0, |p| {
-            p.at(
-                crate::item_queue::Distance::new(seconds * self.speed),
-                &mut PlanningWork::default(),
-            )
-            .value()
+            p.at(Distance::from_units(units), &mut PlanningWork::default())
+                .units() as f64
+                / self.units_per_meter as f64
         }))
     }
 }
@@ -510,7 +631,7 @@ impl Simulator {
         self.scalars.stats
     }
     pub fn time(&self) -> f64 {
-        self.stats().frame as f64 * self.config.dt
+        self.stats().frame as f64 * self.config.step_meters()
     }
     pub fn last_attempt(&self) -> Option<&Frame> {
         self.last_attempt.as_ref()
@@ -542,7 +663,7 @@ impl Simulator {
             priority: o.priority,
             output_priority: o.output_priority,
             key: o.key,
-            length: o.metric_length(),
+            length: o.length_distance(),
             centerline: o.is_centerline() || matches!(o.geometry, SegmentGeometry::Metric { .. }),
             levels: o.merge_priorities(),
             hold: o.node_reservation(),
@@ -620,16 +741,18 @@ impl Simulator {
         if self.keys.contains_key(&key) {
             return Err(Error::DuplicateKey);
         }
+        let length_units = (length as u64).checked_mul(self.config.units_per_meter);
         if length == 0
             || length > 1 << 30
-            || self.config.minimum > length as f64
-            || self.config.speed * self.config.dt >= length as f64
+            || length_units
+                .is_none_or(|u| u > MAX_UNITS || self.config.minimum > u || self.config.step >= u)
             || (self.stats().items as u64)
                 .checked_add(count as u64)
                 .is_none_or(|n| n > 1 << 53)
         {
             return Err(Error::InvalidConfig);
         }
+        let length_dist = Distance::from_units(length_units.unwrap() as i64);
         let start = self.scalars;
         let id = self.segment_id()?;
         if self.scalars.last_item.checked_add(count as u64).is_none() {
@@ -638,42 +761,47 @@ impl Simulator {
         }
         // Validate all caller input before mutating the shared index.
         let mut distances = Vec::with_capacity(count);
-        let mut sum = 0.0;
+        let mut sum: i128 = 0;
         for i in 0..count {
             let d = distance(i);
-            if !d.is_finite() || d < 0.0 || (i > 0 && d < self.config.minimum) {
+            let units = match self.config.meters_to_units(d) {
+                Ok(u) => u,
+                Err(_) => {
+                    self.scalars = start;
+                    return Err(Error::InsufficientSpace);
+                }
+            };
+            if i > 0 && units < self.config.minimum {
                 self.scalars = start;
                 return Err(Error::InsufficientSpace);
             }
-            sum += d;
-            distances.push(d);
+            sum += units as i128;
+            distances.push(Distance::from_units(units as i64));
         }
-        if sum > length as f64 + tolerance(length as f64) {
+        if sum > length_dist.units() as i128 {
             self.scalars = start;
             return Err(Error::InsufficientSpace);
         }
-        let mut queue = ItemQueue::new(self.config.minimum);
+        let mut queue = ItemQueue::with_minimum(self.config.minimum_distance());
         let staged_index = Index::default();
         for chunk in distances.chunks(64) {
             let mut journal = Journal::new(staged_index.clone());
             for &distance in chunk {
                 // Distances were validated; IDs were preflighted.
-                queue.push(self.item_id()?, distance, &mut journal)?;
+                queue.push_compensated(self.item_id()?, distance, &mut journal)?;
             }
             queue.set_owner(id, &mut journal);
             journal.commit();
         }
-        if queue.distance_sum() > length as f64 + tolerance(length as f64) {
-            self.scalars = start;
-            return Err(Error::Numerical);
-        }
-        if queue.space_excess(length as f64, 0.0) < 0.0 {
+        if queue.space_excess(length_dist, Distance::ZERO) < 0 {
             self.scalars = start;
             return Err(Error::InsufficientSpace);
         }
         self.index.absorb(staged_index);
-        self.objects
-            .insert(id, Object::ordinary(length, queue, key));
+        self.objects.insert(
+            id,
+            Object::ordinary(length, queue, key, self.config.units_per_meter),
+        );
         self.keys.insert(key, id);
         self.planning_cache.get_mut().invalidate();
         self.scalars.stats.initial += count as u64;
@@ -732,14 +860,14 @@ impl Simulator {
         let before = self.scalars;
         let id = self.segment_id()?;
         let staged = Index::default();
-        let mut path = ItemQueue::new(1.0);
+        let mut path = ItemQueue::new(1);
         let first = self.grid.last_id;
         let result = (|| {
             for (chunk_index, chunk) in cells.chunks(256).enumerate() {
                 let mut journal = Journal::new(staged.clone());
                 for rank in 0..chunk.len() {
                     let cell = CellId(first + (chunk_index * 256 + rank) as u64 + 1);
-                    with_geometry(|| path.push(ItemId(cell.0), 1.0, &mut journal))?;
+                    with_geometry(|| path.push(ItemId(cell.0), 1, &mut journal))?;
                 }
                 with_geometry(|| path.set_owner(id, &mut journal));
                 journal.commit();
@@ -750,8 +878,12 @@ impl Simulator {
             self.scalars = before;
             return Err(error);
         }
-        let mut object =
-            Object::ordinary(cells.len() as u32, ItemQueue::new(self.config.minimum), key);
+        let mut object = Object::ordinary(
+            cells.len() as u32,
+            ItemQueue::with_minimum(self.config.minimum_distance()),
+            key,
+            self.config.units_per_meter,
+        );
         object.entry = cells[0].entry_policy();
         object.exit = cells.last().unwrap().exit_policy();
         object.set_legacy_path(path);
@@ -855,8 +987,8 @@ impl Simulator {
             && a.exit == ExitPolicy::Single
             && !b.queue.is_empty()
             && a.queue
-                .translated_head_excess(b.queue.remaining_distance(b.metric_length()))
-                .is_some_and(|gap| gap < 0.0)
+                .translated_head_excess(b.queue.remaining_distance(b.length_distance()))
+                .is_some_and(|gap| gap < 0)
         {
             return Err(Error::InsufficientSpace);
         }
@@ -883,7 +1015,8 @@ impl Simulator {
     ) -> Result<(), Error> {
         self.ensure_running()?;
         if (entry.is_merge() || exit.is_split())
-            && (self.config.minimum > 1.0 || self.config.speed * self.config.dt >= 1.0)
+            && (self.config.minimum > self.config.units_per_meter
+                || self.config.step >= self.config.units_per_meter)
         {
             return Err(Error::InvalidConfig);
         }
@@ -934,8 +1067,13 @@ impl Simulator {
         self.sync_junction(id, None)
     }
     pub fn locate(&self, id: ItemId) -> Result<(SegmentId, f64), Error> {
-        let (owner, distance) = self.index.locate(id)?;
-        Ok((owner, self.object(owner)?.metric_length() - distance))
+        let (owner, units) = self.locate_units(id)?;
+        Ok((owner, self.config.units_to_meters(units)))
+    }
+    pub fn locate_units(&self, id: ItemId) -> Result<(SegmentId, u64), Error> {
+        let (owner, distance) = self.index.locate_compensated(id)?;
+        let pos = self.object(owner)?.length_distance().minus(distance);
+        Ok((owner, pos.to_u64()?))
     }
     pub fn cell_at(&self, position: Coord) -> Option<(CellId, &Cell)> {
         let id = *self.grid.occupied.get(&position)?;
@@ -959,27 +1097,24 @@ impl Simulator {
         if let Some(lines) = o.line_path() {
             let (position, rank) = Self::line_position(o, distance);
             let arm = lines.arm_at(rank)?.arm;
-            let mut local = position;
-            local.add(-(rank as f64 * 0.5));
+            let half = (o.units_per_meter / 2) as i64;
+            let local_units = position.units() - rank as i64 * half;
+            let local = local_units as f64 / o.units_per_meter as f64;
             return Ok(GridLocation {
                 cell: self.grid.occupied[&arm.position],
                 position: arm.position,
-                progress: if arm.incoming {
-                    local.value()
-                } else {
-                    0.5 + local.value()
-                },
+                progress: if arm.incoming { local } else { 0.5 + local },
             });
         }
         let path = o.legacy_path().ok_or(Error::InvalidCell)?;
         let (position, rank) = o.grid_position(distance);
         let cell = CellId(with_geometry(|| path.at(rank))?.0.0);
-        let mut progress = position;
-        progress.add(-(rank as f64));
+        let scale = o.units_per_meter as i64;
+        let progress = (position.units() - rank as i64 * scale) as f64 / o.units_per_meter as f64;
         Ok(GridLocation {
             cell,
             position: self.grid.cells[&cell].position,
-            progress: progress.value().clamp(0.0, 1.0),
+            progress: progress.clamp(0.0, 1.0),
         })
     }
     fn boundary_cell(&self, id: SegmentId, entrance: bool) -> Result<Option<Cell>, Error> {
@@ -1000,13 +1135,11 @@ impl Simulator {
             if !object.active {
                 continue;
             }
+            let length = object.length_distance();
             for i in 0..object.queue.len() {
                 let item = object.queue.at(i)?.0;
-                result.push((
-                    item,
-                    id,
-                    object.metric_length() - object.queue.prefix_distance(i + 1)?,
-                ));
+                let pos = length.minus(object.queue.prefix_compensated(i + 1)?);
+                result.push((item, id, self.config.distance_to_meters(pos)));
             }
         }
         Ok(result)
@@ -1023,12 +1156,7 @@ impl Simulator {
         self.heights.clear();
         for object in self.objects.values().filter(|o| o.active) {
             let sum = object.queue.distance_sum();
-            if !sum.is_finite()
-                || sum < 0.0
-                || sum > object.metric_length() + tolerance(object.metric_length())
-                || !object.queue.excess().is_finite()
-                || object.queue.excess() < 0.0
-            {
+            if sum < 0 || sum > object.length_distance().units() || object.queue.excess() < 0 {
                 return Err(Error::Numerical);
             }
             stats.blocks += object.length() as u64;
@@ -1115,10 +1243,13 @@ impl Simulator {
         Ok(())
     }
     fn insert(&mut self, object: Object, tx: &mut Transaction) -> Result<SegmentId, Error> {
+        let len_units = object.length_distance().units();
         if object.length() == 0
             || object.length() > 1 << 30
-            || self.config.minimum > object.metric_length()
-            || self.config.speed * self.config.dt >= object.metric_length()
+            || len_units <= 0
+            || (len_units as u64) > MAX_UNITS
+            || self.config.minimum > len_units as u64
+            || self.config.step >= len_units as u64
         {
             return Err(Error::InvalidConfig);
         }
@@ -1209,42 +1340,19 @@ impl Simulator {
     fn split_queue(
         &self,
         queue: ItemQueue,
-        length: f64,
-        at: crate::distance::Distance,
-        metric: bool,
+        length: Distance,
+        at: Distance,
         tx: &mut Transaction,
     ) -> Result<(ItemQueue, ItemQueue), Error> {
-        let ordinal = if metric {
-            queue.boundary_ordinal_compensated(length, at, &mut tx.nodes)?
-        } else {
-            queue.cut_ordinal(length, at.value(), &mut tx.nodes)?
-        };
+        let ordinal = queue.boundary_ordinal_compensated(length, at, &mut tx.nodes)?;
         let offset = if ordinal < queue.len() {
-            Some(if metric {
-                queue.prefix_compensated(ordinal)?.minus(
-                    crate::distance::Distance::new(length)
-                        .minus(crate::distance::Distance::new(at.value())),
-                )
-            } else {
-                queue.prefix_offset(ordinal, length - at.value())?
-            })
+            Some(queue.prefix_offset(ordinal, length.minus(at))?)
         } else {
             None
         };
-        let (mut front, mut back) = queue.split_at(ordinal, &mut tx.nodes)?;
-        if metric && !front.is_empty() {
-            // Downstream coordinates start at the exact cut, even when its
-            // binary64 segment length rounds to a different origin.
-            front.shift_head_compensated(
-                crate::distance::Distance::new(length - at.value())
-                    .minus(crate::distance::Distance::new(length))
-                    .combine(at),
-                tolerance(length),
-                &mut tx.nodes,
-            )?;
-        }
+        let (front, mut back) = queue.split_at(ordinal, &mut tx.nodes)?;
         if let Some(offset) = offset {
-            back.shift_head_compensated(offset, tolerance(length), &mut tx.nodes)?;
+            back.shift_head_compensated(offset, &mut tx.nodes)?;
         }
         Ok((front, back))
     }
@@ -1335,24 +1443,28 @@ impl Simulator {
             Edit::Cut { segment, at } => {
                 let old = self.object(segment)?;
                 let metric = matches!(old.geometry, SegmentGeometry::Metric { .. });
-                let cut = match tx.metric_boundary {
-                    Some(MetricBoundary::Cut(cut)) => cut,
-                    _ => crate::distance::Distance::new(at),
-                };
-                let at = cut.value();
                 if old.kind != ObjectKind::Ordinary {
                     return Err(Error::UnsupportedObject);
                 }
-                if !at.is_finite()
-                    || (!metric && at.fract() != 0.0)
-                    || at <= 0.0
-                    || at >= old.metric_length()
-                {
+                let old_length = old.length_distance();
+                let cut = match tx.metric_boundary {
+                    Some(MetricBoundary::Cut(cut)) => cut,
+                    _ => {
+                        if !at.is_finite() || at <= 0.0 || (!metric && at.fract() != 0.0) {
+                            return Err(Error::InvalidCut);
+                        }
+                        self.config
+                            .meters_to_distance(at)
+                            .map_err(|_| Error::InvalidCut)?
+                    }
+                };
+                if cut.units() <= 0 || cut.units() >= old_length.units() {
                     return Err(Error::InvalidCut);
                 }
-                for length in [at, old.metric_length() - at] {
-                    if self.config.minimum > length || self.config.speed * self.config.dt >= length
-                    {
+                let downstream_length = old_length.minus(cut);
+                for len in [cut, downstream_length] {
+                    let u = len.units() as u64;
+                    if self.config.minimum > u || self.config.step >= u {
                         return Err(Error::InvalidConfig);
                     }
                 }
@@ -1365,62 +1477,34 @@ impl Simulator {
                 if self.scalars.last_segment.checked_add(2).is_none() {
                     return Err(Error::IdExhausted);
                 }
-                if metric {
-                    let length = old.metric_length();
-                    let downstream_length = length - at;
-                    let ordinal =
-                        old.queue
-                            .boundary_ordinal_compensated(length, cut, &mut tx.nodes)?;
-                    let front_shift = crate::distance::Distance::new(downstream_length)
-                        .minus(crate::distance::Distance::new(length))
-                        .combine(cut);
-                    let back_shift = crate::distance::Distance::new(at)
-                        .minus(crate::distance::Distance::new(length));
-                    if ordinal > 0
-                        && (old
-                            .queue
-                            .prefix_compensated(1)?
-                            .combine(front_shift)
-                            .cmp(crate::distance::Distance::default())
-                            .is_lt()
-                            || old
-                                .queue
-                                .prefix_compensated(ordinal)?
-                                .combine(front_shift)
-                                .cmp(crate::distance::Distance::new(downstream_length))
-                                .is_gt())
-                        || ordinal < old.queue.len()
-                            && (old
-                                .queue
-                                .prefix_compensated(ordinal + 1)?
-                                .combine(back_shift)
-                                .cmp(crate::distance::Distance::default())
-                                .is_lt()
-                                || old
-                                    .queue
-                                    .prefix_compensated(old.queue.len())?
-                                    .combine(back_shift)
-                                    .cmp(crate::distance::Distance::new(at))
-                                    .is_gt())
-                    {
-                        return Err(Error::InsufficientSpace);
-                    }
-                }
                 let mut old = self.retire(segment, tx)?;
-                let length = old.metric_length();
                 let path = old.take_legacy_path();
-                let (front, back) = self.split_queue(old.queue, length, cut, metric, tx)?;
-                let mut up = Object::ordinary(at.ceil() as u32, back, old.key.child(1));
+                let (front, back) = self.split_queue(old.queue, old_length, cut, tx)?;
+                let up_cells = (cut.units() as u64).div_ceil(self.config.units_per_meter) as u32;
+                let down_cells =
+                    (downstream_length.units() as u64).div_ceil(self.config.units_per_meter) as u32;
+                let mut up = Object::ordinary(
+                    up_cells,
+                    back,
+                    old.key.child(1),
+                    self.config.units_per_meter,
+                );
                 up.inputs = old.inputs;
                 up.entry = old.entry;
                 up.priority = old.priority;
                 up.merge_levels = old.merge_levels;
-                let mut down =
-                    Object::ordinary((length - at).ceil() as u32, front, old.key.child(2));
+                let mut down = Object::ordinary(
+                    down_cells,
+                    front,
+                    old.key.child(2),
+                    self.config.units_per_meter,
+                );
                 if metric {
-                    up.geometry = SegmentGeometry::Metric { length: at };
+                    up.geometry = SegmentGeometry::Metric {
+                        length: cut.units(),
+                    };
                     down.geometry = SegmentGeometry::Metric {
-                        length: length - at,
+                        length: downstream_length.units(),
                     };
                 }
                 down.output = old.output;
@@ -1428,8 +1512,9 @@ impl Simulator {
                 down.extra_outputs = old.extra_outputs;
                 down.output_priority = old.output_priority;
                 if let Some(path) = path {
+                    let cut_cells = (cut.units() as u64 / self.config.units_per_meter) as usize;
                     let (up_path, down_path) =
-                        with_geometry(|| path.split_at(at as usize, &mut tx.geometry))?;
+                        with_geometry(|| path.split_at(cut_cells, &mut tx.geometry))?;
                     up.set_legacy_path(up_path);
                     down.set_legacy_path(down_path);
                 }
@@ -1483,70 +1568,27 @@ impl Simulator {
                         upstream,
                         downstream,
                     }) => (upstream, downstream),
-                    _ => (
-                        crate::distance::Distance::new(up.metric_length()),
-                        crate::distance::Distance::new(down.metric_length()),
-                    ),
+                    _ => (up.length_distance(), down.length_distance()),
                 };
-                let metric_length = up_length.combine(down_length).value();
-                let front_shift = crate::distance::Distance::new(metric_length)
-                    .minus(up_length)
-                    .minus(crate::distance::Distance::new(down.metric_length()));
-                if metric_length > (1u64 << 30) as f64
+                let total_length = up_length.checked_combine(down_length)?;
+                let total_cells =
+                    (total_length.units() as u64).div_ceil(self.config.units_per_meter);
+                if total_cells > (1u64 << 30)
                     || (metric
                         && up.entry.is_merge()
                         && down.exit.is_split()
-                        && metric_length < 2.0)
+                        && (total_length.units() as u64) < 2 * self.config.units_per_meter)
                 {
                     return Err(Error::InvalidConfig);
                 }
-                let length = metric_length.ceil() as u32;
-                let up_shift = crate::distance::Distance::new(metric_length)
-                    .minus(crate::distance::Distance::new(up.metric_length()));
-                let front_total = if down.queue.is_empty() {
-                    crate::distance::Distance::default()
-                } else {
-                    down.queue
-                        .prefix_compensated(down.queue.len())?
-                        .combine(front_shift)
-                };
-                let offset = up_shift.minus(front_total);
-                if !down.queue.is_empty()
-                    && down
-                        .queue
-                        .prefix_compensated(1)?
-                        .combine(front_shift)
-                        .cmp(crate::distance::Distance::default())
-                        .is_lt()
-                {
-                    return Err(Error::InsufficientSpace);
-                }
-                if !up.queue.is_empty()
-                    && up
-                        .queue
-                        .prefix_compensated(up.queue.len())?
-                        .combine(up_shift)
-                        .cmp(crate::distance::Distance::new(metric_length))
-                        .is_gt()
-                    || front_total
-                        .cmp(crate::distance::Distance::new(metric_length))
-                        .is_gt()
-                {
-                    return Err(Error::InsufficientSpace);
-                }
+                let length = total_cells as u32;
+                let offset = down.queue.remaining_distance(down_length);
                 let seam_excess = up.queue.translated_head_excess(offset);
-                if !down.queue.is_empty() && seam_excess.is_some_and(|excess| excess < 0.0) {
+                if !down.queue.is_empty() && seam_excess.is_some_and(|excess| excess < 0) {
                     return Err(Error::InsufficientSpace);
                 }
                 let mut up = self.retire(upstream, tx)?;
                 let mut down = self.retire(downstream, tx)?;
-                if metric && !down.queue.is_empty() {
-                    down.queue.shift_head_compensated(
-                        front_shift,
-                        tolerance(metric_length),
-                        &mut tx.nodes,
-                    )?;
-                }
                 let geometry = match (up.take_legacy_path(), down.take_legacy_path()) {
                     (Some(a), Some(b)) => {
                         Some(with_geometry(|| ItemQueue::join(a, b, &mut tx.geometry))?)
@@ -1555,17 +1597,18 @@ impl Simulator {
                     _ => return Err(Error::InvalidCell),
                 };
                 if seam_excess.is_some() {
-                    up.queue.shift_head_compensated(
-                        offset,
-                        tolerance(length as f64),
-                        &mut tx.nodes,
-                    )?;
+                    up.queue.shift_head_compensated(offset, &mut tx.nodes)?;
                 }
                 let queue = ItemQueue::join(down.queue, up.queue, &mut tx.nodes)?;
-                let mut object = Object::ordinary(length, queue, up.key.child(down.key.0));
+                let mut object = Object::ordinary(
+                    length,
+                    queue,
+                    up.key.child(down.key.0),
+                    self.config.units_per_meter,
+                );
                 if metric {
                     object.geometry = SegmentGeometry::Metric {
-                        length: metric_length,
+                        length: total_length.units(),
                     };
                 }
                 object.inputs = up.inputs;
@@ -1632,8 +1675,11 @@ impl Simulator {
     fn validate_path(&self, cells: &[Cell]) -> Result<(), Error> {
         if cells.is_empty()
             || cells.len() > (1 << 30)
-            || self.config.minimum > 1.0
-            || self.config.speed * self.config.dt >= 1.0
+            || (cells.len() as u64)
+                .checked_mul(self.config.units_per_meter)
+                .is_none_or(|u| u > MAX_UNITS)
+            || self.config.minimum > self.config.units_per_meter
+            || self.config.step >= self.config.units_per_meter
         {
             return Err(Error::InvalidConfig);
         }
@@ -1858,16 +1904,20 @@ impl Simulator {
             }
             GridEdit::Create { key, cells } => {
                 self.validate_path(&cells)?;
-                let mut path = ItemQueue::new(1.0);
+                let mut path = ItemQueue::new(1);
                 for &cell in &cells {
                     self.grid.last_id += 1;
                     let id = CellId(self.grid.last_id);
                     self.grid.cells.insert(id, cell);
                     self.grid.occupied.insert(cell.position, id);
-                    with_geometry(|| path.push(ItemId(id.0), 1.0, &mut tx.geometry))?;
+                    with_geometry(|| path.push(ItemId(id.0), 1, &mut tx.geometry))?;
                 }
-                let mut object =
-                    Object::ordinary(cells.len() as u32, ItemQueue::new(self.config.minimum), key);
+                let mut object = Object::ordinary(
+                    cells.len() as u32,
+                    ItemQueue::with_minimum(self.config.minimum_distance()),
+                    key,
+                    self.config.units_per_meter,
+                );
                 object.entry = cells[0].entry_policy();
                 object.exit = cells.last().unwrap().exit_policy();
                 object.set_legacy_path(path);
@@ -1927,16 +1977,18 @@ impl Simulator {
             }
             GridEdit::Insert { segment, position } => {
                 let o = self.object(segment)?;
-                if !position.is_finite() || position < 0.0 || position > o.metric_length() {
+                let pos = self
+                    .config
+                    .meters_to_distance(position)
+                    .map_err(|_| Error::InsufficientSpace)?;
+                let seg_len = o.length_distance();
+                if pos.units() < 0 || pos.units() > seg_len.units() {
                     return Err(Error::InsufficientSpace);
                 }
-                let distance = crate::item_queue::Distance::new(o.metric_length())
-                    .minus(crate::item_queue::Distance::new(position));
-                let ordinal = o
-                    .queue
-                    .cut_ordinal(o.metric_length(), position, &mut tx.nodes)?;
+                let distance = seg_len.minus(pos);
+                let ordinal = o.queue.cut_ordinal(seg_len, pos, &mut tx.nodes)?;
                 let before = if ordinal == 0 {
-                    crate::item_queue::Distance::default()
+                    Distance::ZERO
                 } else {
                     o.queue.prefix_compensated(ordinal)?
                 };
@@ -1946,22 +1998,16 @@ impl Simulator {
                     None
                 };
                 let gap = distance.minus(before);
-                if (ordinal > 0
-                    && gap
-                        .cmp(crate::item_queue::Distance::new(self.config.minimum))
-                        .is_lt())
-                    || after.is_some_and(|a| {
-                        a.minus(distance)
-                            .cmp(crate::item_queue::Distance::new(self.config.minimum))
-                            .is_lt()
-                    })
+                let min_dist = self.config.minimum_distance();
+                if (ordinal > 0 && gap.cmp(min_dist).is_lt())
+                    || after.is_some_and(|a| a.minus(distance).cmp(min_dist).is_lt())
                 {
                     return Err(Error::InsufficientSpace);
                 }
                 let item = self.item_id()?;
                 let o = self.objects.get_mut(&segment).unwrap();
                 tx.save(segment, o);
-                let queue = std::mem::replace(&mut o.queue, ItemQueue::new(self.config.minimum));
+                let queue = std::mem::replace(&mut o.queue, ItemQueue::with_minimum(min_dist));
                 let (mut front, mut back) = queue.split_at(ordinal, &mut tx.nodes)?;
                 front.push_compensated(item, gap, &mut tx.nodes)?;
                 if let Some(after) = after {
@@ -1981,7 +2027,9 @@ impl Simulator {
         side: Option<SegmentId>,
         tx: &mut Transaction,
     ) -> Result<EditResult, Error> {
-        if self.config.minimum > 1.0 || self.config.speed * self.config.dt >= 1.0 {
+        if self.config.minimum > self.config.units_per_meter
+            || self.config.step >= self.config.units_per_meter
+        {
             return Err(Error::InvalidConfig);
         }
         let old = self.object(segment)?;
@@ -2002,19 +2050,20 @@ impl Simulator {
         }
         let old = self.retire(segment, tx)?;
         let length = old.length();
+        let length_dist = old.length_distance();
+        let cut_dist = Distance::from_units(c as i64 * self.config.units_per_meter as i64);
         let (cell, back) = if c > 0 {
-            let (cell, back) = self.split_queue(
-                old.queue,
-                length as f64,
-                crate::distance::Distance::new(c as f64),
-                false,
-                tx,
-            )?;
+            let (cell, back) = self.split_queue(old.queue, length_dist, cut_dist, tx)?;
             (cell, Some(back))
         } else {
             (old.queue, None)
         };
-        let mut object = Object::ordinary(length - c, cell, old.key.child(3));
+        let mut object = Object::ordinary(
+            length - c,
+            cell,
+            old.key.child(3),
+            self.config.units_per_meter,
+        );
         object.kind = ObjectKind::Junction;
         object.entry = EntryPolicy::Merge;
         if back.is_none() {
@@ -2026,7 +2075,8 @@ impl Simulator {
         object.output_priority = old.output_priority;
         let node = self.insert(object, tx)?;
         let upstream = if let Some(queue) = back {
-            let mut object = Object::ordinary(c, queue, old.key.child(1));
+            let mut object =
+                Object::ordinary(c, queue, old.key.child(1), self.config.units_per_meter);
             object.inputs = old.inputs;
             object.output = Output::Downstream {
                 segment: node,
@@ -2103,14 +2153,10 @@ impl Simulator {
                         output_slot: Some(event.output_slot),
                         target: event.target,
                         attempt: event.attempt,
-                        time: if self.config.speed == 0.0 {
-                            0.0
-                        } else {
-                            event.time.value() / self.config.speed
-                        },
+                        time: self.config.distance_to_meters(event.time),
                         profile: Some(event.profile.clone()),
-                        speed: self.config.speed,
-                        dt: self.config.dt,
+                        step: self.config.step,
+                        units_per_meter: self.config.units_per_meter,
                     });
                 }
                 if let Some(slot) = planned.producer_slot {
@@ -2128,10 +2174,10 @@ impl Simulator {
                             input: slot,
                         },
                         attempt: 1,
-                        time: self.config.dt,
+                        time: self.config.step_meters(),
                         profile: None,
-                        speed: self.config.speed,
-                        dt: self.config.dt,
+                        step: self.config.step,
+                        units_per_meter: self.config.units_per_meter,
                     });
                 }
             }
@@ -2144,6 +2190,7 @@ impl Simulator {
         frame.boundary_plan_ns = elapsed(t);
         let t = Instant::now();
         let mut motion_result = Ok(());
+        let step_dist = self.config.step_distance();
         for (number, planned) in plan.objects.iter().enumerate() {
             let id = planned.id;
             let o = self.objects.get_mut(&id).unwrap();
@@ -2151,7 +2198,7 @@ impl Simulator {
             if let Err(e) = apply_motion(
                 &mut o.queue,
                 &planned.motion,
-                crate::item_queue::Distance::new(self.config.speed * self.config.dt),
+                step_dist,
                 &mut tx.nodes,
                 &mut frame.planning,
             ) {
@@ -2160,18 +2207,16 @@ impl Simulator {
             }
             o.queue.set_owner(id, &mut tx.nodes);
             if !planned.motion.departures.is_empty()
-                || planned.motion.anchor.as_ref().is_some_and(|p| {
-                    p.curve
-                        .end()
-                        .cmp(crate::item_queue::Distance::default())
-                        .is_gt()
-                })
-                || planned.motion.tail.as_ref().is_some_and(|p| {
-                    p.curve
-                        .end()
-                        .cmp(crate::item_queue::Distance::default())
-                        .is_gt()
-                })
+                || planned
+                    .motion
+                    .anchor
+                    .as_ref()
+                    .is_some_and(|p| p.curve.end().cmp(Distance::ZERO).is_gt())
+                || planned
+                    .motion
+                    .tail
+                    .as_ref()
+                    .is_some_and(|p| p.curve.end().cmp(Distance::ZERO).is_gt())
             {
                 self.planning_cache.get_mut().changed_slot(planned.slot);
             }
@@ -2202,7 +2247,7 @@ impl Simulator {
                             tx.save(segment, o);
                             let distance = o
                                 .queue
-                                .remaining_distance(o.metric_length())
+                                .remaining_distance(o.length_distance())
                                 .minus(event.profile.end());
                             o.queue.push_compensated(item, distance, &mut tx.nodes)?;
                             o.queue.set_owner(segment, &mut tx.nodes);
@@ -2229,6 +2274,7 @@ impl Simulator {
                     }
                 }
             }
+            let min_dist = self.config.minimum_distance();
             for planned in &plan.objects {
                 let id = planned.id;
                 let o = self.object(id)?;
@@ -2244,18 +2290,18 @@ impl Simulator {
                     }
                 };
                 for _ in 0..quota {
-                    if !self.object(id)?.has_entrance_space(self.config.minimum) {
+                    if !self.object(id)?.has_entrance_space(min_dist) {
                         break;
                     }
                     let item = self.item_id()?;
                     let o = self.objects.get_mut(&id).unwrap();
                     tx.save(id, o);
                     let distance = if matches!(o.geometry, SegmentGeometry::Metric { .. }) {
-                        o.queue.remaining_distance(o.metric_length())
+                        o.queue.remaining_distance(o.length_distance())
                     } else if o.queue.is_empty() {
-                        crate::distance::Distance::new(o.metric_length())
+                        o.length_distance()
                     } else {
-                        crate::distance::Distance::new(self.config.minimum)
+                        min_dist
                     };
                     o.queue.push_compensated(item, distance, &mut tx.nodes)?;
                     o.queue.set_owner(id, &mut tx.nodes);

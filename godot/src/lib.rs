@@ -327,8 +327,11 @@ impl RustConveyorNetwork {
         }
         vdict! { "ok" => true, "segments" => &segments, "segment_specs" => &segment_specs,
         "producers" => &producers, "consumers" => &consumers,
-        "speed" => config.speed, "dt" => config.dt,
-        "minimum" => config.minimum, "last_identity" => network.last_identity() as i64,
+        "units_per_meter" => config.units_per_meter as i64,
+        "step_units" => config.step as i64,
+        "minimum_units" => config.minimum as i64,
+        "speed" => config.step_meters(), "dt" => 1.0,
+        "minimum" => config.minimum_meters(), "last_identity" => network.last_identity() as i64,
         "links" => &links }
     }
     #[func]
@@ -374,12 +377,32 @@ impl RustConveyorNetwork {
     }
     #[func]
     fn configure(&mut self, speed: f64, dt: f64, minimum: f64) -> VarDictionary {
-        let result = Network::new(Config { speed, dt, minimum }).and_then(|mut network| {
+        let result = Config::from_metric(speed, dt, minimum)
+            .and_then(Network::new)
+            .and_then(|mut network| {
+                network.set_identity_limit(i64::MAX as u64)?;
+                self.network = Some(network);
+                self.display = None;
+                Ok(())
+            });
+        status(result)
+    }
+    #[func]
+    fn configure_fixed(&mut self, units_per_meter: i64, step: i64, minimum: i64) -> VarDictionary {
+        let result = (|| {
+            if units_per_meter <= 0 || step < 0 || minimum <= 0 {
+                return Err(Error::InvalidConfig);
+            }
+            let mut network = Network::new(Config::fixed(
+                units_per_meter as u64,
+                step as u64,
+                minimum as u64,
+            ))?;
             network.set_identity_limit(i64::MAX as u64)?;
             self.network = Some(network);
             self.display = None;
             Ok(())
-        });
+        })();
         status(result)
     }
     #[func]

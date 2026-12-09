@@ -10,6 +10,7 @@ mod reference;
 fn pointwise_interval_oracle_matches_conservative_ring_with_internal_gap() {
     for reverse in [false, true] {
         let (mut sim, ids) = single_gap_ring(8, reverse);
+        let config = sim.config();
         let mut oracle = reference::RingReference {
             queues: ids
                 .iter()
@@ -19,17 +20,20 @@ fn pointwise_interval_oracle_matches_conservative_ring_with_internal_gap() {
                         .map(|i| {
                             (
                                 o.queue.at(i).unwrap().0,
-                                1.0 - o.queue.prefix_distance(i + 1).unwrap(),
+                                1.0
+                                    - config.units_to_meters(
+                                        o.queue.prefix_distance(i + 1).unwrap() as u64,
+                                    ),
                             )
                         })
                         .collect()
                 })
                 .collect(),
             lengths: vec![1.0; ids.len()],
-            minimum: sim.config().minimum,
+            minimum: config.minimum_meters(),
         };
         for frame in 0..1000 {
-            oracle.step(sim.config().dt);
+            oracle.step(config.step_meters());
             sim.step(None, None).unwrap();
             for (i, queue) in oracle.queues.iter().enumerate() {
                 assert_eq!(sim.object(ids[i]).unwrap().queue.len(), queue.len());
@@ -44,11 +48,9 @@ fn pointwise_interval_oracle_matches_conservative_ring_with_internal_gap() {
 }
 
 fn ring(count: usize, minimum: f64, gap: f64, reverse: bool) -> (Simulator, Vec<SegmentId>) {
-    let mut sim = Simulator::new(Config {
-        minimum,
-        ..Config::default()
-    })
-    .unwrap();
+    let scale = 60 * 65_536;
+    let config = Config::from_metric_scaled(scale, 1.0, 1.0 / 60.0, minimum).unwrap();
+    let mut sim = Simulator::new(config).unwrap();
     let mut ids = vec![SegmentId(0); count];
     for ordinal in 0..count {
         let i = if reverse {
@@ -75,10 +77,13 @@ fn ring(count: usize, minimum: f64, gap: f64, reverse: bool) -> (Simulator, Vec<
 }
 
 fn ordered_positions(sim: &Simulator, ids: &[SegmentId]) -> Vec<f64> {
+    let config = sim.config();
     ids.iter()
         .flat_map(|&id| {
             let o = sim.object(id).unwrap();
-            (0..o.queue.len()).map(move |i| 1.0 - o.queue.prefix_distance(i + 1).unwrap())
+            (0..o.queue.len()).map(move |i| {
+                1.0 - config.units_to_meters(o.queue.prefix_distance(i + 1).unwrap() as u64)
+            })
         })
         .collect()
 }
@@ -87,11 +92,9 @@ fn single_gap_ring(count: usize, reverse: bool) -> (Simulator, Vec<SegmentId>) {
     let gap = 1.0 / 128.0;
     let slack = gap / count as f64;
     let minimum = (1.0 - slack) / 4.0;
-    let mut sim = Simulator::new(Config {
-        minimum,
-        ..Config::default()
-    })
-    .unwrap();
+    let scale = 60 * 65_536;
+    let config = Config::from_metric_scaled(scale, 1.0, 1.0 / 60.0, minimum).unwrap();
+    let mut sim = Simulator::new(config).unwrap();
     let mut ids = vec![SegmentId(0); count];
     for ordinal in 0..count {
         let i = if reverse {
@@ -117,8 +120,8 @@ fn single_gap_ring(count: usize, reverse: bool) -> (Simulator, Vec<SegmentId>) {
         let down = ids[(i + 1) % count];
         assert_eq!(
             sim.object(ids[i]).unwrap().queue.head_distance().unwrap()
-                + sim.object(down).unwrap().entrance_space(),
-            minimum
+                + sim.object(down).unwrap().entrance_space_units(),
+            config.minimum as i64
         );
         sim.link(ids[i], down, 0).unwrap();
     }
@@ -133,7 +136,7 @@ fn sub_delta_internal_gap_progresses_propagates_and_keeps_cyclic_order() {
         let (mut sim, ids) = single_gap_ring(count, false);
         assert!(
             ids.iter()
-                .all(|&id| sim.object(id).unwrap().entrance_space() < sim.config().minimum)
+                .all(|&id| sim.object(id).unwrap().entrance_space() < sim.config().minimum_meters())
         );
         let initial: Vec<_> = sim.export().unwrap().iter().map(|x| x.0).collect();
         let circumference = count as f64;
@@ -154,7 +157,10 @@ fn sub_delta_internal_gap_progresses_propagates_and_keeps_cyclic_order() {
             for (i, &item) in initial.iter().enumerate() {
                 let now = global(&sim, item);
                 let moved = (now - previous[i]).rem_euclid(circumference);
-                assert!(moved <= sim.config().dt + 1e-12, "teleport {moved}");
+                assert!(
+                    moved <= sim.config().step_meters() + 1e-12,
+                    "teleport {moved}"
+                );
                 traveled[i] += moved;
                 previous[i] = now;
             }
@@ -163,7 +169,10 @@ fn sub_delta_internal_gap_progresses_propagates_and_keeps_cyclic_order() {
             for i in 0..positions.len() {
                 let spacing =
                     (positions[(i + 1) % positions.len()] - positions[i]).rem_euclid(circumference);
-                assert!(spacing + 1e-12 >= sim.config().minimum, "spacing={spacing}");
+                assert!(
+                    spacing + 1e-12 >= sim.config().minimum_meters(),
+                    "spacing={spacing}"
+                );
             }
             assert_eq!(sim.stats().items, initial.len());
         }
@@ -189,20 +198,22 @@ fn logical_keys_determine_same_ring_despite_reversed_handle_allocation() {
 #[test]
 fn full_ring_external_producer_waits_and_device_rewire_is_safe() {
     let mut sim = Simulator::new(Config::default()).unwrap();
+    // 9 items on `a` (0.0 + 8 * 0.25 = 2.0, zero entrance room) and 8 items on
+    // `b` (0.0 + 7 * 0.25 = 1.75, 0.25 m entrance room) form a completely full
+    // 17-item ring once `a` becomes a merge junction receiving `b` on its side port.
     let a = sim
-        .add_generated_with_key(LogicalKey(100), 2, 8, |i| if i == 0 { 0.125 } else { 0.25 })
+        .add_generated_with_key(LogicalKey(100), 2, 9, |i| if i == 0 { 0.0 } else { 0.25 })
         .unwrap();
     let b = sim
-        .add_generated_with_key(LogicalKey(200), 2, 8, |i| if i == 0 { 0.125 } else { 0.25 })
+        .add_generated_with_key(LogicalKey(200), 2, 8, |i| if i == 0 { 0.0 } else { 0.25 })
         .unwrap();
     sim.link(a, b, 0).unwrap();
-    sim.link(b, a, 0).unwrap();
     let f = sim
         .step(
             Some(Edit::Junction {
                 segment: a,
                 at: 0.0,
-                side: None,
+                side: Some(b),
             }),
             None,
         )
@@ -212,7 +223,7 @@ fn full_ring_external_producer_waits_and_device_rewire_is_safe() {
     };
     sim.set_input(
         node,
-        1,
+        0,
         Input::Producer {
             enabled: true,
             quota: 64,
@@ -228,7 +239,7 @@ fn full_ring_external_producer_waits_and_device_rewire_is_safe() {
     sim.step(
         Some(Edit::JunctionInput {
             node,
-            slot: 1,
+            slot: 0,
             input: Input::Free,
         }),
         None,
@@ -252,13 +263,11 @@ fn scattered_micro_gaps_progress_without_large_entrance_space() {
 fn internal_gap_in_deep_avl_reaches_heads_without_scanning_items() {
     let length = 4096u32;
     let count = 16384usize;
+    let scale = 60 * 65_536 * 64;
     let gap = 1.0 / 128.0;
     let minimum = (length as f64 - gap / 2.0) / count as f64;
-    let mut sim = Simulator::new(Config {
-        minimum,
-        ..Config::default()
-    })
-    .unwrap();
+    let config = Config::from_metric_scaled(scale, 1.0, 1.0 / 60.0, minimum).unwrap();
+    let mut sim = Simulator::new(config).unwrap();
     let a = sim
         .add_generated_with_key(LogicalKey(10), length, count, |i| {
             if i == 0 {
@@ -318,7 +327,7 @@ fn tight_ring_without_boundary_items_stops_and_empty_ring_is_legal() {
 #[test]
 fn last_merge_self_link_bad_closure_and_duplicate_keys_are_atomic() {
     let mut sim = Simulator::new(Config {
-        speed: 0.0,
+        step: 0,
         ..Config::default()
     })
     .unwrap();
@@ -369,7 +378,7 @@ fn seed_plan_motion_commit_failures_stop_world_without_recovery() {
 #[test]
 fn ring_cut_reconnect_and_explicit_edit_key_conflict_roll_back() {
     let mut sim = Simulator::new(Config {
-        speed: 0.0,
+        step: 0,
         ..Config::default()
     })
     .unwrap();

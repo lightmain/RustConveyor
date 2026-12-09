@@ -14,6 +14,12 @@ pub struct PieceSpec {
     pub length: f64,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct PieceRecord {
+    pub id: PieceId,
+    pub length: Distance,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PieceLocation {
     pub segment: SegmentKey,
@@ -33,7 +39,7 @@ pub struct PathChange {
 #[derive(Clone)]
 struct PiecePolicy;
 impl Policy for PiecePolicy {
-    type Record = PieceSpec;
+    type Record = PieceRecord;
     type Leaf = ();
     type Summary = Summary;
     type Lazy = ();
@@ -71,7 +77,7 @@ fn refresh(node: &Link, tx: &mut Tx) {
         Kind::Leaf { records, .. } => Summary {
             count: 1,
             height: 1,
-            length: Distance::new(records[0].length),
+            length: records[0].length,
         },
         Kind::Branch { left, right } => {
             let a = left.borrow().summary;
@@ -155,12 +161,17 @@ impl Paths {
             .last_key_value()
             .map_or(0, |(id, _)| id.0)
     }
-    pub(super) fn preflight(&self, pieces: &[PieceSpec], maximum: u64) -> Result<Distance, Error> {
+    pub(super) fn preflight_units(
+        &self,
+        pieces: &[PieceRecord],
+        maximum: u64,
+        units_per_meter: u64,
+    ) -> Result<Distance, Error> {
         if pieces.is_empty() {
             return Err(Error::InvalidConfig);
         }
         let mut seen = BTreeSet::new();
-        let mut sum = Distance::default();
+        let mut sum = Distance::ZERO;
         for piece in pieces {
             if piece.id.0 == 0
                 || piece.id.0 > maximum
@@ -169,18 +180,44 @@ impl Paths {
             {
                 return Err(Error::InvalidItem);
             }
-            if !piece.length.is_finite() || piece.length <= 0.0 {
+            if piece.length.units() <= 0 {
                 return Err(Error::InvalidConfig);
             }
-            sum = sum.combine(Distance::new(piece.length));
-            if !sum.value().is_finite() || sum.value() > (1u64 << 30) as f64 {
+            sum = sum.checked_combine(piece.length)?;
+            if (sum.units() as u64).div_ceil(units_per_meter) > (1u64 << 30) {
                 return Err(Error::InvalidConfig);
             }
         }
         Ok(sum)
     }
-    pub(super) fn build(&mut self, key: SegmentKey, pieces: &[PieceSpec]) {
-        fn build(pieces: &[PieceSpec], tx: &mut Tx) -> Link {
+    pub(super) fn preflight(
+        &self,
+        pieces: &[PieceSpec],
+        maximum: u64,
+        config: Config,
+    ) -> Result<(Vec<PieceRecord>, Distance), Error> {
+        if pieces.is_empty() {
+            return Err(Error::InvalidConfig);
+        }
+        let mut records = Vec::with_capacity(pieces.len());
+        for piece in pieces {
+            if !piece.length.is_finite() || piece.length <= 0.0 {
+                return Err(Error::InvalidConfig);
+            }
+            let units = config.meters_to_units(piece.length)?;
+            if units == 0 {
+                return Err(Error::InvalidConfig);
+            }
+            records.push(PieceRecord {
+                id: piece.id,
+                length: Distance::from_units(units as i64),
+            });
+        }
+        let sum = self.preflight_units(&records, maximum, config.units_per_meter)?;
+        Ok((records, sum))
+    }
+    pub(super) fn build(&mut self, key: SegmentKey, pieces: &[PieceRecord]) {
+        fn build(pieces: &[PieceRecord], tx: &mut Tx) -> Link {
             if pieces.len() == 1 {
                 let node = avl_rope::allocate(avl_rope::Node {
                     kind: Kind::Leaf {
@@ -215,12 +252,12 @@ impl Paths {
         if rank > current.borrow().summary.count {
             return Err(Error::InvalidCut);
         }
-        let mut sum = Distance::default();
+        let mut sum = Distance::ZERO;
         loop {
             let next = match &current.borrow().kind {
                 Kind::Leaf { records, .. } => {
                     if rank == 1 {
-                        sum = sum.combine(Distance::new(records[0].length));
+                        sum = sum.combine(records[0].length);
                     }
                     return Ok(sum);
                 }
@@ -238,10 +275,10 @@ impl Paths {
             current = next;
         }
     }
-    pub(super) fn location(&self, id: PieceId) -> Result<PieceLocation, Error> {
-        self.location_and_prefix(id).map(|(location, _)| location)
-    }
-    fn location_and_prefix(&self, id: PieceId) -> Result<(PieceLocation, Distance), Error> {
+    pub(super) fn location_units(
+        &self,
+        id: PieceId,
+    ) -> Result<(SegmentKey, usize, Distance, Distance), Error> {
         let (root, rank) = self
             .index
             .locate_rank(id, |p| p.id, |s| s.count, |_, _, _| {})
@@ -258,42 +295,24 @@ impl Paths {
             _ => return Err(Error::Invariant),
         };
         let prefix = Self::prefix(&Some(root), rank)?;
-        Ok((
-            PieceLocation {
-                segment,
-                rank,
-                start: prefix.value(),
-                length,
-            },
-            prefix,
-        ))
-    }
-    pub(super) fn at(&self, key: SegmentKey, position: f64) -> Result<PieceSpec, Error> {
-        self.at_compensated(key, Distance::new(position), position == self.length(key))
-            .map(|(piece, _)| piece)
+        Ok((segment, rank, prefix, length))
     }
     fn at_compensated(
         &self,
         key: SegmentKey,
         position: Distance,
         terminal: bool,
-    ) -> Result<(PieceSpec, Distance), Error> {
+    ) -> Result<(PieceRecord, Distance), Error> {
         let mut current = self
             .trees
             .get(&key)
             .and_then(Clone::clone)
             .ok_or(Error::InvalidSegment)?;
-        if !position.main.is_finite()
-            || !position.correction.is_finite()
-            || position.cmp(Distance::default()).is_lt()
-            || !terminal
-                && position
-                    .cmp(Distance::new(current.borrow().summary.length.value()))
-                    .is_gt()
-        {
+        let total = current.borrow().summary.length;
+        if position.units() < 0 || (!terminal && position.cmp(total).is_gt()) {
             return Err(Error::InvalidConfig);
         }
-        let mut start = Distance::default();
+        let mut start = Distance::ZERO;
         loop {
             let next = match &current.borrow().kind {
                 Kind::Leaf { records, .. } => return Ok((records[0], start)),
@@ -329,18 +348,14 @@ impl Paths {
         self.trees.insert(down, b);
         self.last_nodes = tx.commit().visited_nodes;
     }
-    pub(super) fn boundary(&self, key: SegmentKey, at: f64) -> Result<usize, Error> {
-        let piece = self.at(key, at)?;
-        let (location, prefix) = self.location_and_prefix(piece.id)?;
-        let root = self.trees.get(&key).ok_or(Error::InvalidSegment)?;
-        if location.rank == 0
-            || !prefix.cmp(Distance::new(at)).is_eq()
-            || Self::prefix(root, location.rank - 1)?.value() == at
-            || Self::prefix(root, location.rank + 1)?.value() == at
-        {
+    pub(super) fn boundary(&self, key: SegmentKey, at: Distance) -> Result<usize, Error> {
+        let total = self.length_compensated(key);
+        let (piece, _) = self.at_compensated(key, at, at == total)?;
+        let (_, rank, prefix, _) = self.location_units(piece.id)?;
+        if rank == 0 || prefix != at {
             return Err(Error::InvalidCut);
         }
-        Ok(location.rank)
+        Ok(rank)
     }
     pub(super) fn join(&mut self, up: SegmentKey, down: SegmentKey, joined: SegmentKey) {
         let a = self.trees.remove(&up).expect("preflighted path");
@@ -369,7 +384,7 @@ impl Paths {
             }
         }
     }
-    pub(super) fn records(&self) -> Vec<(SegmentKey, Vec<PieceSpec>)> {
+    pub(super) fn records(&self) -> Vec<(SegmentKey, Vec<PieceRecord>)> {
         self.trees
             .iter()
             .map(|(&key, root)| {
@@ -387,18 +402,6 @@ impl Paths {
                 (key, pieces)
             })
             .collect()
-    }
-    pub(super) fn length(&self, key: SegmentKey) -> f64 {
-        self.trees[&key]
-            .as_ref()
-            .unwrap()
-            .borrow()
-            .summary
-            .length
-            .value()
-    }
-    pub(super) fn is_empty(&self) -> bool {
-        self.trees.is_empty()
     }
     pub(super) fn validate(&self) -> Result<(), Error> {
         fn visit(
@@ -425,7 +428,7 @@ impl Paths {
                     Summary {
                         count: 1,
                         height: 1,
-                        length: Distance::new(records[0].length),
+                        length: records[0].length,
                     }
                 }
                 Kind::Leaf { .. } => return Err(Error::Invariant),
@@ -444,7 +447,7 @@ impl Paths {
             };
             if s.count != n.summary.count
                 || s.height != n.summary.height
-                || !s.length.cmp(n.summary.length).is_eq()
+                || s.length != n.summary.length
             {
                 return Err(Error::Invariant);
             }
@@ -466,58 +469,124 @@ impl Paths {
 }
 
 impl Network {
-    /// Imports stable weighted pieces. The compensated piece sum replaces
-    /// spec.length; individual pieces may be shorter than one tick.
+    /// Imports stable weighted pieces in meters; individual pieces quantize to
+    /// exact fixed-point integer units (must be >= 1 unit).
     pub fn add_path(
         &mut self,
-        mut spec: SegmentSpec,
+        spec: SegmentSpec,
         pieces: &[PieceSpec],
         seeds: &[Seed],
     ) -> Result<(), Error> {
         self.sim.ensure_running()?;
-        spec.length = self.paths.preflight(pieces, self.sim.item_limit)?.value();
-        self.add_segment(spec, seeds)?;
-        self.paths.build(spec.key, pieces);
+        let config = self.config();
+        let (records, total) = self.paths.preflight(pieces, self.sim.item_limit, config)?;
+        let length_units = total.to_u64()?;
+        let mut previous = total;
+        let mut gaps = Vec::with_capacity(seeds.len());
+        for seed in seeds {
+            let pos = config
+                .meters_to_distance(seed.position)
+                .map_err(|_| Error::InsufficientSpace)?;
+            if pos.units() > total.units() {
+                return Err(Error::InsufficientSpace);
+            }
+            let gap = previous.minus(pos);
+            if gap.units() < 0 {
+                return Err(Error::InsufficientSpace);
+            }
+            gaps.push((seed.id, gap.units() as u64));
+            previous = pos;
+        }
+        self.add_segment_gap_units(spec.key, length_units, spec.entry, spec.exit, &gaps)?;
+        self.paths.build(spec.key, &records);
         Ok(())
     }
     pub fn add_path_gaps(
         &mut self,
-        mut spec: SegmentSpec,
+        spec: SegmentSpec,
         pieces: &[PieceSpec],
         seeds: &[SeedGap],
     ) -> Result<(), Error> {
         self.sim.ensure_running()?;
-        spec.length = self.paths.preflight(pieces, self.sim.item_limit)?.value();
-        self.add_segment_gaps(spec, seeds)?;
-        self.paths.build(spec.key, pieces);
+        let config = self.config();
+        let (records, total) = self.paths.preflight(pieces, self.sim.item_limit, config)?;
+        let gaps = self.quantize_seed_gaps(seeds)?;
+        self.add_segment_gap_units(spec.key, total.to_u64()?, spec.entry, spec.exit, &gaps)?;
+        self.paths.build(spec.key, &records);
+        Ok(())
+    }
+    /// Exact integer-unit weighted path import with zero float quantization.
+    pub fn add_path_units(
+        &mut self,
+        key: SegmentKey,
+        entry: EntryPolicy,
+        exit: ExitPolicy,
+        pieces: &[(PieceId, u64)],
+        seeds: &[(ItemId, u64)],
+    ) -> Result<(), Error> {
+        self.sim.ensure_running()?;
+        let config = self.config();
+        let mut records = Vec::with_capacity(pieces.len());
+        for &(id, len) in pieces {
+            records.push(PieceRecord {
+                id,
+                length: Distance::from_u64(len)?,
+            });
+        }
+        let total =
+            self.paths
+                .preflight_units(&records, self.sim.item_limit, config.units_per_meter)?;
+        self.add_segment_units(key, total.to_u64()?, entry, exit, seeds)?;
+        self.paths.build(key, &records);
         Ok(())
     }
     pub fn piece_location(&self, id: PieceId) -> Result<PieceLocation, Error> {
-        self.paths.location(id)
+        let (segment, rank, prefix, length) = self.paths.location_units(id)?;
+        let config = self.config();
+        Ok(PieceLocation {
+            segment,
+            rank,
+            start: config.distance_to_meters(prefix),
+            length: config.distance_to_meters(length),
+        })
+    }
+    /// Exact integer-unit piece location: `(segment, rank, start_units, length_units)`.
+    pub fn piece_location_units(
+        &self,
+        id: PieceId,
+    ) -> Result<(SegmentKey, usize, u64, u64), Error> {
+        let (segment, rank, prefix, length) = self.paths.location_units(id)?;
+        Ok((segment, rank, prefix.to_u64()?, length.to_u64()?))
     }
     /// Boundary equality belongs downstream, except the terminal outlet.
     pub fn piece_at(&self, key: SegmentKey, position: f64) -> Result<PieceSpec, Error> {
-        let spec = self.segment_spec(key)?;
-        let at = if position == spec.length && self.paths.contains(key) {
-            self.paths.length(key)
-        } else {
-            position
-        };
-        self.paths.at(key, at)
+        let config = self.config();
+        let at = config.meters_to_distance(position)?;
+        let total = self.paths.length_compensated(key);
+        let (record, _) = self.paths.at_compensated(key, at, at == total)?;
+        Ok(PieceSpec {
+            id: record.id,
+            length: config.distance_to_meters(record.length),
+        })
     }
     pub fn locate_on_path(&self, id: ItemId) -> Result<(PieceId, f64), Error> {
+        let (piece_id, local_units) = self.locate_on_path_units(id)?;
+        Ok((piece_id, self.config().units_to_meters(local_units)))
+    }
+    /// Exact integer-unit local offset along the owning weighted piece.
+    pub fn locate_on_path_units(&self, id: ItemId) -> Result<(PieceId, u64), Error> {
         let (owner, remaining) = self.sim.index.locate_compensated(id)?;
-        let position = Distance::new(self.sim.object(owner)?.metric_length()).minus(remaining);
-        let terminal = remaining.cmp(Distance::default()).is_eq();
+        let position = self.sim.object(owner)?.length_distance().minus(remaining);
+        let terminal = remaining == Distance::ZERO;
         let (piece, prefix) = self
             .paths
             .at_compensated(self.key(owner)?, position, terminal)?;
         Ok((
             piece.id,
             if terminal {
-                piece.length
+                piece.length.to_u64()?
             } else {
-                position.minus(prefix).value()
+                position.minus(prefix).to_u64()?
             },
         ))
     }
@@ -528,10 +597,10 @@ impl Network {
         down: SegmentKey,
     ) -> Result<PathChange, Error> {
         self.sim.ensure_running()?;
-        let (location, prefix) = self.paths.location_and_prefix(piece)?;
-        self.split_resolved(location.segment, prefix, Some(location.rank), up, down)?;
+        let (segment, rank, prefix, _) = self.paths.location_units(piece)?;
+        self.split_resolved(segment, prefix, Some(rank), up, down)?;
         Ok(PathChange {
-            retired: vec![location.segment],
+            retired: vec![segment],
             created: vec![up, down],
             visited_nodes: self.paths.last_nodes,
         })

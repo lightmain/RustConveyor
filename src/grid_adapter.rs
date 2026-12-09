@@ -11,7 +11,7 @@ pub use crate::belt_operation::{build, delete};
 pub use crate::centerline_delta::{CellChange, CenterlineDelta, SourceChange};
 pub use crate::grid::{Cell, CellId, Coord, Direction, JunctionState, LineArm, PortState};
 pub use crate::ports::{EntryPolicy, ExitPolicy, Input, Output};
-pub use crate::simulation::{Config, Fault, Frame, Simulator};
+pub use crate::simulation::{Config, DEFAULT_UNITS_PER_METER, Fault, Frame, MAX_UNITS, Simulator};
 pub use crate::{Error, ItemId, SegmentId};
 
 use crate::api::{PieceId, PieceSpec};

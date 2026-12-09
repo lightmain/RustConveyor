@@ -176,9 +176,9 @@ impl Planner<'_> {
         let o = self.views[i];
         self.work.boundary_queries += 1;
         let mut start = if o.queue.is_empty() {
-            Distance::new(o.metric_length()).combine(self.minimum)
+            o.length_distance().combine(self.minimum)
         } else {
-            o.queue.remaining_distance(o.metric_length())
+            o.queue.remaining_distance(o.length_distance())
         };
         if o.queue.is_empty()
             && o.exit == ExitPolicy::Single
@@ -186,10 +186,10 @@ impl Planner<'_> {
         {
             let down = self.views[down];
             if down.entry == EntryPolicy::Single {
-                start = Distance::new(o.metric_length()).combine(if down.queue.is_empty() {
-                    Distance::new(down.metric_length())
+                start = o.length_distance().combine(if down.queue.is_empty() {
+                    down.length_distance()
                 } else {
-                    down.queue.remaining_distance(down.metric_length())
+                    down.queue.remaining_distance(down.length_distance())
                 });
             }
         }
@@ -357,12 +357,12 @@ impl Planner<'_> {
     fn publish(&mut self, i: usize, motion: Motion) -> Result<(), Error> {
         let o = self.views[i];
         let frontier = if let Some(tail) = &motion.tail {
-            tail.shifted(Distance::new(o.metric_length()))
+            tail.shifted(o.length_distance())
         } else if o.exit == ExitPolicy::Single {
             match self.ports[i].outputs[0] {
-                Some(down) if self.views[down].entry == EntryPolicy::Single => self
-                    .frontier(down)?
-                    .shifted(Distance::new(o.metric_length())),
+                Some(down) if self.views[down].entry == EntryPolicy::Single => {
+                    self.frontier(down)?.shifted(o.length_distance())
+                }
                 _ => self.static_frontier(i)?,
             }
         } else {
@@ -924,8 +924,8 @@ pub(crate) fn plan<'a>(
         motions: std::mem::take(&mut buffers.motions),
         producers: std::mem::take(&mut buffers.producers),
         winners: std::mem::take(&mut buffers.winners),
-        duration: Distance::new(sim.config().speed * sim.config().dt),
-        minimum: Distance::new(sim.config().minimum),
+        duration: sim.config().step_distance(),
+        minimum: sim.config().minimum_distance(),
         work: PlanningWork {
             dependency_edges: edges.iter().map(|e| e.len() as u64).sum(),
             graph_visits: visits,
@@ -1060,10 +1060,10 @@ pub(crate) fn plan<'a>(
                             Output::Downstream { segment, .. } => Some(segment),
                             _ => None,
                         },
-                        time: if sim.config().speed == 0.0 {
+                        time: if sim.config().step == 0 {
                             0.0
                         } else {
-                            event.time.value() / sim.config().speed
+                            event.time.units() as f64 / sim.config().step as f64
                         },
                     });
                 }

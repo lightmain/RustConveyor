@@ -6,7 +6,7 @@ use rust_conveyor::{Error, ItemId, LogicalKey, SegmentId};
 
 fn stopped() -> Simulator {
     Simulator::new(Config {
-        speed: 0.0,
+        step: 0,
         ..Config::default()
     })
     .unwrap()
@@ -435,11 +435,7 @@ fn randomly_compressed_turning_route_matches_one_path_through_stop_and_resume() 
         })
         .collect();
     for seed in 1u64..=8 {
-        let mut whole = Simulator::new(Config {
-            dt: 0.25,
-            ..Config::default()
-        })
-        .unwrap();
+        let mut whole = Simulator::new(Config::from_metric(1.0, 0.25, 0.25).unwrap()).unwrap();
         let mut pieces = Simulator::new(whole.config()).unwrap();
         let single = whole.add_grid_path(LogicalKey(1), &cells).unwrap();
         let mut ids = Vec::new();

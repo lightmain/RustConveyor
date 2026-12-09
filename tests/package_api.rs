@@ -79,10 +79,10 @@ fn final_review_removal_retires_upstream_merge_reservations_before_checkpoint() 
 
 #[test]
 fn final_review_automatic_production_enters_at_inlet_once_without_creation_motion() {
-    for speed in [0.0, 1.0] {
+    for step in [0, Config::default().step] {
         for quota in [1, 4, 64] {
             let mut net = Network::new(Config {
-                speed,
+                step,
                 ..Config::default()
             })
             .unwrap();
@@ -117,22 +117,12 @@ fn final_review_automatic_production_enters_at_inlet_once_without_creation_motio
 
 fn tiny_middle_path() -> Network {
     let mut net = world();
-    net.add_path(
-        SegmentSpec::new(SegmentKey(1), 2.0),
-        &[
-            PieceSpec {
-                id: PieceId(1),
-                length: 1.0,
-            },
-            PieceSpec {
-                id: PieceId(2),
-                length: 2.0_f64.powi(-54),
-            },
-            PieceSpec {
-                id: PieceId(3),
-                length: 1.0,
-            },
-        ],
+    let scale = net.config().units_per_meter;
+    net.add_path_units(
+        SegmentKey(1),
+        EntryPolicy::Single,
+        ExitPolicy::Single,
+        &[(PieceId(1), scale), (PieceId(2), 1), (PieceId(3), scale)],
         &[],
     )
     .unwrap();
@@ -143,8 +133,15 @@ fn tiny_middle_path() -> Network {
 fn final_review_split_before_keeps_identity_rank_despite_rounded_prefix_collision() {
     for cut in [PieceId(2), PieceId(3)] {
         let mut net = tiny_middle_path();
-        assert_eq!(net.piece_location(PieceId(2)).unwrap().start, 1.0);
-        assert_eq!(net.piece_location(PieceId(3)).unwrap().start, 1.0);
+        let scale = net.config().units_per_meter;
+        assert_eq!(
+            net.piece_location_units(PieceId(2)).unwrap(),
+            (SegmentKey(1), 1, scale, 1)
+        );
+        assert_eq!(
+            net.piece_location_units(PieceId(3)).unwrap(),
+            (SegmentKey(1), 2, scale + 1, scale)
+        );
         net.split_before(cut, SegmentKey(2), SegmentKey(3)).unwrap();
         assert_eq!(
             net.piece_location(PieceId(1)).unwrap().segment,
@@ -159,23 +156,19 @@ fn final_review_split_before_keeps_identity_rank_despite_rounded_prefix_collisio
             }
         );
         assert_eq!(
-            net.piece_location(cut).unwrap(),
-            rust_conveyor::api::PieceLocation {
-                segment: SegmentKey(3),
-                rank: 0,
-                start: 0.0,
-                length: if cut == PieceId(2) {
-                    2.0_f64.powi(-54)
-                } else {
-                    1.0
-                },
-            }
+            net.piece_location_units(cut).unwrap(),
+            (
+                SegmentKey(3),
+                0,
+                0,
+                if cut == PieceId(2) { 1 } else { scale },
+            )
         );
         net.validate().unwrap();
         let mut restored = Network::restore(&net.snapshot().unwrap()).unwrap();
         assert_eq!(
-            restored.piece_location(cut).unwrap(),
-            net.piece_location(cut).unwrap()
+            restored.piece_location_units(cut).unwrap(),
+            net.piece_location_units(cut).unwrap()
         );
         net.join_paths(SegmentKey(2), SegmentKey(3), SegmentKey(4))
             .unwrap();
@@ -231,84 +224,64 @@ fn weighted_origin_upstream_only_survives_join_and_restore() {
 }
 
 #[test]
-fn weighted_origin_terminal_cut_rejects_without_clamping_or_retirement() {
-    let tiny = 2.0_f64.powi(-54);
+fn weighted_origin_terminal_cut_preserves_exact_terminal_item_without_drift() {
     let mut net = world();
-    net.add_path(
-        SegmentSpec::new(SegmentKey(1), 2.0),
-        &[
-            PieceSpec {
-                id: PieceId(1),
-                length: 1.0,
-            },
-            PieceSpec {
-                id: PieceId(2),
-                length: 3.0 * tiny,
-            },
-            PieceSpec {
-                id: PieceId(3),
-                length: 1.0,
-            },
-        ],
-        &[Seed {
-            id: ItemId(1),
-            position: 2.0,
-        }],
+    let scale = net.config().units_per_meter;
+    net.add_path_units(
+        SegmentKey(1),
+        EntryPolicy::Single,
+        ExitPolicy::Single,
+        &[(PieceId(1), scale), (PieceId(2), 3), (PieceId(3), scale)],
+        &[(ItemId(1), 2 * scale + 3)],
     )
     .unwrap();
-    let before = net.snapshot().unwrap();
-    assert_eq!(
-        net.split_before(PieceId(3), SegmentKey(2), SegmentKey(3)),
-        Err(rust_conveyor::Error::InsufficientSpace)
-    );
-    assert_eq!(net.snapshot().unwrap(), before);
+    net.split_before(PieceId(3), SegmentKey(2), SegmentKey(3))
+        .unwrap();
     assert!(net.failure().is_none());
-    assert_eq!(net.locate(ItemId(1)).unwrap().segment, SegmentKey(1));
-    Network::restore(&before).unwrap().validate().unwrap();
+    assert_eq!(net.locate_units(ItemId(1)).unwrap(), (SegmentKey(3), scale));
+    assert_eq!(
+        net.locate_on_path_units(ItemId(1)).unwrap(),
+        (PieceId(3), scale)
+    );
+    net.validate().unwrap();
+    let restored = Network::restore(&net.snapshot().unwrap()).unwrap();
+    assert_eq!(
+        restored.locate_on_path_units(ItemId(1)).unwrap(),
+        (PieceId(3), scale)
+    );
+    restored.validate().unwrap();
 }
 
 #[test]
 fn weighted_origin_exact_terminal_is_last_piece_and_rounded_interior_is_not() {
-    let tiny = 2.0_f64.powi(-54);
-    for remaining in [0.0, tiny] {
+    let scale = Config::default().units_per_meter;
+    let total = scale + 2;
+    for (remaining, expected_piece, expected_local) in [
+        (0u64, PieceId(3), 1u64),
+        (1, PieceId(3), 0),
+        (2, PieceId(2), 0),
+        (3, PieceId(1), scale - 1),
+    ] {
         let mut net = world();
-        net.add_path_gaps(
-            SegmentSpec::new(SegmentKey(1), 1.0),
-            &[
-                PieceSpec {
-                    id: PieceId(1),
-                    length: 1.0,
-                },
-                PieceSpec {
-                    id: PieceId(2),
-                    length: tiny,
-                },
-                PieceSpec {
-                    id: PieceId(3),
-                    length: tiny,
-                },
-            ],
-            &[SeedGap {
-                id: ItemId(1),
-                distance: remaining,
-                correction: 0.0,
-            }],
+        net.add_path_units(
+            SegmentKey(1),
+            EntryPolicy::Single,
+            ExitPolicy::Single,
+            &[(PieceId(1), scale), (PieceId(2), 1), (PieceId(3), 1)],
+            &[(ItemId(1), total - remaining)],
         )
         .unwrap();
-        assert_eq!(net.piece_at(SegmentKey(1), 1.0).unwrap().id, PieceId(3));
+        assert_eq!(
+            net.piece_at(SegmentKey(1), net.config().units_to_meters(total))
+                .unwrap()
+                .id,
+            PieceId(3)
+        );
         for _ in 0..2 {
-            let (piece, offset) = net.locate_on_path(ItemId(1)).unwrap();
             assert_eq!(
-                piece,
-                if remaining == 0.0 {
-                    PieceId(3)
-                } else {
-                    PieceId(1)
-                }
+                net.locate_on_path_units(ItemId(1)).unwrap(),
+                (expected_piece, expected_local)
             );
-            if remaining == 0.0 {
-                assert_eq!(offset, tiny);
-            }
             net = Network::restore(&net.snapshot().unwrap()).unwrap();
         }
     }
@@ -348,56 +321,41 @@ fn weighted_origin_fractional_cut_preserves_exact_local_coordinate() {
 
 #[test]
 fn compensated_item_lookup_preserves_piece_and_local_offset_through_restore_and_edits() {
-    let tiny = 2.0_f64.powi(-54);
-    for (correction, expected) in [(-2.0 * tiny, tiny), (-4.0 * tiny, 3.0 * tiny)] {
+    let scale = Config::default().units_per_meter;
+    for expected in [1u64, 3] {
         let mut net = world();
-        net.add_path_gaps(
-            SegmentSpec::new(SegmentKey(1), 2.0),
-            &[
-                PieceSpec {
-                    id: PieceId(1),
-                    length: 1.0,
-                },
-                PieceSpec {
-                    id: PieceId(2),
-                    length: tiny,
-                },
-                PieceSpec {
-                    id: PieceId(3),
-                    length: 1.0,
-                },
-            ],
-            &[SeedGap {
-                id: ItemId(1),
-                distance: 1.0,
-                correction,
-            }],
+        net.add_path_units(
+            SegmentKey(1),
+            EntryPolicy::Single,
+            ExitPolicy::Single,
+            &[(PieceId(1), scale), (PieceId(2), 1), (PieceId(3), scale)],
+            &[(ItemId(1), scale + 1 + expected)],
         )
         .unwrap();
         assert_eq!(
-            net.locate_on_path(ItemId(1)).unwrap(),
+            net.locate_on_path_units(ItemId(1)).unwrap(),
             (PieceId(3), expected)
         );
         net = Network::restore(&net.snapshot().unwrap()).unwrap();
         assert_eq!(
-            net.locate_on_path(ItemId(1)).unwrap(),
+            net.locate_on_path_units(ItemId(1)).unwrap(),
             (PieceId(3), expected)
         );
         net.split_before(PieceId(3), SegmentKey(2), SegmentKey(3))
             .unwrap();
         assert_eq!(
-            net.locate_on_path(ItemId(1)).unwrap(),
+            net.locate_on_path_units(ItemId(1)).unwrap(),
             (PieceId(3), expected)
         );
         net.join_paths(SegmentKey(2), SegmentKey(3), SegmentKey(4))
             .unwrap();
         assert_eq!(
-            net.locate_on_path(ItemId(1)).unwrap(),
+            net.locate_on_path_units(ItemId(1)).unwrap(),
             (PieceId(3), expected)
         );
         net = Network::restore(&net.snapshot().unwrap()).unwrap();
         assert_eq!(
-            net.locate_on_path(ItemId(1)).unwrap(),
+            net.locate_on_path_units(ItemId(1)).unwrap(),
             (PieceId(3), expected)
         );
         net.validate().unwrap();
@@ -407,64 +365,65 @@ fn compensated_item_lookup_preserves_piece_and_local_offset_through_restore_and_
 #[test]
 fn final_review_piece_lookup_uses_compensated_boundaries() {
     let net = tiny_middle_path();
+    let cfg = net.config();
+    let scale = cfg.units_per_meter;
     assert_eq!(net.piece_at(SegmentKey(1), 1.0).unwrap().id, PieceId(2));
     assert_eq!(
-        net.piece_at(SegmentKey(1), f64::from_bits(1.0_f64.to_bits() + 1))
+        net.piece_at(SegmentKey(1), cfg.units_to_meters(scale + 1))
             .unwrap()
             .id,
         PieceId(3)
     );
-    assert_eq!(net.piece_at(SegmentKey(1), 2.0).unwrap().id, PieceId(3));
+    assert_eq!(
+        net.piece_at(SegmentKey(1), cfg.units_to_meters(2 * scale + 1))
+            .unwrap()
+            .id,
+        PieceId(3)
+    );
 }
 
 #[test]
 fn final_review_coordinate_cut_rejects_ambiguous_rounded_boundaries_atomically() {
     let mut net = tiny_middle_path();
+    let scale = net.config().units_per_meter;
     let before = net.snapshot().unwrap();
     assert_eq!(
-        net.split(SegmentKey(1), 1.0, SegmentKey(2), SegmentKey(3)),
+        net.split_units(SegmentKey(1), scale / 2, SegmentKey(2), SegmentKey(3)),
         Err(rust_conveyor::Error::InvalidCut)
     );
     assert_eq!(net.snapshot().unwrap(), before);
     assert!(net.failure().is_none());
     net.validate().unwrap();
+    // Exact 1-unit-separated boundaries resolve deterministically.
+    for (cut_at, expected_down_first) in [(scale, PieceId(2)), (scale + 1, PieceId(3))] {
+        let mut copy = Network::restore(&before).unwrap();
+        copy.split_units(SegmentKey(1), cut_at, SegmentKey(2), SegmentKey(3))
+            .unwrap();
+        assert_eq!(
+            copy.piece_location_units(expected_down_first).unwrap().0,
+            SegmentKey(3)
+        );
+        assert_eq!(copy.piece_location_units(expected_down_first).unwrap().1, 0);
+        copy.validate().unwrap();
+    }
 }
 
 #[test]
 fn final_review_identity_cut_classifies_items_against_compensated_prefix() {
     let mut net = world();
-    net.add_path(
-        SegmentSpec::new(SegmentKey(1), 2.0),
-        &[
-            PieceSpec {
-                id: PieceId(1),
-                length: 1.0,
-            },
-            PieceSpec {
-                id: PieceId(2),
-                length: 2.0_f64.powi(-54),
-            },
-            PieceSpec {
-                id: PieceId(3),
-                length: 1.0,
-            },
-        ],
-        &[
-            Seed {
-                id: ItemId(1),
-                position: 1.0,
-            },
-            Seed {
-                id: ItemId(2),
-                position: 0.0,
-            },
-        ],
+    let scale = net.config().units_per_meter;
+    net.add_path_units(
+        SegmentKey(1),
+        EntryPolicy::Single,
+        ExitPolicy::Single,
+        &[(PieceId(1), scale), (PieceId(2), 1), (PieceId(3), scale)],
+        &[(ItemId(1), scale), (ItemId(2), 0)],
     )
     .unwrap();
     net.split_before(PieceId(3), SegmentKey(2), SegmentKey(3))
         .unwrap();
-    assert_eq!(net.locate(ItemId(1)).unwrap().segment, SegmentKey(2));
-    assert_eq!(net.locate(ItemId(2)).unwrap().position, 0.0);
+    assert_eq!(net.locate_units(ItemId(1)).unwrap(), (SegmentKey(2), scale));
+    assert_eq!(net.locate_units(ItemId(2)).unwrap(), (SegmentKey(2), 0));
     net.validate().unwrap();
     Network::restore(&net.snapshot().unwrap())
         .unwrap()
@@ -949,13 +908,14 @@ fn gap_import_keeps_exact_spacing_at_a_large_fractional_origin() {
     .unwrap();
     assert_eq!(net.count(key, 0.0, length).unwrap(), 3);
     let before = net.snapshot().unwrap();
+    let one_unit = net.config().units_to_meters(1);
     assert!(
         net.add_segment_gaps(
             SegmentSpec::new(SegmentKey(2), 0.5),
             &[SeedGap {
                 id: ItemId(4),
                 distance: 0.5,
-                correction: 1e-12
+                correction: one_unit
             },]
         )
         .is_err()
@@ -1052,10 +1012,19 @@ fn checkpoint_rejects_even_small_compensated_endpoint_overflow() {
         }],
     )
     .unwrap();
+    let half = net.segment_length_units(SegmentKey(1)).unwrap();
     let mut bytes = net.snapshot().unwrap();
-    let at = bytes.len() - 16;
-    bytes[at..at + 8].copy_from_slice(&0.50000001_f64.to_le_bytes());
-    assert!(Network::restore(&bytes).is_err());
+    // In RCNV v3: last 24 bytes are [item_gap: u64, route_count: u64, path_count: u64].
+    let at = bytes.len() - 24;
+    assert_eq!(
+        u64::from_le_bytes(bytes[at..at + 8].try_into().unwrap()),
+        half
+    );
+    bytes[at..at + 8].copy_from_slice(&(half + 1).to_le_bytes());
+    assert_eq!(
+        Network::restore(&bytes).err(),
+        Some(rust_conveyor::Error::InsufficientSpace)
+    );
 }
 
 #[test]

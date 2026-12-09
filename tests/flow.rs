@@ -25,10 +25,7 @@ fn random_integer_splits_match_single_route_through_stop_and_resume() {
                 seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
                 position -= 0.25 + (seed % 5) as f64 / 32.0;
             }
-            let config = Config {
-                dt: 0.25,
-                ..Config::default()
-            };
+            let config = Config::from_metric(1.0, 0.25, 0.25).unwrap();
             let mut single = Simulator::new(config).unwrap();
             let distances: Vec<_> = positions
                 .iter()
@@ -137,7 +134,7 @@ fn handoff_at_frame_start_spends_only_one_frame_of_motion() {
     sim.link(a, b, 0).unwrap();
     sim.step(None, None).unwrap();
     assert_eq!(sim.locate(ItemId(1)).unwrap().0, b);
-    assert!((sim.locate(ItemId(1)).unwrap().1 - sim.config().dt).abs() < 1e-12);
+    assert!((sim.locate(ItemId(1)).unwrap().1 - sim.config().step_meters()).abs() < 1e-12);
 }
 
 #[test]
@@ -156,12 +153,7 @@ fn continuous_handoff_stops_with_the_actual_frontier_mid_frame() {
 
 #[test]
 fn empty_target_keeps_the_next_boundary_in_its_safety_horizon() {
-    let mut sim = Simulator::new(Config {
-        minimum: 1.0,
-        dt: 0.25,
-        ..Config::default()
-    })
-    .unwrap();
+    let mut sim = Simulator::new(Config::from_metric(1.0, 0.25, 1.0).unwrap()).unwrap();
     let a = sim.add_segment(1, &[0.0]).unwrap();
     let empty = sim.add_segment(1, &[]).unwrap();
     let b = sim.add_segment(1, &[1.0]).unwrap();
@@ -177,11 +169,7 @@ fn empty_target_keeps_the_next_boundary_in_its_safety_horizon() {
 
 #[test]
 fn transparent_port_counts_both_endpoints_when_delta_equals_minimum() {
-    let mut sim = Simulator::new(Config {
-        dt: 0.25,
-        ..Config::default()
-    })
-    .unwrap();
+    let mut sim = Simulator::new(Config::from_metric(1.0, 0.25, 0.25).unwrap()).unwrap();
     let a = sim.add_segment(1, &[0.0, 0.25]).unwrap();
     let b = sim.add_segment(1, &[]).unwrap();
     sim.link(a, b, 0).unwrap();
@@ -195,12 +183,7 @@ fn transparent_port_counts_both_endpoints_when_delta_equals_minimum() {
 #[test]
 fn segment_length_configuration_is_checked_before_allocating_ids() {
     for minimum in [1.0, 1.25] {
-        let mut sim = Simulator::new(Config {
-            minimum,
-            dt: 0.25,
-            ..Config::default()
-        })
-        .unwrap();
+        let mut sim = Simulator::new(Config::from_metric(1.0, 0.25, minimum).unwrap()).unwrap();
         if minimum == 1.0 {
             assert!(sim.add_segment(1, &[]).is_ok());
         } else {
@@ -208,12 +191,7 @@ fn segment_length_configuration_is_checked_before_allocating_ids() {
             assert_eq!(sim.add_segment(2, &[]).unwrap().0, 1);
         }
     }
-    let mut sim = Simulator::new(Config {
-        minimum: 1.0,
-        dt: 1.0,
-        ..Config::default()
-    })
-    .unwrap();
+    let mut sim = Simulator::new(Config::from_metric(1.0, 1.0, 1.0).unwrap()).unwrap();
     assert_eq!(sim.add_segment(1, &[]), Err(Error::InvalidConfig));
 }
 
@@ -246,7 +224,10 @@ fn production_uses_post_motion_space_and_compact_placement() {
     let f = s.step(None, None).unwrap();
     assert_eq!(f.stats.produced, 1);
     assert!((s.locate(ItemId(2)).unwrap().1 - (0.24 + 1.0 / 60.0 - 0.25)).abs() < 1e-12);
-    assert_eq!(s.object(a).unwrap().queue.at(1).unwrap().1, 0.25);
+    assert_eq!(
+        s.object(a).unwrap().queue.at(1).unwrap().1,
+        s.config().minimum as i64
+    );
     s.validate().unwrap();
 }
 
@@ -322,11 +303,7 @@ fn randomized_chain_matches_individual_positions_in_both_segment_orders() {
     for reverse in [false, true] {
         // Exact binary geometry makes port decisions identical in this
         // independent absolute-position model; default-dt error is tested in motion.
-        let mut sim = Simulator::new(Config {
-            dt: 1.0 / 64.0,
-            ..Config::default()
-        })
-        .unwrap();
+        let mut sim = Simulator::new(Config::from_metric(1.0, 1.0 / 64.0, 0.25).unwrap()).unwrap();
         let mut ids = [rust_conveyor::SegmentId(0); 4];
         let mut queues = vec![Vec::new(); 4];
         let mut last_id = 0;
@@ -404,21 +381,24 @@ fn randomized_chain_matches_individual_positions_in_both_segment_orders() {
 #[test]
 fn exhausted_ids_and_invalid_configuration_are_explicit_and_atomic() {
     for config in [
-        Config {
-            speed: f64::NAN,
-            ..Config::default()
-        },
-        Config {
-            speed: 100.0,
-            ..Config::default()
-        },
-        Config {
-            dt: 0.0,
-            ..Config::default()
-        },
+        Config::fixed(0, 1, 1),
+        Config::fixed(256, 65, 64),
+        Config::fixed(256, 0, 0),
     ] {
         assert!(matches!(Simulator::new(config), Err(Error::InvalidConfig)));
     }
+    assert_eq!(
+        Config::from_metric(f64::NAN, 1.0 / 60.0, 0.25),
+        Err(Error::InvalidConfig)
+    );
+    assert_eq!(
+        Config::from_metric(100.0, 1.0 / 60.0, 0.25),
+        Err(Error::InvalidConfig)
+    );
+    assert_eq!(
+        Config::from_metric(1.0, 0.0, 0.25),
+        Err(Error::InvalidConfig)
+    );
     let mut s = Simulator::new(Config::default()).unwrap();
     s.reserve_ids(u32::MAX - 2, 0).unwrap();
     let id = s.add_segment(4, &[1.0]).unwrap();
@@ -498,16 +478,18 @@ fn generated_input_is_evaluated_once_and_invalid_creation_restores_ids() {
 
 #[test]
 fn tree_sum_rejection_never_publishes_partial_initialization() {
-    let mut sim = Simulator::new(Config::default()).unwrap();
+    let config = Config::default();
+    let mut sim = Simulator::new(config).unwrap();
     let length = 1u32 << 30;
+    let over_min = config.units_to_meters(config.minimum + 1);
     assert_eq!(
         sim.add_generated(length, 2048, |i| if i == 0 {
             length as f64 - 2047.0 * 0.25
         } else {
-            0.25 + 3e-8
+            over_min
         })
         .unwrap_err(),
-        Error::Numerical
+        Error::InsufficientSpace
     );
     assert_eq!(sim.stats().objects, 0);
     assert_eq!(sim.stats().initial, 0);
@@ -518,9 +500,11 @@ fn tree_sum_rejection_never_publishes_partial_initialization() {
 
 #[test]
 fn initial_distance_rejects_real_out_of_bounds_input() {
-    let mut sim = Simulator::new(Config::default()).unwrap();
+    let config = Config::default();
+    let mut sim = Simulator::new(config).unwrap();
     assert_eq!(
-        sim.add_segment(1, &[1.00000005]).unwrap_err(),
+        sim.add_segment(1, &[config.units_to_meters(config.units_per_meter + 1)])
+            .unwrap_err(),
         Error::InsufficientSpace
     );
     assert_eq!(sim.stats().objects, 0);
@@ -529,13 +513,12 @@ fn initial_distance_rejects_real_out_of_bounds_input() {
 }
 
 #[test]
-fn sub_ulp_entrance_shortfall_does_not_produce() {
-    let mut sim = Simulator::new(Config {
-        dt: 15.0 * 2f64.powi(-57),
-        ..Config::default()
-    })
-    .unwrap();
-    let id = sim.add_segment(1, &[0.75 + 2f64.powi(-53)]).unwrap();
+fn single_unit_entrance_shortfall_does_not_produce() {
+    let config = Config::fixed(3_840_000, 1, 960_000);
+    let mut sim = Simulator::new(config).unwrap();
+    // After stepping 1 unit, entrance space will be (minimum - 1), 1 unit short.
+    let initial = config.units_to_meters(config.units_per_meter - config.minimum + 2);
+    let id = sim.add_segment(1, &[initial]).unwrap();
     sim.set_input(
         id,
         0,
@@ -552,19 +535,23 @@ fn sub_ulp_entrance_shortfall_does_not_produce() {
 }
 
 #[test]
-fn transfer_keeps_low_order_entrance_distance() {
-    let mut sim = Simulator::new(Config {
-        dt: 15.0 * 2f64.powi(-57),
-        ..Config::default()
-    })
-    .unwrap();
+fn transfer_keeps_exact_single_unit_entrance_distance() {
+    let config = Config::fixed(3_840_000, 1, 960_000);
+    let mut sim = Simulator::new(config).unwrap();
     let source = sim.add_segment(1, &[0.0]).unwrap();
-    let target = sim.add_segment(1, &[0.75 - 2f64.powi(-53)]).unwrap();
+    let target = sim
+        .add_segment(
+            1,
+            &[config.units_to_meters(config.units_per_meter - config.minimum - 1)],
+        )
+        .unwrap();
     sim.link(source, target, 0).unwrap();
     let frame = sim.step(None, None).unwrap();
     assert_eq!(frame.stats.transferred, 1);
     assert_eq!(sim.locate(ItemId(1)).unwrap().0, target);
-    // The received gap preserves the low part while the new tail spends Δ.
-    assert!((sim.object(target).unwrap().entrance_space() - sim.config().dt).abs() < 1e-30);
+    assert_eq!(
+        sim.object(target).unwrap().entrance_space_units(),
+        config.step as i64
+    );
     sim.validate().unwrap();
 }

@@ -27,15 +27,21 @@ impl Case {
     pub fn build(self) -> Result<Simulator, Error> {
         let per = self.length as usize * 4;
         let total = per * self.segments;
-        let gap_bit = (total as f64 * 128.0).log2().ceil() as i32;
-        let unit = 2f64.powi(-gap_bit);
-        let slack = per as f64 * unit;
         let micro = matches!(self.layout, Layout::Internal | Layout::Scattered);
-        let minimum = if micro { 0.25 - unit } else { 0.25 };
-        let mut sim = Simulator::new(Config {
-            minimum,
-            ..Config::default()
-        })?;
+        let config = if micro {
+            let base = ((total as u64).saturating_mul(128))
+                .div_ceil(60)
+                .next_power_of_two()
+                .max(64_000);
+            let scale = 60 * base;
+            Config::fixed(scale, base, scale / 4 - 1)
+        } else {
+            Config::default()
+        };
+        let unit = 1.0 / config.units_per_meter as f64;
+        let slack = per as f64 * unit;
+        let minimum = config.minimum_meters();
+        let mut sim = Simulator::new(config)?;
         let mut ids = Vec::new();
         for i in 0..self.segments {
             let head = 0.125
