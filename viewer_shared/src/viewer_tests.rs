@@ -197,3 +197,43 @@ fn configure_context_loads_cjk_glyphs_when_system_font_is_present() {
         }
     });
 }
+
+#[test]
+fn mid_belt_tool_inserts_rejects_collisions_extracts_and_replays_cleanly() {
+    use rust_conveyor::grid_adapter::Direction as D;
+    let mut v = Viewer::new(9);
+    v.command(ViewerCommand::MidBeltTool);
+    assert_eq!(v.tool, crate::Tool::MidBelt);
+    v.model
+        .build(&route(coord(0, 0), coord(3, 0), false), D::East)
+        .unwrap();
+    // Project onto cell (1, 0) outgoing arm center (x = 1.75, y = 0.5)
+    let (arm, local, _) = v.model.project_arm([1.75, 0.5]).unwrap();
+    assert!(!arm.incoming);
+    assert!((local - 0.25).abs() < 1e-9);
+    assert!(v.model.can_insert_mid_belt(arm, local));
+
+    let item = v.model.insert_mid_belt(arm, local).unwrap();
+    assert_eq!(v.model.sim.stats().items, 1);
+    assert!(!v.model.can_insert_mid_belt(arm, local + 0.1));
+    assert!(v.model.insert_mid_belt(arm, local + 0.1).is_err());
+    assert_eq!(v.model.sim.stats().items, 1);
+    assert!(v.model.sim.failure().is_none());
+
+    // Nearest item lookup finds the inserted item and extracts it cleanly.
+    let (found, _) = v.model.nearest_item([1.76, 0.52], 0.38).unwrap();
+    assert_eq!(found, item);
+    v.model.extract_mid_belt_item(found).unwrap();
+    assert_eq!(v.model.sim.stats().items, 0);
+
+    // Insert again, tick, and extract via arm helper.
+    let item2 = v.model.insert_mid_belt(arm, 0.05).unwrap();
+    v.model.step().unwrap();
+    let extracted = v.model.extract_mid_belt_on_arm(arm).unwrap().unwrap();
+    assert_eq!(extracted.0, item2);
+    assert_eq!(v.model.sim.stats().items, 0);
+
+    v.model.validate_layout().unwrap();
+    // Diagnostic snapshot replays the entire mid-belt sequence identically!
+    v.diagnostic_snapshot().replay().unwrap();
+}

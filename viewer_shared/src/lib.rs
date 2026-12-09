@@ -30,16 +30,18 @@ pub enum ViewerCommand {
     Reset,
     BeltTool,
     SourceTool,
+    MidBeltTool,
     Rotate,
     Cancel,
     Fit,
     ExportSnapshot,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Tool {
     Belt,
     Source,
+    MidBelt,
 }
 struct Gesture {
     start: Coord,
@@ -94,6 +96,12 @@ impl Viewer {
             ViewerCommand::Reset => self.reset(),
             ViewerCommand::BeltTool => self.tool = Tool::Belt,
             ViewerCommand::SourceTool => self.tool = Tool::Source,
+            ViewerCommand::MidBeltTool => {
+                self.tool = Tool::MidBelt;
+                self.gesture = None;
+                self.message = "中段插拔：左键点击带面放入物品 · 右键点击物品/带面摘除".into();
+                self.error = false;
+            }
             ViewerCommand::Rotate => {
                 self.facing = match self.facing {
                     Direction::North => Direction::East,
@@ -177,10 +185,10 @@ impl Viewer {
     fn view_context(&self, gesture: Option<&Gesture>) -> diagnostics::ViewContext {
         diagnostics::ViewContext {
             selected_cell: self.selected.map(|p| [p.x, p.y]),
-            tool: if self.tool == Tool::Belt {
-                "belt"
-            } else {
-                "source"
+            tool: match self.tool {
+                Tool::Belt => "belt",
+                Tool::Source => "source",
+                Tool::MidBelt => "mid_belt",
             }
             .into(),
             facing: format!("{:?}", self.facing),
@@ -316,22 +324,37 @@ impl Viewer {
                 self.command(ViewerCommand::SourceTool);
             }
         });
+        ui.horizontal(|ui| {
+            let r = ui.selectable_label(self.tool == Tool::MidBelt, "3  中段插拔");
+            self.hits.insert("中段插拔".into(), r.rect);
+            if r.clicked() {
+                self.command(ViewerCommand::MidBeltTool);
+            }
+        });
         let arrow = match self.facing {
             Direction::North => "↑",
             Direction::East => "→",
             Direction::South => "↓",
             Direction::West => "←",
         };
-        ui.label(
-            egui::RichText::new(format!("方向 {arrow}   R 旋转"))
-                .color(MUTED)
-                .size(12.0),
-        );
-        ui.label(
-            egui::RichText::new("无限源：供料，也无限吸收输入")
-                .color(MUTED)
-                .size(12.0),
-        );
+        if self.tool == Tool::MidBelt {
+            ui.label(
+                egui::RichText::new("左键带面放入 · 右键摘除物品（不删带）")
+                    .color(TEAL)
+                    .size(12.0),
+            );
+        } else {
+            ui.label(
+                egui::RichText::new(format!("方向 {arrow}   R 旋转"))
+                    .color(MUTED)
+                    .size(12.0),
+            );
+            ui.label(
+                egui::RichText::new("无限源：供料，也无限吸收输入")
+                    .color(MUTED)
+                    .size(12.0),
+            );
+        }
         ui.add_space(10.0);
         let r = ui.checkbox(&mut self.debug, "显示段边界");
         self.hits.insert("显示段边界".into(), r.rect);
@@ -512,28 +535,55 @@ impl Viewer {
             ui.label("队列为空");
             return;
         }
+        let cfg = self.model.sim.config();
+        let rows: Vec<_> = (0..o.queue.len()).map(|i| o.queue.at(i).unwrap()).collect();
+        let mut extract_requested = None;
         egui::ScrollArea::vertical()
             .id_salt("queue")
             .max_height(235.0)
             .show(ui, |ui| {
                 egui::Grid::new("queue_values")
-                    .num_columns(3)
+                    .num_columns(4)
                     .striped(true)
-                    .spacing([14.0, 5.0])
+                    .spacing([10.0, 4.0])
                     .show(ui, |ui| {
-                        ui.label("序号");
+                        ui.label("序");
                         ui.label("物品");
-                        ui.label("d_i");
+                        ui.label("d_i (m)");
+                        ui.label("操作");
                         ui.end_row();
-                        for i in 0..o.queue.len() {
-                            let (item, d) = o.queue.at(i).unwrap();
+                        for (i, (item, d)) in rows.iter().enumerate() {
                             ui.monospace(i.to_string());
                             ui.monospace(format!("#{}", item.0));
-                            ui.monospace(format!("{d:.6}"));
+                            let meters = cfg.units_to_meters((*d).max(0) as u64);
+                            ui.monospace(format!("{meters:.4}")).on_hover_text(format!(
+                                "{d} 单位（1 格 = {} 单位）",
+                                cfg.units_per_meter
+                            ));
+                            if ui.small_button("摘").clicked() {
+                                extract_requested = Some(*item);
+                            }
                             ui.end_row();
                         }
                     });
             });
+        if let Some(item) = extract_requested {
+            match self.model.extract_mid_belt_item(item) {
+                Ok((seg, pos)) => {
+                    self.error = false;
+                    self.message =
+                        format!("已摘除 #{}（段 S{} · 位置 {:.4} m）", item.0, seg.0, pos);
+                }
+                Err(error) => {
+                    self.error = true;
+                    self.message = error;
+                }
+            }
+        }
+    }
+    fn world_point(&self, p: Pos2) -> [f64; 2] {
+        let v = (p - self.origin) / self.cell_size;
+        [v.x as f64, v.y as f64]
     }
     fn screen_cell(&self, p: Coord) -> Pos2 {
         self.origin + Vec2::new(p.x as f32 + 0.5, p.y as f32 + 0.5) * self.cell_size
@@ -596,6 +646,7 @@ impl Viewer {
                         self.model.apply_patch(patch)
                     }
                     Tool::Belt => self.model.build(&path, self.facing),
+                    Tool::MidBelt => Ok(()),
                 }
             }
         });
@@ -679,14 +730,78 @@ impl Viewer {
                     self.panning = true;
                 }
                 if !self.panning && (primary || secondary) {
-                    let p = self.world_cell(hover.unwrap());
-                    self.gesture = Some(Gesture {
-                        start: p,
-                        end: p,
-                        erase: secondary,
-                        vertical_first: false,
-                    });
-                    self.selected = self.model.world.contains_key(&p).then_some(p);
+                    let hover_pos = hover.unwrap();
+                    let p = self.world_cell(hover_pos);
+                    if self.tool == Tool::MidBelt {
+                        let world_pt = self.world_point(hover_pos);
+                        self.selected = self.model.world.contains_key(&p).then_some(p);
+                        if primary {
+                            if let Some((arm, local, _)) = self.model.project_arm(world_pt) {
+                                match self.model.insert_mid_belt(arm, local) {
+                                    Ok(item) => {
+                                        self.error = false;
+                                        let kind = if arm.incoming { "入臂" } else { "出臂" };
+                                        self.message = format!(
+                                            "中段放入 #{} @ ({}, {}) {kind} {:.3} m",
+                                            item.0, p.x, p.y, local
+                                        );
+                                    }
+                                    Err(err) => {
+                                        self.error = true;
+                                        self.message = err;
+                                    }
+                                }
+                            } else {
+                                self.error = true;
+                                self.message = "请点击传送带格进行中段放入".into();
+                            }
+                        } else if secondary {
+                            if let Some((item, _)) = self.model.nearest_item(world_pt, 0.38) {
+                                match self.model.extract_mid_belt_item(item) {
+                                    Ok((seg, pos)) => {
+                                        self.error = false;
+                                        self.message = format!(
+                                            "中段摘除 #{}（段 S{} · 位置 {:.4} m）",
+                                            item.0, seg.0, pos
+                                        );
+                                    }
+                                    Err(err) => {
+                                        self.error = true;
+                                        self.message = err;
+                                    }
+                                }
+                            } else if let Some((arm, _, _)) = self.model.project_arm(world_pt) {
+                                match self.model.extract_mid_belt_on_arm(arm) {
+                                    Ok(Some((item, seg, pos))) => {
+                                        self.error = false;
+                                        self.message = format!(
+                                            "中段摘除 #{}（段 S{} · 位置 {:.4} m）",
+                                            item.0, seg.0, pos
+                                        );
+                                    }
+                                    Ok(None) => {
+                                        self.error = false;
+                                        self.message = "该传送带臂上没有物品可摘除".into();
+                                    }
+                                    Err(err) => {
+                                        self.error = true;
+                                        self.message = err;
+                                    }
+                                }
+                            } else {
+                                self.error = false;
+                                self.message = "附近无物品可摘除".into();
+                            }
+                        }
+                    } else {
+                        self.gesture = Some(Gesture {
+                            start: p,
+                            end: p,
+                            erase: secondary,
+                            vertical_first: false,
+                        });
+                        self.selected = self.model.world.contains_key(&p).then_some(p);
+                    }
                 }
                 if scroll != 0.0 && self.gesture.is_none() {
                     let p = hover.unwrap();
@@ -851,6 +966,21 @@ impl Viewer {
                 Stroke::new(1.0_f32, Color32::from_white_alpha(100)),
                 egui::StrokeKind::Inside,
             );
+            if self.tool == Tool::MidBelt {
+                let world_pt = self.world_point(p);
+                if let Some((arm, local, pt)) = self.model.project_arm(world_pt) {
+                    let ok = self.model.can_insert_mid_belt(arm, local);
+                    let pos = self.screen_point(pt);
+                    let radius = (self.cell_size * 0.14).max(4.5);
+                    let color = if ok { GREEN } else { Color32::LIGHT_RED };
+                    painter.circle_stroke(pos, radius, Stroke::new(2.0_f32, color));
+                }
+                if let Some((_, item_pt)) = self.model.nearest_item(world_pt, 0.38) {
+                    let pos = self.screen_point(item_pt);
+                    let radius = (self.cell_size * 0.20).max(6.0);
+                    painter.circle_stroke(pos, radius, Stroke::new(2.0_f32, ORANGE));
+                }
+            }
         }
         if let Some(g) = &self.gesture {
             let region = if g.erase {
@@ -910,7 +1040,11 @@ impl Viewer {
             egui::FontId::proportional(12.0),
             MUTED,
         );
-        let help = "拖拽建造 / 拉出分支   ·   Shift 切换拐弯   ·   右键拖拽方框删除";
+        let help = if self.tool == Tool::MidBelt {
+            "中段插拔模式：左键点击传送带精确放入（绿圈可放/红圈碰撞）   ·   右键点击物品或带面摘除（橙圈选中）"
+        } else {
+            "拖拽建造 / 拉出分支   ·   Shift 切换拐弯   ·   右键拖拽方框删除"
+        };
         painter.text(
             rect.left_bottom() + Vec2::new(24.0, -43.0),
             egui::Align2::LEFT_BOTTOM,
@@ -1087,6 +1221,9 @@ impl Viewer {
                 }
                 if i.key_pressed(egui::Key::Num2) {
                     self.command(ViewerCommand::SourceTool);
+                }
+                if i.key_pressed(egui::Key::Num3) {
+                    self.command(ViewerCommand::MidBeltTool);
                 }
                 if i.key_pressed(egui::Key::R) {
                     self.command(ViewerCommand::Rotate);

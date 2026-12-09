@@ -622,4 +622,95 @@ impl Network {
             visited_nodes: self.paths.last_nodes,
         })
     }
+
+    /// Frame-boundary mid-belt insertion at `local_position in [0.0, piece.length]`
+    /// on a weighted path piece. Uses exact fixed-point prefix addition to avoid
+    /// large-coordinate float drift.
+    pub fn insert_item_on_piece(
+        &mut self,
+        piece: PieceId,
+        local_position: f64,
+        id: ItemId,
+    ) -> Result<(), Error> {
+        self.sim.ensure_running()?;
+        let local_units = self.config().meters_to_units(local_position)?;
+        self.insert_item_on_piece_units(piece, local_units, id)
+    }
+
+    /// Exact integer-unit mid-belt insertion at `local_position_units in [0, piece_len]`
+    /// on a weighted path piece.
+    pub fn insert_item_on_piece_units(
+        &mut self,
+        piece: PieceId,
+        local_position_units: u64,
+        id: ItemId,
+    ) -> Result<(), Error> {
+        self.sim.ensure_running()?;
+        let (segment, _rank, prefix, length) = self.paths.location_units(piece)?;
+        let piece_len = length.to_u64()?;
+        if local_position_units > piece_len {
+            return Err(Error::InvalidConfig);
+        }
+        let global_units = prefix
+            .to_u64()?
+            .checked_add(local_position_units)
+            .ok_or(Error::InvalidConfig)?;
+        self.insert_item_at_units(segment, global_units, id)
+    }
+
+    /// Frame-boundary range extraction in piece-local `[start, end)` (inclusive of
+    /// terminal outlet when `end == piece.length` on the segment's last piece).
+    /// Returned positions are piece-local offsets.
+    pub fn extract_items_on_piece(
+        &mut self,
+        piece: PieceId,
+        start: f64,
+        end: f64,
+        limit: usize,
+    ) -> Result<ExtractResult, Error> {
+        self.sim.ensure_running()?;
+        let config = self.config();
+        let start_units = config.meters_to_units(start)?;
+        let end_units = config.meters_to_units(end)?;
+        let raw = self.extract_items_on_piece_units(piece, start_units, end_units, limit)?;
+        let items: Vec<ExtractedItem> = raw
+            .into_iter()
+            .map(|(id, position_units)| ExtractedItem {
+                id,
+                position: config.units_to_meters(position_units),
+                position_units,
+            })
+            .collect();
+        let count = items.len();
+        Ok(ExtractResult { items, count })
+    }
+
+    /// Exact integer-unit range extraction in piece-local `[start_units, end_units)`.
+    /// Returned offsets are piece-local units in `[0, piece_length_units]`.
+    pub fn extract_items_on_piece_units(
+        &mut self,
+        piece: PieceId,
+        start_units: u64,
+        end_units: u64,
+        limit: usize,
+    ) -> Result<Vec<(ItemId, u64)>, Error> {
+        self.sim.ensure_running()?;
+        let (segment, _rank, prefix, length) = self.paths.location_units(piece)?;
+        let piece_len = length.to_u64()?;
+        if start_units > end_units || end_units > piece_len {
+            return Err(Error::InvalidConfig);
+        }
+        let prefix_units = prefix.to_u64()?;
+        let global_start = prefix_units
+            .checked_add(start_units)
+            .ok_or(Error::InvalidConfig)?;
+        let global_end = prefix_units
+            .checked_add(end_units)
+            .ok_or(Error::InvalidConfig)?;
+        let raw = self.extract_items_in_range_units(segment, global_start, global_end, limit)?;
+        Ok(raw
+            .into_iter()
+            .map(|(id, global_pos)| (id, global_pos - prefix_units))
+            .collect())
+    }
 }

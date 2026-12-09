@@ -19,6 +19,8 @@ func _initialize() -> void:
 		"item_entry_route", "set_identity_limit", "upload_multimesh",
 		"add_path", "add_path_gaps", "split_before", "join_paths",
 		"piece_location", "piece_at", "locate_on_path",
+		"configure_fixed", "insert_item_at", "insert_item_on_piece",
+		"extract_item", "extract_items_in_range", "extract_items_on_piece",
 	]:
 		if not _check(network.has_method(method_name), "method %s exists" % method_name):
 			quit(1)
@@ -27,6 +29,7 @@ func _initialize() -> void:
 	_test_identity_limit()
 	_test_manifest_and_provenance()
 	_test_weighted_paths()
+	_test_mid_belt_exchange()
 	if _failed:
 		quit(1)
 		return
@@ -314,3 +317,39 @@ func _test_weighted_paths() -> void:
 	_check(restored.call("piece_location", 102)["segment"] == 4, "restored piece 102")
 	_check(restored.call("locate_on_path", 203)["piece"] == 106, "restored item 203 piece")
 	_check(absf(restored.call("locate_on_path", 203)["position"] - 0.15) < 0.00000001, "restored item 203 pos")
+
+
+func _test_mid_belt_exchange() -> void:
+	var network: Object = ClassDB.instantiate("RustConveyorNetwork")
+	_check(network.call("configure", 1.0, 1.0 / 60.0, 0.25)["ok"], "mid_belt configure")
+	_check(
+		network.call(
+			"add_path",
+			1,
+			PackedInt64Array([10, 11]),
+			PackedFloat64Array([1.0, 1.0]),
+			PackedInt64Array([1, 2]),
+			PackedFloat64Array([1.75, 0.25]),
+			1,
+			1,
+		)["ok"],
+		"mid_belt add_path",
+	)
+	_check(network.call("insert_item_at", 1, 1.0, 3)["ok"], "mid_belt insert_item_at 1.0")
+	_check(not network.call("insert_item_at", 1, 1.1, 4)["ok"], "mid_belt spacing violation rejected")
+	_check(network.call("insert_item_on_piece", 11, 0.5, 4)["ok"], "mid_belt insert_item_on_piece")
+	var ext_one: Dictionary = network.call("extract_item", 3)
+	_check(
+		ext_one["ok"] and ext_one["segment"] == 1 and absf(ext_one["position"] - 1.0) < 0.00000001,
+		"mid_belt extract_item 3",
+	)
+	var ext_piece: Dictionary = network.call("extract_items_on_piece", 11, 0.0, 1.0, 4)
+	_check(
+		ext_piece["ok"] and ext_piece["ids"] == PackedInt64Array([1, 4]),
+		"mid_belt extract_items_on_piece",
+	)
+	var ext_range: Dictionary = network.call("extract_items_in_range", 1, 0.0, 1.0, 4)
+	_check(
+		ext_range["ok"] and ext_range["ids"] == PackedInt64Array([2]),
+		"mid_belt extract_items_in_range",
+	)

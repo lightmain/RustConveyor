@@ -1,7 +1,7 @@
 //! Fallible mutations stop the world on failure. External queries
 //! are available only at frame boundaries.
 use crate::centerline_delta::{CenterlineChangeSet, CenterlineDelta, EditWork};
-use crate::grid::{Cell, CellId, Coord, Grid, GridEdit, GridLocation};
+use crate::grid::{Cell, CellId, Coord, Grid, GridEdit, GridLocation, LineArm};
 use crate::item_queue::{Index, ItemQueue, Journal, Work, with_geometry};
 use crate::line_path::GeometryJournal;
 use crate::motion_plan::{self, PlanningWork};
@@ -1074,6 +1074,365 @@ impl Simulator {
         let (owner, distance) = self.index.locate_compensated(id)?;
         let pos = self.object(owner)?.length_distance().minus(distance);
         Ok((owner, pos.to_u64()?))
+    }
+    fn check_insert_seam_spacing(
+        &self,
+        id: SegmentId,
+        length: Distance,
+        dist: Distance,
+        ordinal: usize,
+    ) -> Result<(), Error> {
+        let o = self.object(id)?;
+        let min_dist = self.config.minimum_distance();
+        let position = length.minus(dist);
+        if ordinal == 0 {
+            for slot in 0..o.output_count() {
+                if let Output::Downstream {
+                    segment: down_id, ..
+                } = o.output_at(slot)?
+                {
+                    let down = self.object(down_id)?;
+                    let transparent = !o.exit.is_split() && !down.entry.is_merge();
+                    let centerline_merge = o.is_centerline() && down.entry.is_merge();
+                    if (transparent || centerline_merge) && !down.queue.is_empty() {
+                        let down_entrance = down.queue.remaining_distance(down.length_distance());
+                        if dist.combine(down_entrance).cmp(min_dist).is_lt() {
+                            return Err(Error::InsufficientSpace);
+                        }
+                    }
+                    if centerline_merge && dist.cmp(min_dist).is_lt() {
+                        for input in down.inputs {
+                            if let Some((other_source, _)) = input.source()
+                                && other_source != id
+                                && self
+                                    .object(other_source)?
+                                    .queue
+                                    .head_compensated()
+                                    .is_some_and(|h| h.cmp(min_dist).is_lt())
+                            {
+                                return Err(Error::InsufficientSpace);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if ordinal == o.queue.len() {
+            for input in o.inputs.iter().take(o.input_count()) {
+                if let Some((up_id, _)) = input.source() {
+                    let up = self.object(up_id)?;
+                    let transparent = !up.exit.is_split() && !o.entry.is_merge();
+                    let centerline_merge = o.is_centerline() && o.entry.is_merge();
+                    if (transparent || centerline_merge)
+                        && up
+                            .queue
+                            .head_compensated()
+                            .is_some_and(|h| h.combine(position).cmp(min_dist).is_lt())
+                    {
+                        return Err(Error::InsufficientSpace);
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+    fn clear_holds_for_removed(
+        &mut self,
+        id: SegmentId,
+        removed: &[(ItemId, Distance)],
+    ) -> Result<(), Error> {
+        if removed.is_empty() {
+            return Ok(());
+        }
+        let mut candidates = [None; 4];
+        candidates[0] = Some(id);
+        let mut count = 1usize;
+        let o = self.object(id)?;
+        for slot in 0..o.output_count() {
+            if let Output::Downstream { segment, .. } = o.output_at(slot)? {
+                candidates[count] = Some(segment);
+                count += 1;
+            }
+        }
+        for seg_id in candidates.into_iter().take(count).flatten() {
+            if let Some((held_item, _)) = self.objects.get(&seg_id).and_then(|o| o.node_hold)
+                && removed.iter().any(|&(item, _)| item == held_item)
+            {
+                self.objects.get_mut(&seg_id).unwrap().node_hold = None;
+            }
+        }
+        Ok(())
+    }
+    fn settle_mid_belt_stats(
+        &mut self,
+        id: SegmentId,
+        old: (usize, usize, usize),
+        produced_delta: u64,
+        consumed_delta: u64,
+    ) -> Result<(), Error> {
+        let object = self.object(id)?;
+        let new = (
+            object.queue.len(),
+            object.queue.blocks(),
+            object.queue.height(),
+        );
+        let stats = &mut self.scalars.stats;
+        stats.items = stats.items - old.0 + new.0;
+        stats.storage_blocks = stats.storage_blocks - old.1 + new.1;
+        stats.produced += produced_delta;
+        stats.consumed += consumed_delta;
+        let height_count = self.heights.get_mut(&old.2).ok_or(Error::Invariant)?;
+        *height_count -= 1;
+        if *height_count == 0 {
+            self.heights.remove(&old.2);
+        }
+        *self.heights.entry(new.2).or_default() += 1;
+        self.scalars.stats.height = self
+            .heights
+            .last_key_value()
+            .map_or(0, |(&height, _)| height);
+        self.planning_cache.get_mut().changed(id);
+        Ok(())
+    }
+    /// O(log B) frame-boundary mid-belt insertion at exact integer units from inlet.
+    /// Rejects atomically before mutating any tree node; never advances frame clock.
+    pub fn insert_item_at_units(
+        &mut self,
+        seg_id: SegmentId,
+        position_units: u64,
+        id: ItemId,
+    ) -> Result<Work, Error> {
+        self.ensure_running()?;
+        if id.0 == 0 || id.0 > self.item_limit || self.index.locate(id).is_ok() {
+            return Err(Error::InvalidItem);
+        }
+        if (self.stats().items as u64)
+            .checked_add(1)
+            .is_none_or(|count| count > 1 << 53)
+        {
+            return Err(Error::InvalidConfig);
+        }
+        let o = self.object(seg_id)?;
+        let length_units = o.length_units();
+        if position_units > length_units {
+            return Err(Error::InvalidConfig);
+        }
+        let length = o.length_distance();
+        let dist = length.minus(Distance::from_units(position_units as i64));
+        let (ordinal, _, _) = o.queue.plan_insert_at(dist)?;
+        self.check_insert_seam_spacing(seg_id, length, dist, ordinal)?;
+        let old = (o.queue.len(), o.queue.blocks(), o.queue.height());
+        let mut journal = Journal::new(self.index.clone());
+        let result: Result<(), Error> = (|| {
+            let object = self.objects.get_mut(&seg_id).ok_or(Error::Invariant)?;
+            object.queue.insert_at_compensated(dist, id, &mut journal)?;
+            object.queue.set_owner(seg_id, &mut journal);
+            self.scalars.last_item = self.scalars.last_item.max(id.0);
+            Ok(())
+        })();
+        let changed = journal.changed();
+        let work = journal.commit();
+        if let Err(error) = result {
+            if changed {
+                self.failure = Some(error.clone());
+            }
+            return Err(error);
+        }
+        self.settle_mid_belt_stats(seg_id, old, 1, 0)?;
+        Ok(work)
+    }
+    /// O(log B) frame-boundary mid-belt extraction by stable ItemId.
+    /// Releases any merge reservation holding the extracted item.
+    pub fn extract_item_units(&mut self, id: ItemId) -> Result<(SegmentId, u64, Work), Error> {
+        self.ensure_running()?;
+        let (seg_id, ordinal, dist) = self.index.locate_with_rank(id)?;
+        let o = self.object(seg_id)?;
+        let length = o.length_distance();
+        let pos_units = length.minus(dist).to_u64()?;
+        let old = (o.queue.len(), o.queue.blocks(), o.queue.height());
+        let mut journal = Journal::new(self.index.clone());
+        let result: Result<(ItemId, Distance), Error> = (|| {
+            let object = self.objects.get_mut(&seg_id).ok_or(Error::Invariant)?;
+            let removed = object.queue.remove_at(ordinal, &mut journal)?;
+            object.queue.set_owner(seg_id, &mut journal);
+            Ok(removed)
+        })();
+        let changed = journal.changed();
+        let work = journal.commit();
+        let removed = match result {
+            Ok(removed) => removed,
+            Err(error) => {
+                if changed {
+                    self.failure = Some(error.clone());
+                }
+                return Err(error);
+            }
+        };
+        self.clear_holds_for_removed(seg_id, &[removed])?;
+        self.settle_mid_belt_stats(seg_id, old, 0, 1)?;
+        Ok((seg_id, pos_units, work))
+    }
+    /// O(log B + k) frame-boundary range extraction in `[start_units, end_units)`
+    /// (inclusive of terminal outlet when `end_units == length_units`), ordered
+    /// downstream-to-upstream, up to `limit` items (`limit <= 64`).
+    pub fn extract_range_units(
+        &mut self,
+        seg_id: SegmentId,
+        start_units: u64,
+        end_units: u64,
+        limit: usize,
+    ) -> Result<(Vec<(ItemId, u64)>, Work), Error> {
+        self.ensure_running()?;
+        if limit > 64 {
+            return Err(Error::InvalidConfig);
+        }
+        let o = self.object(seg_id)?;
+        let length_units = o.length_units();
+        if start_units > end_units || end_units > length_units {
+            return Err(Error::InvalidConfig);
+        }
+        if limit == 0 || start_units == end_units {
+            return Ok((Vec::new(), Work::default()));
+        }
+        let length = o.length_distance();
+        let start_d = Distance::from_units(start_units as i64);
+        let end_d = Distance::from_units(end_units as i64);
+        let upper = if end_d == length {
+            0
+        } else {
+            o.queue.ordinal_at_distance(length.minus(end_d))
+        };
+        let lower = o.queue.ordinal_at_distance(length.minus(start_d));
+        let take = lower.saturating_sub(upper).min(limit);
+        if take == 0 {
+            return Ok((Vec::new(), Work::default()));
+        }
+        let old = (o.queue.len(), o.queue.blocks(), o.queue.height());
+        let mut journal = Journal::new(self.index.clone());
+        let result: Result<Vec<(ItemId, Distance)>, Error> = (|| {
+            let object = self.objects.get_mut(&seg_id).ok_or(Error::Invariant)?;
+            let removed = object
+                .queue
+                .remove_range(upper, upper + take, &mut journal)?;
+            object.queue.set_owner(seg_id, &mut journal);
+            Ok(removed)
+        })();
+        let changed = journal.changed();
+        let work = journal.commit();
+        let removed = match result {
+            Ok(removed) => removed,
+            Err(error) => {
+                if changed {
+                    self.failure = Some(error.clone());
+                }
+                return Err(error);
+            }
+        };
+        self.clear_holds_for_removed(seg_id, &removed)?;
+        self.settle_mid_belt_stats(seg_id, old, 0, removed.len() as u64)?;
+        let mut items = Vec::with_capacity(removed.len());
+        for (item, dist) in removed {
+            items.push((item, length.minus(dist).to_u64()?));
+        }
+        Ok((items, work))
+    }
+    /// Frame-boundary mid-belt insertion on a 2D grid cell at `progress in [0.0, 1.0]`.
+    /// Allocates the next stable `ItemId` atomically on success.
+    pub fn insert_grid_item_at(&mut self, coord: Coord, progress: f64) -> Result<ItemId, Error> {
+        self.ensure_running()?;
+        if !progress.is_finite() || !(0.0..=1.0).contains(&progress) {
+            return Err(Error::InvalidConfig);
+        }
+        let (seg_id, position) = if !self.grid.arms.is_empty() {
+            self.seed_line_position(coord, progress)?
+        } else {
+            let (cell, _) = self.cell_at(coord).ok_or(Error::InvalidCell)?;
+            let (segment, rank) = self.locate_cell(cell)?;
+            let progress_units = self.config.meters_to_units(progress)? as i64;
+            (
+                segment,
+                Distance::from_units(
+                    rank as i64 * self.config.units_per_meter as i64 + progress_units,
+                ),
+            )
+        };
+        let next_id = self
+            .scalars
+            .last_item
+            .checked_add(1)
+            .filter(|&id| id <= self.item_limit)
+            .map(ItemId)
+            .ok_or(Error::IdExhausted)?;
+        self.insert_item_at_units(seg_id, position.to_u64()?, next_id)?;
+        Ok(next_id)
+    }
+    /// Read-only preview check for whether `insert_arm_item_at` would satisfy
+    /// intra-segment and cross-seam spacing constraints.
+    pub fn can_insert_arm_item_at(&self, arm: LineArm, local_progress: f64) -> bool {
+        if self.failure.is_some()
+            || !local_progress.is_finite()
+            || !(0.0..=0.5).contains(&local_progress)
+        {
+            return false;
+        }
+        let Ok(half) = self.config.half_cell_units() else {
+            return false;
+        };
+        let Ok(progress_units) = self.config.meters_to_units(local_progress) else {
+            return false;
+        };
+        if progress_units > half {
+            return false;
+        }
+        let Some(&arm_id) = self.grid.arms.get(&arm) else {
+            return false;
+        };
+        let Ok(at) = self.locate_arm(arm_id) else {
+            return false;
+        };
+        let Ok(o) = self.object(at.segment) else {
+            return false;
+        };
+        let pos_units = at.rank as u64 * half + progress_units;
+        if pos_units > o.length_units() {
+            return false;
+        }
+        let length = o.length_distance();
+        let dist = length.minus(Distance::from_units(pos_units as i64));
+        let Ok((ordinal, _, _)) = o.queue.plan_insert_at(dist) else {
+            return false;
+        };
+        self.check_insert_seam_spacing(at.segment, length, dist, ordinal)
+            .is_ok()
+    }
+    /// Frame-boundary mid-belt insertion on a specific centerline half-cell arm
+    /// at `local_progress in [0.0, 0.5]`. Allocates the next stable `ItemId`.
+    pub fn insert_arm_item_at(
+        &mut self,
+        arm: LineArm,
+        local_progress: f64,
+    ) -> Result<ItemId, Error> {
+        self.ensure_running()?;
+        if !local_progress.is_finite() || !(0.0..=0.5).contains(&local_progress) {
+            return Err(Error::InvalidConfig);
+        }
+        let half = self.config.half_cell_units()?;
+        let progress_units = self.config.meters_to_units(local_progress)?;
+        if progress_units > half {
+            return Err(Error::InvalidConfig);
+        }
+        let arm_id = *self.grid.arms.get(&arm).ok_or(Error::InvalidCell)?;
+        let at = self.locate_arm(arm_id)?;
+        let pos_units = at.rank as u64 * half + progress_units;
+        let next_id = self
+            .scalars
+            .last_item
+            .checked_add(1)
+            .filter(|&id| id <= self.item_limit)
+            .map(ItemId)
+            .ok_or(Error::IdExhausted)?;
+        self.insert_item_at_units(at.segment, pos_units, next_id)?;
+        Ok(next_id)
     }
     pub fn cell_at(&self, position: Coord) -> Option<(CellId, &Cell)> {
         let id = *self.grid.occupied.get(&position)?;

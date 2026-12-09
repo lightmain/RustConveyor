@@ -1,6 +1,6 @@
 use rust_conveyor::grid_adapter::{
-    self, Cell, CellChange, CenterlineDelta, Config, Coord, Direction, PortState, SegmentId,
-    Simulator, SourceChange,
+    self, Cell, CellChange, CenterlineDelta, Config, Coord, Direction, Error, ItemId, LineArm,
+    PortState, SegmentId, Simulator, SourceChange,
 };
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Instant;
@@ -707,6 +707,143 @@ impl Model {
     pub fn segment_at(&self, p: Coord) -> Option<SegmentId> {
         let (id, _) = self.sim.cell_at(p)?;
         self.sim.locate_cell(id).ok().map(|(s, _)| s)
+    }
+    /// Project a continuous world point `[wx, wy]` onto the nearest half-cell
+    /// centerline arm inside its containing cell.
+    pub fn project_arm(&self, world_point: [f64; 2]) -> Option<(LineArm, f64, [f64; 2])> {
+        let p = coord(world_point[0].floor() as i32, world_point[1].floor() as i32);
+        let cell = self.cells.get(&p)?;
+        let mut best: Option<(f64, LineArm, f64, [f64; 2])> = None;
+        for (incoming, sides) in [(true, cell.inputs), (false, cell.outputs)] {
+            for side in sides.into_iter().flatten() {
+                let arm = LineArm {
+                    position: p,
+                    side,
+                    incoming,
+                };
+                let a = arm.point(0.0);
+                let b = arm.point(0.5);
+                let dx = b[0] - a[0];
+                let dy = b[1] - a[1];
+                let len_sq = dx * dx + dy * dy;
+                if len_sq <= 0.0 {
+                    continue;
+                }
+                let t = (((world_point[0] - a[0]) * dx + (world_point[1] - a[1]) * dy) / len_sq)
+                    .clamp(0.0, 1.0);
+                let px = a[0] + dx * t;
+                let py = a[1] + dy * t;
+                let dist_sq = (world_point[0] - px).powi(2) + (world_point[1] - py).powi(2);
+                if best.is_none_or(|b| dist_sq < b.0) {
+                    best = Some((dist_sq, arm, t * 0.5, [px, py]));
+                }
+            }
+        }
+        best.map(|(_, arm, progress, pt)| (arm, progress, pt))
+    }
+    /// Find the closest live item within `max_radius` grid cells of `world_point`.
+    pub fn nearest_item(
+        &self,
+        world_point: [f64; 2],
+        max_radius: f64,
+    ) -> Option<(ItemId, [f64; 2])> {
+        let max_sq = max_radius * max_radius;
+        let mut best: Option<(f64, ItemId, [f64; 2])> = None;
+        for (item, _, _) in self.sim.export().ok()? {
+            let Ok(pt) = self.sim.grid_point(item) else {
+                continue;
+            };
+            let dist_sq = (world_point[0] - pt[0]).powi(2) + (world_point[1] - pt[1]).powi(2);
+            if dist_sq <= max_sq && best.is_none_or(|b| dist_sq < b.0) {
+                best = Some((dist_sq, item, pt));
+            }
+        }
+        best.map(|(_, item, pt)| (item, pt))
+    }
+    pub fn can_insert_mid_belt(&self, arm: LineArm, local_progress: f64) -> bool {
+        self.sim.can_insert_arm_item_at(arm, local_progress)
+    }
+    pub fn insert_mid_belt(&mut self, arm: LineArm, local_progress: f64) -> Result<ItemId, String> {
+        let result = self
+            .sim
+            .insert_arm_item_at(arm, local_progress)
+            .map_err(|e| match e {
+                Error::InsufficientSpace => "间距不足，拒绝中段放入（状态未变）".into(),
+                Error::InvalidCell => "目标格不是有效传送带臂".into(),
+                other => other.to_string(),
+            });
+        if let Some(recorder) = &mut self.recorder {
+            recorder
+                .operations
+                .push_back(crate::diagnostics::Operation::MidBeltInsert {
+                    placement: crate::diagnostics::ItemPlacement::from_physical(
+                        arm,
+                        local_progress,
+                    ),
+                    error: result.as_ref().err().cloned(),
+                });
+            let unit_res = result.as_ref().map(|_| ()).map_err(Clone::clone);
+            self.capture_failure(&unit_res);
+        }
+        result
+    }
+    pub fn extract_mid_belt_item(&mut self, id: ItemId) -> Result<(SegmentId, f64), String> {
+        let result = self
+            .sim
+            .extract_item_units(id)
+            .map(|(seg, pos_units, _)| (seg, self.sim.config().units_to_meters(pos_units)));
+        let result = result.map_err(|e| match e {
+            Error::InvalidItem => format!("未找到物品 #{}", id.0),
+            other => other.to_string(),
+        });
+        if let Some(recorder) = &mut self.recorder {
+            recorder
+                .operations
+                .push_back(crate::diagnostics::Operation::MidBeltExtract {
+                    item: id.0,
+                    error: result.as_ref().err().cloned(),
+                });
+            let unit_res = result.as_ref().map(|_| ()).map_err(Clone::clone);
+            self.capture_failure(&unit_res);
+        }
+        result
+    }
+    /// Extract the most-downstream item currently inside the given half-cell arm.
+    pub fn extract_mid_belt_on_arm(
+        &mut self,
+        arm: LineArm,
+    ) -> Result<Option<(ItemId, SegmentId, f64)>, String> {
+        let Some(arm_id) = self.sim.arm_id(arm) else {
+            return Ok(None);
+        };
+        let at = self.sim.locate_arm(arm_id).map_err(|e| e.to_string())?;
+        let half = self
+            .sim
+            .config()
+            .half_cell_units()
+            .map_err(|e| e.to_string())?;
+        let start_u = at.rank as u64 * half;
+        let end_u = start_u + half;
+        // Peek via segment queue or extract directly; to keep Operation recording uniform,
+        // extract via extract_mid_belt_item when a matching item exists.
+        let o = self.sim.object(at.segment).map_err(|e| e.to_string())?;
+        let len_u = o.length_units();
+        let target = (0..o.queue.len()).find_map(|i| {
+            let (id, _) = o.queue.at(i).ok()?;
+            let (_, pos_u) = self.sim.locate_units(id).ok()?;
+            let inside = pos_u >= start_u
+                && if end_u == len_u {
+                    pos_u <= end_u
+                } else {
+                    pos_u < end_u
+                };
+            inside.then_some(id)
+        });
+        let Some(item_id) = target else {
+            return Ok(None);
+        };
+        let (seg, pos) = self.extract_mid_belt_item(item_id)?;
+        Ok(Some((item_id, seg, pos)))
     }
     pub fn validate_layout(&self) -> Result<(), String> {
         self.sim.validate().map_err(|e| e.to_string())?;

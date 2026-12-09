@@ -109,13 +109,24 @@ impl Index {
         Ok((owner, distance.units()))
     }
     pub(crate) fn locate_compensated(&self, id: ItemId) -> Result<(SegmentId, Distance), Error> {
+        let (owner, _, distance) = self.locate_with_rank(id)?;
+        Ok((owner, distance))
+    }
+    pub(crate) fn locate_with_rank(
+        &self,
+        id: ItemId,
+    ) -> Result<(SegmentId, usize, Distance), Error> {
         let (current, ordinal) = self
             .0
             .locate_rank(id, |item| item.id, |summary| summary.count, read)
             .ok_or(Error::InvalidItem)?;
         let owner = current.borrow().owner.ok_or(Error::InvalidItem)?;
         let minimum = current.borrow().context;
-        Ok((owner, prefix_state(&current, ordinal + 1, false, minimum)?))
+        Ok((
+            owner,
+            ordinal,
+            prefix_state(&current, ordinal + 1, false, minimum)?,
+        ))
     }
 }
 
@@ -735,6 +746,156 @@ impl ItemQueue {
     }
     pub(crate) fn head_compensated(&self) -> Option<Distance> {
         self.prefix_compensated(1).ok()
+    }
+    /// Exact read-only descent counting items with `prefix <= dist` from outlet.
+    pub(crate) fn ordinal_at_distance(&self, dist: Distance) -> usize {
+        fn descend(n: &Link, budget: Distance, tight: bool, minimum: Distance) -> usize {
+            read(1, 0, 0);
+            let n = n.borrow();
+            let tight = tight || n.lazy;
+            let sum = if tight {
+                Distance::scaled(n.summary.count, minimum)
+            } else {
+                n.summary.distance
+            };
+            if sum.cmp(budget).is_le() {
+                return n.summary.count;
+            }
+            match &n.kind {
+                Kind::Leaf { records, .. } => {
+                    read(0, 1, 0);
+                    let mut sum = Distance::ZERO;
+                    let mut count = 0;
+                    for r in records {
+                        read(0, 0, 1);
+                        sum = sum.combine(if tight { minimum } else { r.distance });
+                        if sum.cmp(budget).is_gt() {
+                            break;
+                        }
+                        count += 1;
+                    }
+                    count
+                }
+                Kind::Branch { left, right } => {
+                    let a = left.borrow().summary;
+                    let sum = if tight {
+                        Distance::scaled(a.count, minimum)
+                    } else {
+                        a.distance
+                    };
+                    if sum.cmp(budget).is_gt() {
+                        descend(left, budget, tight, minimum)
+                    } else {
+                        a.count + descend(right, budget.minus(sum), tight, minimum)
+                    }
+                }
+            }
+        }
+        let Some(root) = &self.root else { return 0 };
+        descend(root, dist, false, self.minimum)
+    }
+    /// Preflight and check whether an item can be inserted at `dist` from outlet.
+    /// Returns `(ordinal, gap_from_previous, upstream_neighbor_prefix)` if valid.
+    pub(crate) fn plan_insert_at(
+        &self,
+        distance_from_outlet: Distance,
+    ) -> Result<(usize, Distance, Option<Distance>), Error> {
+        if distance_from_outlet.units() < 0 {
+            return Err(Error::InsufficientSpace);
+        }
+        let ordinal = self.ordinal_at_distance(distance_from_outlet);
+        let before = if ordinal == 0 {
+            Distance::ZERO
+        } else {
+            self.prefix_compensated(ordinal)?
+        };
+        let after = if ordinal < self.len() {
+            Some(self.prefix_compensated(ordinal + 1)?)
+        } else {
+            None
+        };
+        let gap = distance_from_outlet.minus(before);
+        if ordinal > 0 && gap.excess(self.minimum) < 0 {
+            return Err(Error::InsufficientSpace);
+        }
+        if after.is_some_and(|a| a.minus(distance_from_outlet).excess(self.minimum) < 0) {
+            return Err(Error::InsufficientSpace);
+        }
+        Ok((ordinal, gap, after))
+    }
+    /// O(log B) random-position insertion at exact integer distance from outlet.
+    /// Does not modify any tree nodes if validation fails.
+    pub fn insert_at(
+        &mut self,
+        distance_from_outlet: i64,
+        id: ItemId,
+        journal: &mut Journal,
+    ) -> Result<(), Error> {
+        self.insert_at_compensated(Distance::from_units(distance_from_outlet), id, journal)
+    }
+    pub(crate) fn insert_at_compensated(
+        &mut self,
+        distance_from_outlet: Distance,
+        id: ItemId,
+        journal: &mut Journal,
+    ) -> Result<(), Error> {
+        if journal.0.index.0.borrow().contains_key(&id) && !journal.0.retired.contains(&id) {
+            return Err(Error::InvalidItem);
+        }
+        let (ordinal, gap, after) = self.plan_insert_at(distance_from_outlet)?;
+        let queue = std::mem::replace(self, Self::with_minimum(self.minimum));
+        let (mut front, mut back) = queue.split_at(ordinal, journal)?;
+        front.push_compensated(id, gap, journal)?;
+        if let Some(after) = after {
+            back.set_head_compensated(after.minus(distance_from_outlet), journal)?;
+        }
+        *self = Self::join(front, back, journal)?;
+        Ok(())
+    }
+    /// O(log B) removal of a single item by ordinal, preserving exact distances
+    /// of all remaining items. Returns `(removed_id, distance_from_outlet)`.
+    pub(crate) fn remove_at(
+        &mut self,
+        ordinal: usize,
+        journal: &mut Journal,
+    ) -> Result<(ItemId, Distance), Error> {
+        if ordinal >= self.len() {
+            return Err(Error::InvalidItem);
+        }
+        let mut removed = self.remove_range(ordinal, ordinal + 1, journal)?;
+        removed.pop().ok_or(Error::Invariant)
+    }
+    /// O(log B + (last - first)) removal of contiguous ordinals `[first, last)`,
+    /// preserving exact distances of all remaining items.
+    pub(crate) fn remove_range(
+        &mut self,
+        first: usize,
+        last: usize,
+        journal: &mut Journal,
+    ) -> Result<Vec<(ItemId, Distance)>, Error> {
+        if first > last || last > self.len() {
+            return Err(Error::InvalidItem);
+        }
+        if first == last {
+            return Ok(Vec::new());
+        }
+        let removed = self.range_prefixes(first, last)?;
+        let before = if first == 0 {
+            Distance::ZERO
+        } else {
+            self.prefix_compensated(first)?
+        };
+        let after_removed = self.prefix_compensated(last)?;
+        let removed_span = after_removed.minus(before);
+        let queue = std::mem::replace(self, Self::with_minimum(self.minimum));
+        let (front, rest) = queue.split_at(first, journal)?;
+        let (mut middle, mut back) = rest.split_at(last - first, journal)?;
+        middle.clear(journal);
+        if !back.is_empty() {
+            back.shift_head_compensated(removed_span, journal)?;
+        }
+        *self = Self::join(front, back, journal)?;
+        Ok(removed)
     }
     /// Exact integer boundary cut. Equality belongs to the downstream fragment
     /// at an internal boundary.

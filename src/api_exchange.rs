@@ -191,6 +191,100 @@ impl Network {
         })();
         self.settle_exchange(id, old, false, journal, result)
     }
+
+    /// Frame-boundary mid-belt insertion of a single item at `position in [0.0, length]`.
+    /// Rejects atomically if the position is out of bounds or violates minimum spacing
+    /// against neighbors or transparent seams. Does not advance frame clock or record
+    /// an entry route (`entry_route(id)` will be `None`).
+    pub fn insert_item_at(
+        &mut self,
+        key: SegmentKey,
+        position: f64,
+        id: ItemId,
+    ) -> Result<(), Error> {
+        self.sim.ensure_running()?;
+        let pos_units = self.config().meters_to_units(position)?;
+        self.insert_item_at_units(key, pos_units, id)
+    }
+
+    /// Exact integer-unit mid-belt insertion at `position_units in [0, length_units]`.
+    pub fn insert_item_at_units(
+        &mut self,
+        key: SegmentKey,
+        position_units: u64,
+        id: ItemId,
+    ) -> Result<(), Error> {
+        self.sim.ensure_running()?;
+        let seg_id = self.id(key)?;
+        self.sim.insert_item_at_units(seg_id, position_units, id)?;
+        self.routes.remove(&id);
+        Ok(())
+    }
+
+    /// Frame-boundary mid-belt extraction of a single item by stable `ItemId`.
+    /// Returns its pre-extraction location, clears any remembered entry route, and
+    /// releases any merge reservation holding the item.
+    pub fn extract_item(&mut self, id: ItemId) -> Result<Location, Error> {
+        let (segment, units) = self.extract_item_units(id)?;
+        Ok(Location {
+            segment,
+            position: self.config().units_to_meters(units),
+        })
+    }
+
+    /// Exact integer-unit mid-belt extraction of a single item by stable `ItemId`.
+    pub fn extract_item_units(&mut self, id: ItemId) -> Result<(SegmentKey, u64), Error> {
+        self.sim.ensure_running()?;
+        let (seg_id, pos_units, _) = self.sim.extract_item_units(id)?;
+        self.routes.remove(&id);
+        Ok((self.key(seg_id)?, pos_units))
+    }
+
+    /// Frame-boundary range extraction in `[start, end)` (inclusive of terminal outlet
+    /// when `end == length`), ordered downstream-to-upstream, up to `limit` (`<= 64`) items.
+    pub fn extract_items_in_range(
+        &mut self,
+        key: SegmentKey,
+        start: f64,
+        end: f64,
+        limit: usize,
+    ) -> Result<ExtractResult, Error> {
+        self.sim.ensure_running()?;
+        let config = self.config();
+        let start_units = config.meters_to_units(start)?;
+        let end_units = config.meters_to_units(end)?;
+        let raw = self.extract_items_in_range_units(key, start_units, end_units, limit)?;
+        let items: Vec<ExtractedItem> = raw
+            .into_iter()
+            .map(|(id, position_units)| ExtractedItem {
+                id,
+                position: config.units_to_meters(position_units),
+                position_units,
+            })
+            .collect();
+        let count = items.len();
+        Ok(ExtractResult { items, count })
+    }
+
+    /// Exact integer-unit range extraction in `[start_units, end_units)` (inclusive of
+    /// terminal outlet when `end_units == length_units`), ordered downstream-to-upstream.
+    pub fn extract_items_in_range_units(
+        &mut self,
+        key: SegmentKey,
+        start_units: u64,
+        end_units: u64,
+        limit: usize,
+    ) -> Result<Vec<(ItemId, u64)>, Error> {
+        self.sim.ensure_running()?;
+        let seg_id = self.id(key)?;
+        let (items, _) = self
+            .sim
+            .extract_range_units(seg_id, start_units, end_units, limit)?;
+        for &(item, _) in &items {
+            self.routes.remove(&item);
+        }
+        Ok(items)
+    }
 }
 
 #[cfg(test)]

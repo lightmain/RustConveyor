@@ -102,6 +102,17 @@ pub struct ExchangeResult {
     pub ids: Vec<ItemId>,
     pub count: usize,
 }
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ExtractedItem {
+    pub id: ItemId,
+    pub position: f64,
+    pub position_units: u64,
+}
+#[derive(Clone, Debug, PartialEq)]
+pub struct ExtractResult {
+    pub items: Vec<ExtractedItem>,
+    pub count: usize,
+}
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EntryRoute {
     pub segment: SegmentKey,

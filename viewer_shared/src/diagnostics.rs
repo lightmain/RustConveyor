@@ -91,6 +91,14 @@ pub struct ItemPlacement {
     progress: f64,
 }
 impl ItemPlacement {
+    pub fn from_physical(arm: LineArm, progress: f64) -> Self {
+        Self {
+            cell: [arm.position.x, arm.position.y],
+            side: arm.side as usize,
+            incoming: arm.incoming,
+            progress,
+        }
+    }
     fn physical(&self) -> Result<(LineArm, f64), String> {
         Ok((
             LineArm {
@@ -163,6 +171,14 @@ pub enum Operation {
     Import {
         world: WorldData,
         items: Vec<ItemPlacement>,
+    },
+    MidBeltInsert {
+        placement: ItemPlacement,
+        error: Option<String>,
+    },
+    MidBeltExtract {
+        item: u64,
+        error: Option<String>,
     },
 }
 pub struct Recorder {
@@ -626,6 +642,23 @@ impl Snapshot {
                 Operation::Edit { changes, error } => {
                     let patch = edited_patch(changes)?;
                     let actual = model.apply_patch(patch).err();
+                    if &actual != error {
+                        return Err(format!("操作 {i}：预期错误 {error:?}，实际 {actual:?}"));
+                    }
+                    last_error = actual;
+                }
+                Operation::MidBeltInsert { placement, error } => {
+                    let (arm, progress) = placement.physical()?;
+                    let actual = model.insert_mid_belt(arm, progress).err();
+                    if &actual != error {
+                        return Err(format!("操作 {i}：预期错误 {error:?}，实际 {actual:?}"));
+                    }
+                    last_error = actual;
+                }
+                Operation::MidBeltExtract { item, error } => {
+                    let actual = model
+                        .extract_mid_belt_item(rust_conveyor::grid_adapter::ItemId(*item))
+                        .err();
                     if &actual != error {
                         return Err(format!("操作 {i}：预期错误 {error:?}，实际 {actual:?}"));
                     }

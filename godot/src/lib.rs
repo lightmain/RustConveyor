@@ -802,6 +802,122 @@ impl RustConveyorNetwork {
             Err(error) => status(Err(error)),
         }
     }
+    #[func]
+    fn insert_item_at(&mut self, segment: i64, position: f64, identity: i64) -> VarDictionary {
+        status((|| {
+            if identity <= 0 {
+                return Err(Error::InvalidItem);
+            }
+            self.network
+                .as_mut()
+                .ok_or(Error::InvalidConfig)?
+                .insert_item_at(key(segment)?, position, ItemId(identity as u64))
+        })())
+    }
+    #[func]
+    fn insert_item_on_piece(
+        &mut self,
+        piece: i64,
+        local_position: f64,
+        identity: i64,
+    ) -> VarDictionary {
+        status((|| {
+            if identity <= 0 {
+                return Err(Error::InvalidItem);
+            }
+            self.network
+                .as_mut()
+                .ok_or(Error::InvalidConfig)?
+                .insert_item_on_piece(piece_id(piece)?, local_position, ItemId(identity as u64))
+        })())
+    }
+    #[func]
+    fn extract_item(&mut self, identity: i64) -> VarDictionary {
+        match (|| {
+            if identity <= 0 {
+                return Err(Error::InvalidItem);
+            }
+            self.network
+                .as_mut()
+                .ok_or(Error::InvalidConfig)?
+                .extract_item(ItemId(identity as u64))
+        })() {
+            Ok(location) => vdict! {
+                "ok" => true,
+                "segment" => location.segment.0 as i64,
+                "position" => location.position,
+            },
+            Err(error) => status(Err(error)),
+        }
+    }
+    #[func]
+    fn extract_items_in_range(
+        &mut self,
+        segment: i64,
+        start: f64,
+        end: f64,
+        limit: i64,
+    ) -> VarDictionary {
+        match (|| {
+            self.network
+                .as_mut()
+                .ok_or(Error::InvalidConfig)?
+                .extract_items_in_range(key(segment)?, start, end, index(limit)?)
+        })() {
+            Ok(result) => {
+                let ids: PackedInt64Array = result.items.iter().map(|i| i.id.0 as i64).collect();
+                let positions: PackedFloat64Array =
+                    result.items.iter().map(|i| i.position).collect();
+                let position_units: PackedInt64Array = result
+                    .items
+                    .iter()
+                    .map(|i| i.position_units as i64)
+                    .collect();
+                vdict! {
+                    "ok" => true,
+                    "ids" => &ids,
+                    "positions" => &positions,
+                    "position_units" => &position_units,
+                    "count" => result.count as i64,
+                }
+            }
+            Err(error) => status(Err(error)),
+        }
+    }
+    #[func]
+    fn extract_items_on_piece(
+        &mut self,
+        piece: i64,
+        start: f64,
+        end: f64,
+        limit: i64,
+    ) -> VarDictionary {
+        match (|| {
+            self.network
+                .as_mut()
+                .ok_or(Error::InvalidConfig)?
+                .extract_items_on_piece(piece_id(piece)?, start, end, index(limit)?)
+        })() {
+            Ok(result) => {
+                let ids: PackedInt64Array = result.items.iter().map(|i| i.id.0 as i64).collect();
+                let positions: PackedFloat64Array =
+                    result.items.iter().map(|i| i.position).collect();
+                let position_units: PackedInt64Array = result
+                    .items
+                    .iter()
+                    .map(|i| i.position_units as i64)
+                    .collect();
+                vdict! {
+                    "ok" => true,
+                    "ids" => &ids,
+                    "positions" => &positions,
+                    "position_units" => &position_units,
+                    "count" => result.count as i64,
+                }
+            }
+            Err(error) => status(Err(error)),
+        }
+    }
     /// Matching rows remain grouped by requested range, downstream first.
     /// offsets has ranges+1 entries; required records every range's full count.
     #[func]
