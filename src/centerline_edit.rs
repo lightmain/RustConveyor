@@ -808,7 +808,48 @@ impl Simulator {
             }
         }
         self.wire_lines(&dirty, tx, work)?;
-        let mut pending = dirty.clone();
+        self.compress_transparent_seams(&mut dirty, tx, work)?;
+        self.sync_junction_cell_speeds(&mut dirty, tx, work)?;
+        self.compress_transparent_seams(&mut dirty, tx, work)?;
+        dirty.retain(|id| self.object(*id).is_ok());
+        for &id in &dirty {
+            self.project_junction(id)?;
+            self.check_line_endpoint(id)?;
+            self.sync_junction(id, Some(tx))?;
+        }
+        result.retired_segments = tx
+            .retired
+            .iter()
+            .filter(|id| tx.original.get(id).is_some_and(Option::is_some))
+            .copied()
+            .collect();
+        result.created_segments = tx
+            .original
+            .iter()
+            .filter(|(id, old)| old.is_none() && self.object(**id).is_ok())
+            .map(|(&id, _)| id)
+            .collect();
+        work.arms = old_arms.len() + result.created_arms.len();
+        Ok(result)
+    }
+    fn compress_transparent_seams(
+        &mut self,
+        dirty: &mut BTreeSet<SegmentId>,
+        tx: &mut Transaction,
+        work: &mut EditWork,
+    ) -> Result<(), Error> {
+        let mut pending = BTreeSet::new();
+        for &id in dirty.iter() {
+            if self.object(id).is_err() {
+                continue;
+            }
+            pending.insert(id);
+            self.port_neighbors(id, &mut pending);
+            let line = self.line_path(id)?;
+            for arm in [line.first().unwrap().id, line.last().unwrap().id] {
+                self.guard_neighbors(arm, &mut pending)?;
+            }
+        }
         while let Some(id) = pending.pop_first() {
             if self.object(id).is_err() {
                 continue;
@@ -843,26 +884,159 @@ impl Simulator {
                 break;
             }
         }
-        dirty.retain(|id| self.object(*id).is_ok());
-        for &id in &dirty {
-            self.project_junction(id)?;
-            self.check_line_endpoint(id)?;
-            self.sync_junction(id, Some(tx))?;
+        Ok(())
+    }
+    /// Unified cell-edge speed boundary for junction cells (merge, split, and
+    /// merge+split): every half-arm inside a junction cell runs at that cell's
+    /// anchor speed (`selected[cell]`), cutting mismatched incoming arms at
+    /// `len - 1` and mismatched outgoing arms at `1` so all speed transitions
+    /// occur strictly at cell edges.
+    fn sync_junction_cell_speeds(
+        &mut self,
+        dirty: &mut BTreeSet<SegmentId>,
+        tx: &mut Transaction,
+        work: &mut EditWork,
+    ) -> Result<(), Error> {
+        let mut junction_cells = BTreeSet::new();
+        for &id in dirty.iter() {
+            if self.object(id).is_err() {
+                continue;
+            }
+            let line = self.line_path(id)?;
+            for cell_id in [line.first().unwrap().cell, line.last().unwrap().cell] {
+                if self
+                    .grid
+                    .cells
+                    .get(&cell_id)
+                    .is_some_and(|cell| cell.is_merge() || cell.is_split())
+                {
+                    junction_cells.insert(cell_id);
+                }
+            }
         }
-        result.retired_segments = tx
-            .retired
-            .iter()
-            .filter(|id| tx.original.get(id).is_some_and(Option::is_some))
-            .copied()
-            .collect();
-        result.created_segments = tx
-            .original
-            .iter()
-            .filter(|(id, old)| old.is_none() && self.object(**id).is_ok())
-            .map(|(&id, _)| id)
-            .collect();
-        work.arms = old_arms.len() + result.created_arms.len();
-        Ok(result)
+        for cell_id in junction_cells {
+            let Some(&cell) = self.grid.cells.get(&cell_id) else {
+                continue;
+            };
+            let Some(&anchor_arm_id) = self.grid.selected.get(&cell_id) else {
+                continue;
+            };
+            let anchor_seg = self.locate_arm(anchor_arm_id)?.segment;
+            let target_step = self.object(anchor_seg)?.step;
+            dirty.insert(anchor_seg);
+
+            for side in cell.inputs.into_iter().flatten() {
+                let in_arm = LineArm {
+                    position: cell.position,
+                    side,
+                    incoming: true,
+                };
+                let Some(&in_arm_id) = self.grid.arms.get(&in_arm) else {
+                    continue;
+                };
+                if in_arm_id == anchor_arm_id {
+                    continue;
+                }
+                let in_seg = self.locate_arm(in_arm_id)?.segment;
+                let seg_len = self.line_path(in_seg)?.len();
+                let cur_step = self.object(in_seg)?.step;
+                if cur_step == target_step {
+                    dirty.insert(in_seg);
+                    continue;
+                }
+                if seg_len > 1 {
+                    let first_arm_id = self.line_path(in_seg)?.first().unwrap().id;
+                    self.guard_neighbors(first_arm_id, dirty)?;
+                    let (up, down) = self.cut_line(in_seg, seg_len - 1, tx, work)?;
+                    self.objects.get_mut(&down).unwrap().step = target_step;
+                    dirty.extend([up, down]);
+                } else {
+                    let o = self.objects.get_mut(&in_seg).unwrap();
+                    tx.save(in_seg, o);
+                    o.step = target_step;
+                    dirty.insert(in_seg);
+                    self.port_neighbors(in_seg, dirty);
+                }
+            }
+
+            for side in cell.outputs.into_iter().flatten() {
+                let out_arm = LineArm {
+                    position: cell.position,
+                    side,
+                    incoming: false,
+                };
+                let Some(&out_arm_id) = self.grid.arms.get(&out_arm) else {
+                    continue;
+                };
+                if out_arm_id == anchor_arm_id {
+                    continue;
+                }
+                let out_seg = self.locate_arm(out_arm_id)?.segment;
+                let seg_len = self.line_path(out_seg)?.len();
+                let cur_step = self.object(out_seg)?.step;
+                if cur_step == target_step {
+                    dirty.insert(out_seg);
+                    continue;
+                }
+                if seg_len > 1 {
+                    let last_arm_id = self.line_path(out_seg)?.last().unwrap().id;
+                    self.guard_neighbors(last_arm_id, dirty)?;
+                    let (up, down) = self.cut_line(out_seg, 1, tx, work)?;
+                    self.objects.get_mut(&up).unwrap().step = target_step;
+                    dirty.extend([up, down]);
+                } else {
+                    let o = self.objects.get_mut(&out_seg).unwrap();
+                    tx.save(out_seg, o);
+                    o.step = target_step;
+                    dirty.insert(out_seg);
+                    self.port_neighbors(out_seg, dirty);
+                }
+            }
+        }
+        Ok(())
+    }
+    pub(super) fn sync_centerline_speed_boundaries(&mut self, id: SegmentId) -> Result<(), Error> {
+        let mut tx = Transaction {
+            nodes: crate::item_queue::Journal::new(self.index.clone()),
+            geometry: crate::item_queue::Journal::new(self.grid.index.clone()),
+            retired: BTreeSet::new(),
+            retired_neighbors: BTreeMap::new(),
+            keys: std::collections::VecDeque::new(),
+            neighbors: 0,
+            lines: crate::line_path::GeometryJournal::new(self.grid.arm_index.clone()),
+            map_writes: 0,
+            original: BTreeMap::new(),
+            editing: true,
+            changed: false,
+            metric_boundary: None,
+        };
+        let mut work = EditWork::default();
+        let mut dirty = BTreeSet::new();
+        dirty.insert(id);
+        self.port_neighbors(id, &mut dirty);
+        let result: Result<(), Error> = (|| {
+            self.sync_junction_cell_speeds(&mut dirty, &mut tx, &mut work)?;
+            self.compress_transparent_seams(&mut dirty, &mut tx, &mut work)?;
+            dirty.retain(|seg| self.object(*seg).is_ok());
+            for &seg in &dirty {
+                self.project_junction(seg)?;
+                self.check_line_endpoint(seg)?;
+                self.sync_junction(seg, Some(&mut tx))?;
+            }
+            self.update_edit_stats(&tx)?;
+            Ok(())
+        })();
+        for rid in tx.retired {
+            self.objects.remove(&rid);
+        }
+        tx.nodes.commit();
+        tx.geometry.commit();
+        tx.lines.commit();
+        if let Err(error) = result {
+            self.failure = Some(error.clone());
+            return Err(error);
+        }
+        Ok(())
     }
     fn check_line_endpoint(&self, id: SegmentId) -> Result<(), Error> {
         let o = self.object(id)?;

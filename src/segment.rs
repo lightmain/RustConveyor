@@ -13,6 +13,7 @@ pub(crate) enum Permit {
     Transparent {
         ahead: Position,
         down_step: Distance,
+        split_release: bool,
     },
     /// One crossing, with unreserved followers held at the waiting line.
     Junction {
@@ -271,8 +272,20 @@ pub(crate) fn predict_with_start_pooled(
             if ordinal >= 2 {
                 return Err(Error::Invariant);
             }
-            if let Permit::Transparent { ahead, down_step } | Permit::Junction { ahead, down_step } =
-                &permit
+            let release_curve = if let Permit::Transparent {
+                split_release: true,
+                ..
+            } = &permit
+                && ordinal + 1 < count
+            {
+                Some(curve.release_after(time, distance, step, work))
+            } else {
+                None
+            };
+            if let Permit::Transparent {
+                ahead, down_step, ..
+            }
+            | Permit::Junction { ahead, down_step } = &permit
                 && *down_step != step
             {
                 let leader = previous.as_ref().unwrap_or(ahead);
@@ -295,7 +308,13 @@ pub(crate) fn predict_with_start_pooled(
                 },
                 pool,
             )?;
-            previous = Some(profile);
+            previous = Some(match release_curve {
+                Some(released) => Position {
+                    start,
+                    curve: released,
+                },
+                None => profile,
+            });
             ordinal += 1;
         } else {
             let profile = Position { start, curve };

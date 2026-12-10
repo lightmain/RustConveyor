@@ -297,6 +297,7 @@ impl Planner<'_> {
                             Permit::Transparent {
                                 ahead: frontier,
                                 down_step,
+                                split_release: o.exit.is_split() && !entry.is_merge(),
                             },
                         )
                     } else if o.exit == ExitPolicy::Single && entry == EntryPolicy::Single {
@@ -312,6 +313,7 @@ impl Planner<'_> {
                             Permit::Transparent {
                                 ahead: frontier,
                                 down_step,
+                                split_release: false,
                             },
                         )
                     } else {
@@ -751,6 +753,7 @@ impl Planner<'_> {
                 let Permit::Transparent {
                     ahead: frontier,
                     down_step,
+                    ..
                 } = &candidate.permit
                 else {
                     continue;

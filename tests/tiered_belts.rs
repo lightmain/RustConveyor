@@ -723,3 +723,262 @@ fn snapshot_v3_rejects_corrupted_segment_step_atomically() {
     bad[step_offset..step_offset + 8].copy_from_slice(&too_fast.to_le_bytes());
     assert_eq!(Network::restore(&bad).err(), Some(Error::InvalidConfig));
 }
+
+#[test]
+fn fast_splitter_into_equal_slower_branches_saturates_exact_minimum_spacing() {
+    // 2x (128k) -> 1x (64k) + 1x (64k): tightly packed 0.25m input stream on trunk
+    // (avoids Metric Producer integer-tick ceil(7.5)=8 quantization) must yield
+    // exact 100% full 2x throughput (40 items / 300 ticks, exact 960_000u gaps on both 1x branches).
+    let mut net = Network::new(Config::default()).unwrap();
+    let trunk = SegmentKey(1);
+    let out0 = SegmentKey(2);
+    let out1 = SegmentKey(3);
+    let seeds: Vec<Seed> = (0..120)
+        .map(|i| Seed {
+            id: ItemId(i as u64 + 1),
+            position: 30.0 - i as f64 * 0.25,
+        })
+        .collect();
+    net.add_segment(
+        SegmentSpec {
+            key: trunk,
+            length: 30.0,
+            entry: EntryPolicy::Single,
+            exit: ExitPolicy::Split,
+        },
+        &seeds,
+    )
+    .unwrap();
+    net.add_segment(SegmentSpec::new(out0, 2.0), &[]).unwrap();
+    net.add_segment(SegmentSpec::new(out1, 2.0), &[]).unwrap();
+    net.set_segment_step_units(trunk, 128_000).unwrap();
+    net.set_segment_step_units(out0, 64_000).unwrap();
+    net.set_segment_step_units(out1, 64_000).unwrap();
+    net.connect(trunk, 0, out0, 0).unwrap();
+    net.connect(trunk, 1, out1, 0).unwrap();
+    net.set_consumer(out0, 0, true, 4).unwrap();
+    net.set_consumer(out1, 0, true, 4).unwrap();
+
+    for _ in 0..200 {
+        net.tick().unwrap();
+    }
+    let before = net.stats().consumed;
+    for _ in 0..300 {
+        net.tick().unwrap();
+    }
+    net.validate().unwrap();
+    // 2x full rate = 2 * 20 = 40 items / 300 ticks!
+    assert_eq!(net.stats().consumed - before, 40);
+    for out in [out0, out1] {
+        let (items, _) = net.sample_units(out, 0, 2 * 3_840_000, 32).unwrap();
+        assert!(items.len() >= 6);
+        for pair in items.windows(2) {
+            assert_eq!(
+                pair[0].1 - pair[1].1,
+                960_000,
+                "expected exact 0.25m spacing on 1x split output"
+            );
+        }
+    }
+
+    // 3x (192k) -> 1x + 1x + 1x: exact 100% full throughput (60 items / 300 ticks).
+    let mut net3 = Network::new(Config::default()).unwrap();
+    let t3 = SegmentKey(1);
+    net3.add_segment(
+        SegmentSpec {
+            key: t3,
+            length: 2.0,
+            entry: EntryPolicy::Single,
+            exit: ExitPolicy::Split3,
+        },
+        &[],
+    )
+    .unwrap();
+    net3.set_segment_step_units(t3, 192_000).unwrap();
+    net3.set_producer(t3, 0, true, 1).unwrap();
+    for slot in 0..3usize {
+        let out = SegmentKey(slot as u64 + 2);
+        net3.add_segment(SegmentSpec::new(out, 2.0), &[]).unwrap();
+        net3.set_segment_step_units(out, 64_000).unwrap();
+        net3.connect(t3, slot, out, 0).unwrap();
+        net3.set_consumer(out, 0, true, 4).unwrap();
+    }
+    for _ in 0..300 {
+        net3.tick().unwrap();
+    }
+    let before3 = net3.stats().consumed;
+    for _ in 0..300 {
+        net3.tick().unwrap();
+    }
+    net3.validate().unwrap();
+    assert_eq!(net3.stats().consumed - before3, 60);
+}
+
+#[test]
+fn centerline_merge_route1_saturates_one_plus_one_into_two_and_rejoins_when_equalized() {
+    // Reproduces the exact topology of the user's frame-590 snapshot:
+    //   S(-4,-1) -> (-4,0)[1x] -> M(-4,1) -> (-3,1)..(-1,1)[2x] -> Y(0,1) -> (0,0)[1x] -> S(0,-1)
+    //   S(-4, 3) -> (-4,2)[1x] -> M(-4,1)                          Y(0,1) -> (0,2)[1x] -> S(0, 3)
+    let mut sim = Simulator::new(Config::default()).unwrap();
+    let cells = vec![
+        Cell::ordinary(Coord { x: -4, y: 0 }, Direction::North, Direction::South),
+        Cell::ordinary(Coord { x: -4, y: 2 }, Direction::South, Direction::North),
+        Cell::merge(
+            Coord { x: -4, y: 1 },
+            [Direction::North, Direction::South],
+            Direction::East,
+        ),
+        Cell::ordinary(Coord { x: -3, y: 1 }, Direction::West, Direction::East),
+        Cell::ordinary(Coord { x: -2, y: 1 }, Direction::West, Direction::East),
+        Cell::ordinary(Coord { x: -1, y: 1 }, Direction::West, Direction::East),
+        Cell::split(
+            Coord { x: 0, y: 1 },
+            Direction::West,
+            [Direction::North, Direction::South],
+        ),
+        Cell::ordinary(Coord { x: 0, y: 0 }, Direction::South, Direction::North),
+        Cell::ordinary(Coord { x: 0, y: 2 }, Direction::North, Direction::South),
+    ];
+    let sources = vec![
+        Coord { x: -4, y: -1 },
+        Coord { x: -4, y: 3 },
+        Coord { x: 0, y: -1 },
+        Coord { x: 0, y: 3 },
+    ];
+    sim.rebuild_centerlines(&cells, &sources).unwrap();
+    assert_eq!(sim.active_ids().count(), 5);
+
+    // Upgrade ONLY the middle merge->split trunk to 2x (128_000)!
+    let (merge_cell_id, _) = sim.cell_at(Coord { x: -4, y: 1 }).unwrap();
+    let (trunk_id, _) = sim.locate_cell(merge_cell_id).unwrap();
+    sim.set_segment_step_units(trunk_id, 128_000).unwrap();
+    sim.validate().unwrap();
+    // Both 0.5m incoming arms inside M(-4,1) AND both 0.5m outgoing arms inside Y(0,1)
+    // are cut out and set to 2x -> 5 + 2 + 2 = 9 segments.
+    assert_eq!(sim.active_ids().count(), 9);
+
+    // Warm up and measure steady-state throughput over 300 ticks:
+    // Two 1x inputs merging into a 2x trunk and splitting into two 1x outputs MUST hit 40/300 (100%)!
+    for _ in 0..450 {
+        sim.step_centerline(None, None).unwrap();
+    }
+    let before = sim.stats().consumed;
+    for _ in 0..300 {
+        sim.step_centerline(None, None).unwrap();
+    }
+    sim.validate().unwrap();
+    assert_eq!(
+        sim.stats().consumed - before,
+        40,
+        "1x + 1x -> 2x -> 1x + 1x must achieve 100% full 2x throughput"
+    );
+    // Verify the 2x trunk itself has exact 0.25m (960_000u) spacing between every pair of items!
+    let trunk_obj = sim.object(trunk_id).unwrap();
+    assert!(trunk_obj.queue.len() >= 14);
+    for i in 1..trunk_obj.queue.len() {
+        let (_, gap) = trunk_obj.queue.at(i).unwrap();
+        assert_eq!(gap, 960_000, "expected exact 0.25m spacing on 2x trunk");
+    }
+
+    // Downgrading the trunk back to 1x must automatically rejoin both 0.5m stubs -> back to 5 segments!
+    sim.set_segment_step_units(trunk_id, 64_000).unwrap();
+    sim.validate().unwrap();
+    assert_eq!(sim.active_ids().count(), 5);
+}
+
+#[test]
+fn centerline_split_route1_saturates_three_into_two_plus_one_at_100_percent() {
+    // Reproduces the exact topology of the user's frame-501 snapshot:
+    //   S(-6,0) -> (-5,0)..(0,0)[3x] -> Y(0,0) -> (0,-1)..(0,-4)[2x] -> S(0,-5)
+    //                                    Y(0,0) -> (1,0)..(5,0)[1x]   -> S(6,0)
+    let mut sim = Simulator::new(Config::default()).unwrap();
+    let mut cells = Vec::new();
+    for x in -5..=-1 {
+        cells.push(Cell::ordinary(
+            Coord { x, y: 0 },
+            Direction::West,
+            Direction::East,
+        ));
+    }
+    cells.push(Cell::split(
+        Coord { x: 0, y: 0 },
+        Direction::West,
+        [Direction::North, Direction::East],
+    ));
+    for y in -4..=-1 {
+        cells.push(Cell::ordinary(
+            Coord { x: 0, y },
+            Direction::South,
+            Direction::North,
+        ));
+    }
+    for x in 1..=5 {
+        cells.push(Cell::ordinary(
+            Coord { x, y: 0 },
+            Direction::West,
+            Direction::East,
+        ));
+    }
+    let sources = vec![
+        Coord { x: -6, y: 0 },
+        Coord { x: 0, y: -5 },
+        Coord { x: 6, y: 0 },
+    ];
+    sim.rebuild_centerlines(&cells, &sources).unwrap();
+    assert_eq!(sim.active_ids().count(), 3);
+
+    // Same order as user's snapshot: set North output to 2x first, then West input to 3x!
+    let north_seg = sim
+        .locate_cell(sim.cell_at(Coord { x: 0, y: -2 }).unwrap().0)
+        .unwrap()
+        .0;
+    sim.set_segment_step_units(north_seg, 128_000).unwrap();
+    let input_seg = sim
+        .locate_cell(sim.cell_at(Coord { x: -4, y: 0 }).unwrap().0)
+        .unwrap()
+        .0;
+    sim.set_segment_step_units(input_seg, 192_000).unwrap();
+    sim.validate().unwrap();
+    // Both 0.5m outgoing arms inside Y(0,0) are cut out at 3x -> 3 + 2 = 5 segments.
+    assert_eq!(sim.active_ids().count(), 5);
+
+    // Warm up and measure steady-state throughput over 300 ticks under default RoundRobin:
+    // 3x full rate = 60 items / 300 ticks (40 on 2x North + 20 on 1x East)!
+    for _ in 0..600 {
+        sim.step_centerline(None, None).unwrap();
+    }
+    let before = sim.stats().consumed;
+    for _ in 0..300 {
+        sim.step_centerline(None, None).unwrap();
+    }
+    sim.validate().unwrap();
+    assert_eq!(
+        sim.stats().consumed - before,
+        60,
+        "3x -> 2x + 1x must saturate to 100% (60 items / 300 ticks)"
+    );
+
+    // Both downstream 2x (North) and 1x (East) segments must have exact 0.25m (960_000u) spacing!
+    for coord in [Coord { x: 0, y: -2 }, Coord { x: 3, y: 0 }] {
+        let seg_id = sim.locate_cell(sim.cell_at(coord).unwrap().0).unwrap().0;
+        let obj = sim.object(seg_id).unwrap();
+        assert!(obj.queue.len() >= 10);
+        for i in 1..obj.queue.len() {
+            let (_, gap) = obj.queue.at(i).unwrap();
+            assert_eq!(
+                gap, 960_000,
+                "expected exact 0.25m spacing at {coord:?}, got {gap}"
+            );
+        }
+    }
+
+    // Equalizing speeds back to 1x must automatically rejoin both 0.5m stubs -> back to 3 segments!
+    sim.set_segment_step_units(input_seg, 64_000).unwrap();
+    let north_seg_after = sim
+        .locate_cell(sim.cell_at(Coord { x: 0, y: -2 }).unwrap().0)
+        .unwrap()
+        .0;
+    sim.set_segment_step_units(north_seg_after, 64_000).unwrap();
+    sim.validate().unwrap();
+    assert_eq!(sim.active_ids().count(), 3);
+}

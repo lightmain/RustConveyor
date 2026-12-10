@@ -723,8 +723,9 @@ impl Viewer {
         if let Some((step_u, label)) = next_step {
             match self.model.set_segment_step(p, step_u) {
                 Ok(()) => {
+                    let current_id = self.model.segment_at(p).unwrap_or(id);
                     self.error = false;
-                    self.message = format!("已将段 S{} 带速设为 {label}", id.0);
+                    self.message = format!("已将段 S{} 带速设为 {label}", current_id.0);
                 }
                 Err(error) => {
                     self.error = true;
@@ -732,6 +733,9 @@ impl Viewer {
                 }
             }
         }
+        let Some(id) = self.model.segment_at(p) else {
+            return;
+        };
         let o = self.model.sim.object(id).unwrap();
         ui.label(
             egui::RichText::new(format!(

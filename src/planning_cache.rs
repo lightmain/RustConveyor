@@ -324,6 +324,7 @@ mod tests {
                             curve: Curve::uniform(duration, false, &mut work),
                         },
                         down_step: down.step_distance(),
+                        split_release: false,
                     };
                     let mut movement = None;
                     segment::predict_with_start(
@@ -403,6 +404,7 @@ mod tests {
                                     curve: Curve::uniform(duration, false, &mut work),
                                 },
                                 down_step: down.step_distance(),
+                                split_release: false,
                             },
                             2,
                             &mut work,

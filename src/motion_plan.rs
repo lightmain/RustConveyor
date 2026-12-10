@@ -193,6 +193,7 @@ impl<'a> Planner<'a> {
                     Permit::Transparent {
                         ahead: frontier,
                         down_step: self.views[down].step,
+                        split_release: false,
                     }
                 }
             }

@@ -675,10 +675,17 @@ impl Simulator {
         if step_units > self.config.minimum || step_units >= o.length_units() {
             return Err(Error::InvalidConfig);
         }
-        if o.is_centerline() && step_units >= self.config.half_cell_units()? {
+        let centerline = o.is_centerline();
+        if centerline && step_units >= self.config.half_cell_units()? {
             return Err(Error::InvalidConfig);
         }
+        if o.step == step_units {
+            return Ok(());
+        }
         self.objects.get_mut(&id).unwrap().step = step_units;
+        if centerline {
+            self.sync_centerline_speed_boundaries(id)?;
+        }
         self.planning_cache.get_mut().invalidate();
         Ok(())
     }

@@ -858,6 +858,47 @@ impl Curve {
         result
     }
 
+    /// Keep `self` on `[0, cut_time]` reaching `boundary`, then continue freely
+    /// at `step` per `T` on `[cut_time, T]`. Used when a departing head exits a
+    /// splitter onto one branch and stops constraining the follower remaining on
+    /// the splitter input segment after `cut_time`.
+    pub(crate) fn release_after(
+        &self,
+        cut_time: Distance,
+        boundary: Distance,
+        step: Distance,
+        work: &mut PlanningWork,
+    ) -> Self {
+        work.trajectory_queries += 1;
+        let duration = self.duration();
+        let cut = cut_time.max(zero()).min(duration);
+        let mut result = Self::default();
+        if cut.cmp(zero()).is_gt() {
+            let b_units = boundary.units();
+            let mut prev_x = 0i64;
+            self.for_each_piece_in(zero(), cut, |t0, _x0, t1, x1| {
+                let next_x = if t1 == cut.units() {
+                    b_units
+                } else {
+                    x1.min(b_units).max(prev_x)
+                };
+                result.append_segment(
+                    Distance::from_units(t1 - t0),
+                    Distance::from_units((next_x - prev_x).max(0)),
+                    work,
+                    None,
+                );
+                prev_x = next_x;
+            });
+        }
+        if cut.cmp(duration).is_lt() {
+            let rem_dt = duration.minus(cut);
+            let rem_dx = desired_travel(step, cut, duration, duration);
+            result.append_segment(rem_dt, rem_dx, work, None);
+        }
+        result
+    }
+
     pub(crate) fn cap(&self, maximum: Distance, work: &mut PlanningWork) -> Self {
         self.cap_with_start(maximum, work, None)
     }

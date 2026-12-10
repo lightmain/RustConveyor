@@ -353,3 +353,37 @@ fn compact_snapshot_serialization_and_inspector_report_stay_concise_and_replayab
     assert!(report.contains("World Grid"));
     assert!(report.contains("Trace (+5 frames"));
 }
+
+#[test]
+fn viewer_one_plus_one_merge_into_two_x_saturates_and_survives_adjacent_edit_and_replay() {
+    use rust_conveyor::grid_adapter::Direction as D;
+    // Preset 7: "三入一出" — North/West/South 1x sources merging at (0, 0) into East output.
+    // Upgrade ONLY the East output at (0, 0) to 3x (192_000): all 3 incoming 0.5m arms inside
+    // (0, 0) auto-upgrade to 3x so 1x + 1x + 1x -> 3x saturates to 100%!
+    let mut v = Viewer::new(7);
+    let merge = coord(0, 0);
+    v.model.set_segment_step(merge, 192_000).unwrap();
+    for _ in 0..450 {
+        v.model.step().unwrap();
+    }
+    let before = v.model.sim.stats().consumed;
+    for _ in 0..300 {
+        v.model.step().unwrap();
+    }
+    assert_eq!(
+        v.model.sim.stats().consumed - before,
+        60,
+        "1x + 1x + 1x -> 3x must saturate 3x output (60 items / 300 ticks)"
+    );
+    // Delete a cell on the South branch and rebuild it while merge stays 3x:
+    // edit_centerlines must keep the merge incoming arm at 3x and pass validation + replay!
+    v.model.erase(&[coord(0, 2)]).unwrap();
+    v.model
+        .build(&route(coord(0, 2), coord(0, 1), false), D::North)
+        .unwrap();
+    for _ in 0..60 {
+        v.model.step().unwrap();
+    }
+    v.model.validate_layout().unwrap();
+    v.diagnostic_snapshot().replay().unwrap();
+}
