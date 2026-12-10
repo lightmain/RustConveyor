@@ -387,3 +387,310 @@ fn viewer_one_plus_one_merge_into_two_x_saturates_and_survives_adjacent_edit_and
     v.model.validate_layout().unwrap();
     v.diagnostic_snapshot().replay().unwrap();
 }
+
+#[test]
+fn inspect_tool_selects_half_cell_junction_stub_without_mutating_world() {
+    use rust_conveyor::grid_adapter::{Direction as D, LineArm};
+
+    // Preset 7: "三入一出" — upgrade merge cell (0, 0) to 3x so its incoming arms inside (0, 0)
+    // become standalone 0.5m transition stub segments distinct from segment_at((0, 0)).
+    let mut v = Viewer::new(7);
+    let merge = coord(0, 0);
+    v.model.set_segment_step(merge, 192_000).unwrap();
+    let cells_before = v.model.cells.clone();
+
+    v.command(ViewerCommand::InspectTool);
+    assert_eq!(v.tool, crate::Tool::Inspect);
+    // Commit gesture in Inspect mode must never mutate the world.
+    v.commit_gesture(crate::Gesture {
+        start: coord(2, 2),
+        end: coord(4, 2),
+        erase: false,
+        vertical_first: false,
+    });
+    assert_eq!(v.model.cells, cells_before);
+
+    // Clicking the West incoming half-arm inside merge cell (0, 0) projects onto that stub.
+    let (arm, local, _) = v.model.project_arm([0.2, 0.5]).unwrap();
+    assert_eq!(
+        arm,
+        LineArm {
+            position: merge,
+            side: D::West,
+            incoming: true,
+        }
+    );
+    assert!((local - 0.2).abs() < 1e-6);
+
+    let anchor_seg = v.model.segment_at(merge).unwrap();
+    let stub_seg = v.model.segment_of_arm(arm).unwrap();
+    assert_ne!(
+        stub_seg, anchor_seg,
+        "0.5m transition stub must have its own SegmentId distinct from cell anchor"
+    );
+    assert!(
+        (v.model.sim.object(stub_seg).unwrap().metric_length() - 0.5).abs() < 1e-6,
+        "transition stub must be 0.5 m long"
+    );
+
+    v.selected = Some(merge);
+    v.selected_arm = Some(arm);
+    v.model.set_flow_probe(Some((arm, local)));
+    assert_eq!(v.selected_segment(), Some(stub_seg));
+
+    // Render a real egui frame while inspecting the 0.5m junction stub + probe to verify no panic.
+    let ctx = egui::Context::default();
+    configure_context(&ctx);
+    let raw = egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(
+            egui::Pos2::ZERO,
+            egui::vec2(1280.0, 820.0),
+        )),
+        ..Default::default()
+    };
+    let _ = ctx.run(raw, |ctx| v.update_with_time(ctx, 1.0 / 60.0));
+    assert!(!v.error, "{}", v.message);
+    v.diagnostic_snapshot().replay().unwrap();
+}
+
+#[test]
+fn sliding_window_segment_probe_and_source_flow_match_exact_saturation_rates() {
+    use rust_conveyor::grid_adapter::{Direction as D, LineArm};
+
+    // 1) Long 1x belt (Preset 0): theoretical 1x capacity = (64_000 / 960_000) * 60 = 4.0 items/s.
+    let mut v = Viewer::new(0);
+    let mid_arm = LineArm {
+        position: coord(10, 0),
+        side: D::East,
+        incoming: false,
+    };
+    v.model.set_flow_probe(Some((mid_arm, 0.25)));
+    // Warm up until the 22-cell belt (22 * 60 = 1320 ticks transit) is in full steady state
+    // across the entire 300-frame sliding window.
+    for _ in 0..1650 {
+        v.model.step().unwrap();
+    }
+    let seg = v.model.segment_at(coord(10, 0)).unwrap();
+    let seg_flow = v.model.segment_flow(seg, 300);
+    assert_eq!(seg_flow.window_frames, 300);
+    assert!((seg_flow.capacity_per_sec - 4.0).abs() < 1e-9);
+    assert_eq!(seg_flow.entered, 20);
+    assert_eq!(seg_flow.exited, 20);
+    assert!((seg_flow.exited_per_sec - 4.0).abs() < 1e-9);
+
+    let probe_flow = v.model.probe_flow(300).unwrap();
+    assert_eq!(probe_flow.window_frames, 300);
+    assert_eq!(probe_flow.crossings, 20);
+    assert!((probe_flow.items_per_sec - 4.0).abs() < 1e-9);
+
+    let prod_flow = v.model.source_flow(coord(-1, 0), 300);
+    assert_eq!(prod_flow.entered, 20);
+    assert!((prod_flow.entered_per_sec - 4.0).abs() < 1e-9);
+    let cons_flow = v.model.source_flow(coord(22, 0), 300);
+    assert_eq!(cons_flow.exited, 20);
+    assert!((cons_flow.exited_per_sec - 4.0).abs() < 1e-9);
+
+    // 2) 3x -> 2x + 1x split on blank world: verify 12.0 -> 8.0 + 4.0 items/s!
+    let mut s = Viewer::new(9);
+    s.model
+        .build(&route(coord(-4, 0), coord(4, 0), false), D::East)
+        .unwrap();
+    s.model
+        .build(&route(coord(0, 0), coord(0, 4), false), D::South)
+        .unwrap();
+    s.model
+        .apply_patch(
+            [
+                (coord(-5, 0), Some(crate::Tile::Source)),
+                (coord(5, 0), Some(crate::Tile::Source)),
+                (coord(0, 5), Some(crate::Tile::Source)),
+            ]
+            .into(),
+        )
+        .unwrap();
+    s.model.set_segment_step(coord(-2, 0), 192_000).unwrap(); // 3x trunk + split cell
+    s.model.set_segment_step(coord(2, 0), 128_000).unwrap(); // 2x East branch
+    // South branch stays 1x (64_000)
+
+    let east_arm = LineArm {
+        position: coord(2, 0),
+        side: D::East,
+        incoming: false,
+    };
+    s.model.set_flow_probe(Some((east_arm, 0.25)));
+    for _ in 0..700 {
+        s.model.step().unwrap();
+    }
+    let trunk_seg = s.model.segment_at(coord(-2, 0)).unwrap();
+    let east_seg = s.model.segment_at(coord(2, 0)).unwrap();
+    let south_seg = s.model.segment_at(coord(0, 2)).unwrap();
+
+    let trunk_f = s.model.segment_flow(trunk_seg, 300);
+    let east_f = s.model.segment_flow(east_seg, 300);
+    let south_f = s.model.segment_flow(south_seg, 300);
+    let east_probe = s.model.probe_flow(300).unwrap();
+
+    assert_eq!(trunk_f.exited, 60, "3x trunk = 12.0 items/s = 60 / 5s");
+    assert_eq!(east_f.exited, 40, "2x East branch = 8.0 items/s = 40 / 5s");
+    assert_eq!(
+        south_f.exited, 20,
+        "1x South branch = 4.0 items/s = 20 / 5s"
+    );
+    assert_eq!(east_probe.crossings, 40, "mid-belt probe on 2x branch");
+    assert!((east_probe.items_per_sec - 8.0).abs() < 1e-9);
+    s.diagnostic_snapshot().replay().unwrap();
+}
+
+#[test]
+fn clearing_retained_failure_exports_current_frame_snapshot_and_replays_strictly() {
+    use crate::diagnostics::Snapshot;
+    use rust_conveyor::grid_adapter::Direction as D;
+
+    let mut v = Viewer::new(9);
+    v.model
+        .build(&route(coord(0, 0), coord(3, 0), false), D::East)
+        .unwrap();
+    v.model
+        .apply_patch([(coord(4, 0), Some(crate::Tile::Source))].into())
+        .unwrap();
+    for _ in 0..10 {
+        v.model.step().unwrap();
+    }
+
+    // Trigger a recoverable gesture failure at frame 10 (route through a Source tile).
+    v.commit_gesture(crate::Gesture {
+        start: coord(3, 0),
+        end: coord(4, 0),
+        erase: false,
+        vertical_first: false,
+    });
+    assert!(v.error);
+    assert_eq!(
+        v.model
+            .recorder
+            .as_ref()
+            .and_then(|r| r.failure.as_ref())
+            .map(|f| f.frame),
+        Some(10)
+    );
+
+    // Render UI while retained failure is shown to confirm the dismiss × button registers cleanly.
+    let ctx = egui::Context::default();
+    configure_context(&ctx);
+    let raw = egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(
+            egui::Pos2::ZERO,
+            egui::vec2(1280.0, 820.0),
+        )),
+        ..Default::default()
+    };
+    let _ = ctx.run(raw, |ctx| v.update_with_time(ctx, 1.0 / 60.0));
+    assert!(v.hits.contains_key("清除保留错误"));
+
+    // Case 1: Dismiss retained failure immediately on frame 10 -> snapshot still replays strictly.
+    v.model.clear_retained_failure();
+    let immediate = Snapshot::failure(&v.model).unwrap();
+    assert_eq!(immediate.state.as_ref().unwrap().frame, 10);
+    immediate.replay().unwrap();
+
+    // Trigger another error at frame 10, advance to frame 40, verify default still freezes frame 10,
+    // then dismiss and verify export captures current frame 40 with error = None.
+    v.commit_gesture(crate::Gesture {
+        start: coord(3, 0),
+        end: coord(4, 0),
+        erase: false,
+        vertical_first: false,
+    });
+    for _ in 0..30 {
+        v.model.step().unwrap();
+    }
+    let frozen = Snapshot::failure(&v.model).unwrap();
+    assert_eq!(frozen.state.as_ref().unwrap().frame, 10);
+    assert!(frozen.error.is_some());
+    frozen.replay().unwrap();
+
+    v.model.clear_retained_failure();
+    let current = Snapshot::failure(&v.model).unwrap();
+    assert_eq!(current.state.as_ref().unwrap().frame, 40);
+    assert!(current.error.is_none());
+    current.replay().unwrap();
+}
+
+#[test]
+fn showcase_preset_runs_all_nine_regions_cleanly_and_verifies_key_throughput_and_sorting() {
+    use rust_conveyor::grid_adapter::ItemTag;
+
+    let mut v = Viewer::new(10);
+    assert_eq!(crate::model::SCENES[10], "分合综合");
+    v.model.validate_layout().unwrap();
+
+    // Run 1200 frames (20 seconds @ 60 Hz) so every island reaches steady state.
+    for _ in 0..1200 {
+        v.model.step().unwrap();
+    }
+    v.model.validate_layout().unwrap();
+
+    // Region A: 1x + 1x -> 2x saturates 8.0 items/s (40 items / 300 frames).
+    let a_out = v.model.segment_at(coord(-9, -9)).unwrap();
+    assert_eq!(v.model.segment_flow(a_out, 300).exited, 40);
+
+    // Region B: 3x -> 2x + 1x saturates 12.0 -> 8.0 + 4.0 items/s (60 -> 40 + 20 / 300 frames).
+    let b_in = v.model.segment_at(coord(-2, -9)).unwrap();
+    let b_east = v.model.segment_at(coord(2, -9)).unwrap();
+    let b_south = v.model.segment_at(coord(0, -7)).unwrap();
+    assert_eq!(v.model.segment_flow(b_in, 300).exited, 60);
+    assert_eq!(v.model.segment_flow(b_east, 300).exited, 40);
+    assert_eq!(v.model.segment_flow(b_south, 300).exited, 20);
+
+    // Region C: 1x + 1x + 1x -> 3x saturates 12.0 items/s (60 items / 300 frames).
+    let c_out = v.model.segment_at(coord(13, -9)).unwrap();
+    assert_eq!(v.model.segment_flow(c_out, 300).exited, 60);
+
+    // Region D: strict filter sorting — East only T1, North only T2, South only T3.
+    let mut saw_d = [false; 3];
+    for (item, _, _) in v.model.sim.export().unwrap() {
+        let loc = v.model.sim.grid_location(item).unwrap();
+        let tag = v.model.sim.item_tag(item).unwrap();
+        if loc.position.x >= -9 && loc.position.x <= -8 && loc.position.y == 0 {
+            assert_eq!(tag, ItemTag(1), "Region D East must only carry T1");
+            saw_d[0] = true;
+        } else if loc.position.x == -10 && loc.position.y <= -1 && loc.position.y >= -2 {
+            assert_eq!(tag, ItemTag(2), "Region D North must only carry T2");
+            saw_d[1] = true;
+        } else if loc.position.x == -10 && loc.position.y >= 1 && loc.position.y <= 2 {
+            assert_eq!(tag, ItemTag(3), "Region D South must only carry T3");
+            saw_d[2] = true;
+        }
+    }
+    assert_eq!(
+        saw_d,
+        [true, true, true],
+        "Region D must populate all 3 sorted exits"
+    );
+
+    // Region E2: 2x -> Priority overflow (0.5x East = 10/300, 2x South = 30/300).
+    let e2_east = v.model.segment_at(coord(2, 1)).unwrap();
+    let e2_south = v.model.segment_at(coord(1, 3)).unwrap();
+    assert_eq!(v.model.segment_flow(e2_east, 300).exited, 10);
+    assert_eq!(v.model.segment_flow(e2_south, 300).exited, 30);
+
+    // Region H: Fed T1 drains out East at (5, 9), while T0/T2/T3 stay circulating in the ring.
+    let h_drain = v.model.source_flow(coord(5, 9), 300);
+    assert!(
+        h_drain.exited >= 15,
+        "Region H must steadily drain T1 out East"
+    );
+    for (item, _, _) in v.model.sim.export().unwrap() {
+        let loc = v.model.sim.grid_location(item).unwrap();
+        if loc.position.x >= 3 && loc.position.x <= 4 && loc.position.y == 9 {
+            assert_eq!(
+                v.model.sim.item_tag(item).unwrap(),
+                ItemTag(1),
+                "Region H East drain must only contain filtered T1"
+            );
+        }
+    }
+
+    // Strict diagnostic replay of the entire showcase preset must succeed.
+    v.diagnostic_snapshot().replay().unwrap();
+}

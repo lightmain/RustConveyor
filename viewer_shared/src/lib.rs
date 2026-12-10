@@ -13,7 +13,8 @@ use canvas::{CanvasFrame, CanvasPainter};
 use egui::{self, Color32, Pos2, Rect, Stroke, Vec2};
 use model::{Model, SCENES, Tile, TilePatch, coord, rectangle, route, vector};
 use rust_conveyor::grid_adapter::{
-    Cell, Coord, Direction, ItemTag, Output, RatioMode, SlotFilter, SplitRouting,
+    Cell, Coord, Direction, ItemTag, LineArm, Output, RatioMode, SegmentId, SlotFilter,
+    SplitRouting,
 };
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
@@ -41,6 +42,7 @@ pub enum ViewerCommand {
     ToggleRun,
     SingleStep,
     Reset,
+    InspectTool,
     BeltTool,
     SourceTool,
     MidBeltTool,
@@ -52,6 +54,7 @@ pub enum ViewerCommand {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Tool {
+    Inspect,
     Belt,
     Source,
     MidBelt,
@@ -73,6 +76,8 @@ pub struct Viewer {
     insert_tag: ItemTag,
     facing: Direction,
     selected: Option<Coord>,
+    selected_arm: Option<LineArm>,
+    flow_window_frames: usize,
     debug: bool,
     zoom: f32,
     pan: Vec2,
@@ -108,6 +113,12 @@ impl Viewer {
                 self.step();
             }
             ViewerCommand::Reset => self.reset(),
+            ViewerCommand::InspectTool => {
+                self.tool = Tool::Inspect;
+                self.gesture = None;
+                self.message = "选择/检查：左键点选任意段或半格臂并挂流量探针 · 右键清除".into();
+                self.error = false;
+            }
             ViewerCommand::BeltTool => self.tool = Tool::Belt,
             ViewerCommand::SourceTool => self.tool = Tool::Source,
             ViewerCommand::MidBeltTool => {
@@ -145,6 +156,8 @@ impl Viewer {
             insert_tag: ItemTag::DEFAULT,
             facing: Direction::East,
             selected: None,
+            selected_arm: None,
+            flow_window_frames: 180,
             debug: true,
             zoom: 1.0,
             pan: Vec2::ZERO,
@@ -177,11 +190,17 @@ impl Viewer {
         self.hits.insert(label.into(), response.rect);
         response
     }
+    fn selected_segment(&self) -> Option<SegmentId> {
+        self.selected_arm
+            .and_then(|arm| self.model.segment_of_arm(arm))
+            .or_else(|| self.selected.and_then(|p| self.model.segment_at(p)))
+    }
     fn reset(&mut self) {
         self.model = Model::new(self.scene).expect("valid preset");
         self.running = false;
         self.accumulator = 0.0;
         self.selected = None;
+        self.selected_arm = None;
         self.gesture = None;
         self.fit = true;
         self.error = false;
@@ -201,6 +220,7 @@ impl Viewer {
         diagnostics::ViewContext {
             selected_cell: self.selected.map(|p| [p.x, p.y]),
             tool: match self.tool {
+                Tool::Inspect => "inspect",
                 Tool::Belt => "belt",
                 Tool::Source => "source",
                 Tool::MidBelt => "mid_belt",
@@ -230,6 +250,11 @@ impl Viewer {
         }
     }
     fn export_snapshot(&mut self) {
+        let exporting_retained_failure = self
+            .model
+            .recorder
+            .as_ref()
+            .is_some_and(|r| r.failure.is_some());
         let mut snapshot = match diagnostics::Snapshot::failure(&self.model) {
             Ok(snapshot) => snapshot,
             Err(error) => {
@@ -246,7 +271,7 @@ impl Viewer {
                 println!("SNAPSHOT {}", path.display());
                 self.message = format!(
                     "已导出{}快照：{}",
-                    if snapshot.error.is_some() {
+                    if exporting_retained_failure {
                         "最近错误"
                     } else {
                         "当前"
@@ -326,20 +351,25 @@ impl Viewer {
         ui.add_space(12.0);
         ui.separator();
         ui.add_space(8.0);
-        ui.label(egui::RichText::new("建造").color(MUTED));
+        ui.label(egui::RichText::new("工具").color(MUTED));
         ui.horizontal(|ui| {
+            let r = ui.selectable_label(self.tool == Tool::Inspect, "0  选择");
+            self.hits.insert("选择".into(), r.rect);
+            if r.clicked() {
+                self.command(ViewerCommand::InspectTool);
+            }
             let r = ui.selectable_label(self.tool == Tool::Belt, "1  传送带");
             self.hits.insert("传送带".into(), r.rect);
             if r.clicked() {
                 self.command(ViewerCommand::BeltTool);
             }
+        });
+        ui.horizontal(|ui| {
             let r = ui.selectable_label(self.tool == Tool::Source, "2  无限源");
             self.hits.insert("无限源".into(), r.rect);
             if r.clicked() {
                 self.command(ViewerCommand::SourceTool);
             }
-        });
-        ui.horizontal(|ui| {
             let r = ui.selectable_label(self.tool == Tool::MidBelt, "3  中段插拔");
             self.hits.insert("中段插拔".into(), r.rect);
             if r.clicked() {
@@ -352,7 +382,13 @@ impl Viewer {
             Direction::South => "↓",
             Direction::West => "←",
         };
-        if self.tool == Tool::MidBelt {
+        if self.tool == Tool::Inspect {
+            ui.label(
+                egui::RichText::new("只读检查：左键点选段/半格臂并测截面流量 · 右键清除")
+                    .color(TEAL)
+                    .size(12.0),
+            );
+        } else if self.tool == Tool::MidBelt {
             ui.horizontal(|ui| {
                 ui.label(egui::RichText::new("标签").color(MUTED).size(12.0));
                 for (id, label, color) in TAG_PALETTE {
@@ -394,17 +430,33 @@ impl Viewer {
         if self.button(ui, "导出诊断快照 · F8").clicked() {
             self.command(ViewerCommand::ExportSnapshot);
         }
-        if let Some(snapshot) = self
+        if let Some(frame) = self
             .model
             .recorder
             .as_ref()
             .and_then(|r| r.failure.as_ref())
+            .map(|s| s.frame)
         {
-            ui.label(
-                egui::RichText::new(format!("保留最近错误：帧 {}", snapshot.frame))
-                    .color(Color32::LIGHT_RED)
-                    .size(11.0),
-            );
+            let mut clear_failure = false;
+            ui.horizontal(|ui| {
+                ui.label(
+                    egui::RichText::new(format!("保留最近错误：帧 {frame}"))
+                        .color(Color32::LIGHT_RED)
+                        .size(11.0),
+                );
+                let r = ui
+                    .small_button("×")
+                    .on_hover_text("清除保留的错误帧，之后导出当前帧快照");
+                self.hits.insert("清除保留错误".into(), r.rect);
+                if r.clicked() {
+                    clear_failure = true;
+                }
+            });
+            if clear_failure {
+                self.model.clear_retained_failure();
+                self.error = false;
+                self.message = "已清除保留错误 · 导出快照将捕获当前帧".into();
+            }
         }
         ui.separator();
         ui.add_space(8.0);
@@ -471,14 +523,88 @@ impl Viewer {
             &self.message,
         );
     }
+    fn flow_window_controls(&mut self, ui: &mut egui::Ui) {
+        ui.horizontal(|ui| {
+            ui.label(egui::RichText::new("流量窗口").color(MUTED).size(12.0));
+            for (frames, label) in [(60usize, "1s"), (180, "3s"), (300, "5s")] {
+                if ui
+                    .selectable_label(self.flow_window_frames == frames, label)
+                    .clicked()
+                {
+                    self.flow_window_frames = frames;
+                }
+            }
+            if ui.small_button("清零").clicked() {
+                self.model.clear_flow_history();
+            }
+        });
+    }
+    fn probe_flow_panel(&mut self, ui: &mut egui::Ui) {
+        let Some(probe) = self.model.flow_probe() else {
+            return;
+        };
+        let Some(pf) = self.model.probe_flow(self.flow_window_frames) else {
+            return;
+        };
+        let arm = probe.arm;
+        let side = match arm.side {
+            Direction::North => "北",
+            Direction::East => "东",
+            Direction::South => "南",
+            Direction::West => "西",
+        };
+        let kind = if arm.incoming { "入臂" } else { "出臂" };
+        let mut clear_probe = false;
+        ui.horizontal(|ui| {
+            ui.label(
+                egui::RichText::new(format!(
+                    "截面 ({},{}) {side}{kind} {:.2}m",
+                    arm.position.x, arm.position.y, probe.local_progress
+                ))
+                .color(TEAL)
+                .size(12.0),
+            );
+            if ui.small_button("×").clicked() {
+                clear_probe = true;
+            }
+        });
+        if pf.capacity_per_sec > 0.0 {
+            let load = (pf.items_per_sec / pf.capacity_per_sec) * 100.0;
+            ui.label(
+                egui::RichText::new(format!(
+                    "  {:.2} 件/s · 负载 {:.1}%（{} 件 / {} 帧）",
+                    pf.items_per_sec, load, pf.crossings, pf.window_frames
+                ))
+                .color(Color32::from_rgb(218, 232, 232))
+                .size(12.0),
+            );
+        } else {
+            ui.label(
+                egui::RichText::new(format!(
+                    "  {:.2} 件/s（{} 件 / {} 帧）",
+                    pf.items_per_sec, pf.crossings, pf.window_frames
+                ))
+                .color(MUTED)
+                .size(12.0),
+            );
+        }
+        if clear_probe {
+            self.model.set_flow_probe(None);
+        }
+    }
     fn selection(&mut self, ui: &mut egui::Ui) {
         let Some(p) = self.selected else {
-            ui.strong("点击传送带查看队列");
+            ui.strong("点击传送带查看队列与流量");
             ui.label(
-                egui::RichText::new("段会随世界编辑自动切分与合并")
+                egui::RichText::new("按 0 切换纯选择工具，可点选任意半格臂并挂截面流量探针")
                     .color(MUTED)
                     .size(12.0),
             );
+            if self.model.flow_probe().is_some() {
+                ui.add_space(6.0);
+                self.flow_window_controls(ui);
+                self.probe_flow_panel(ui);
+            }
             return;
         };
         if matches!(self.model.world.get(&p), Some(Tile::Source)) {
@@ -508,12 +634,25 @@ impl Viewer {
                     }
                 }
             });
+            ui.add_space(6.0);
+            self.flow_window_controls(ui);
+            let sf = self.model.source_flow(p, self.flow_window_frames);
+            ui.label(
+                egui::RichText::new(format!(
+                    "供料 {:.2} · 吸收 {:.2} 件/s（{} 帧）",
+                    sf.entered_per_sec, sf.exited_per_sec, sf.window_frames
+                ))
+                .color(TEAL)
+                .size(12.0),
+            );
+            self.probe_flow_panel(ui);
             return;
         }
-        let Some(id) = self.model.segment_at(p) else {
+        let Some(id) = self.selected_segment() else {
             return;
         };
-        if self.model.cells[&p].is_merge() {
+        let is_junction_stub = self.model.segment_at(p) != Some(id);
+        if !is_junction_stub && self.model.cells[&p].is_merge() {
             let o = self.model.sim.object(id).unwrap();
             let mut levels: Vec<_> = (0..o.input_count())
                 .map(|slot| o.merge_priorities().get(slot).copied().unwrap_or(0))
@@ -551,7 +690,7 @@ impl Viewer {
             }
             ui.add_space(6.0);
         }
-        if self.model.cells[&p].is_split() {
+        if !is_junction_stub && self.model.cells[&p].is_split() {
             let o = self.model.sim.object(id).unwrap();
             let count = o.output_count();
             let current = o.split_routing();
@@ -692,11 +831,19 @@ impl Viewer {
         let cfg = self.model.sim.config();
         let current_step = o.step_units();
         ui.strong(format!("段 S{}  ·  L = {}", id.0, o.metric_length()));
-        if self.model.cells[&p].is_merge() {
-            ui.label("合并中心 → 公共输出段");
-        }
-        if self.model.cells[&p].is_split() {
-            ui.label("公共输入段 → 分离中心");
+        if is_junction_stub {
+            ui.label(
+                egui::RichText::new("交汇格过渡半臂（带速随格心同步）")
+                    .color(ORANGE)
+                    .size(12.0),
+            );
+        } else {
+            if self.model.cells[&p].is_merge() {
+                ui.label("合并中心 → 公共输出段");
+            }
+            if self.model.cells[&p].is_split() {
+                ui.label("公共输入段 → 分离中心");
+            }
         }
         const SPEED_TIERS: [(u64, &str, Color32); 5] = [
             (0, "停", Color32::from_rgb(220, 118, 118)),
@@ -723,7 +870,7 @@ impl Viewer {
         if let Some((step_u, label)) = next_step {
             match self.model.set_segment_step(p, step_u) {
                 Ok(()) => {
-                    let current_id = self.model.segment_at(p).unwrap_or(id);
+                    let current_id = self.selected_segment().unwrap_or(id);
                     self.error = false;
                     self.message = format!("已将段 S{} 带速设为 {label}", current_id.0);
                 }
@@ -733,7 +880,7 @@ impl Viewer {
                 }
             }
         }
-        let Some(id) = self.model.segment_at(p) else {
+        let Some(id) = self.selected_segment() else {
             return;
         };
         let o = self.model.sim.object(id).unwrap();
@@ -753,6 +900,39 @@ impl Viewer {
                 .color(MUTED)
                 .size(12.0),
         );
+        ui.add_space(6.0);
+        self.flow_window_controls(ui);
+        let seg_flow = self.model.segment_flow(id, self.flow_window_frames);
+        ui.label(
+            egui::RichText::new(format!(
+                "段流量：入 {:.2} · 出 {:.2} 件/s",
+                seg_flow.entered_per_sec, seg_flow.exited_per_sec
+            ))
+            .color(Color32::from_rgb(218, 232, 232))
+            .size(12.0),
+        );
+        if seg_flow.capacity_per_sec > 0.0 {
+            let load = (seg_flow.exited_per_sec / seg_flow.capacity_per_sec) * 100.0;
+            ui.label(
+                egui::RichText::new(format!(
+                    "理论满载 {:.2} 件/s · 出口负载 {:.1}%（{} 帧）",
+                    seg_flow.capacity_per_sec, load, seg_flow.window_frames
+                ))
+                .color(MUTED)
+                .size(11.0),
+            );
+        } else {
+            ui.label(
+                egui::RichText::new(format!(
+                    "理论满载 0.00 件/s（{} 帧）",
+                    seg_flow.window_frames
+                ))
+                .color(MUTED)
+                .size(11.0),
+            );
+        }
+        self.probe_flow_panel(ui);
+        let o = self.model.sim.object(id).unwrap();
         ui.add_space(6.0);
         ui.label(
             egui::RichText::new("d_0 到出口；其余 d_i 为前件间距")
@@ -868,6 +1048,7 @@ impl Viewer {
             && (self.tool == Tool::Belt || matches!(self.model.world[&gesture.start], Tile::Source))
         {
             self.selected = Some(gesture.start);
+            self.selected_arm = None;
             return;
         }
         let path = if gesture.erase {
@@ -889,7 +1070,7 @@ impl Viewer {
                         self.model.apply_patch(patch)
                     }
                     Tool::Belt => self.model.build(&path, self.facing),
-                    Tool::MidBelt => Ok(()),
+                    Tool::Inspect | Tool::MidBelt => Ok(()),
                 }
             }
         });
@@ -903,6 +1084,7 @@ impl Viewer {
             Ok(()) => {
                 self.error = false;
                 self.selected = (!gesture.erase).then_some(gesture.start);
+                self.selected_arm = None;
                 self.message = format!(
                     "已{} {} 格 · 自动更新段边界",
                     if gesture.erase { "删除" } else { "建造" },
@@ -975,9 +1157,45 @@ impl Viewer {
                 if !self.panning && (primary || secondary) {
                     let hover_pos = hover.unwrap();
                     let p = self.world_cell(hover_pos);
-                    if self.tool == Tool::MidBelt {
+                    if self.tool == Tool::Inspect {
+                        let world_pt = self.world_point(hover_pos);
+                        if primary {
+                            if matches!(self.model.world.get(&p), Some(Tile::Source)) {
+                                self.selected = Some(p);
+                                self.selected_arm = None;
+                                self.model.set_flow_probe(None);
+                                self.error = false;
+                                self.message = format!("已选中无限物品源 ({}, {})", p.x, p.y);
+                            } else if let Some((arm, local, _)) = self.model.project_arm(world_pt) {
+                                self.selected = Some(arm.position);
+                                self.selected_arm = Some(arm);
+                                self.model.set_flow_probe(Some((arm, local)));
+                                self.error = false;
+                                let kind = if arm.incoming { "入臂" } else { "出臂" };
+                                if let Some(seg) = self.model.segment_of_arm(arm) {
+                                    self.message = format!(
+                                        "已选中段 S{} @ ({}, {}) {kind} {:.2}m · 已挂截面流量探针",
+                                        seg.0, arm.position.x, arm.position.y, local
+                                    );
+                                }
+                            } else {
+                                self.selected = None;
+                                self.selected_arm = None;
+                                self.model.set_flow_probe(None);
+                                self.error = false;
+                                self.message = "已清除选择与流量探针".into();
+                            }
+                        } else if secondary {
+                            self.selected = None;
+                            self.selected_arm = None;
+                            self.model.set_flow_probe(None);
+                            self.error = false;
+                            self.message = "已清除选择与流量探针".into();
+                        }
+                    } else if self.tool == Tool::MidBelt {
                         let world_pt = self.world_point(hover_pos);
                         self.selected = self.model.world.contains_key(&p).then_some(p);
+                        self.selected_arm = None;
                         if primary {
                             if let Some((arm, local, _)) = self.model.project_arm(world_pt) {
                                 let tag = self.insert_tag;
@@ -1045,6 +1263,7 @@ impl Viewer {
                             vertical_first: false,
                         });
                         self.selected = self.model.world.contains_key(&p).then_some(p);
+                        self.selected_arm = None;
                     }
                 }
                 if scroll != 0.0 && self.gesture.is_none() {
@@ -1113,7 +1332,7 @@ impl Viewer {
                 Stroke::new(1.0_f32, color),
             );
         }
-        let selected = self.selected.and_then(|p| self.model.segment_at(p));
+        let selected = self.selected_segment();
         for (&p, tile) in &self.model.world {
             let tile_rect = self.tile_rect(p);
             if !tile_rect.intersects(rect) {
@@ -1125,7 +1344,9 @@ impl Viewer {
                     self.paint_belt(&painter, self.model.cells[&p])
                 }
             }
-            if selected.is_some_and(|id| self.model.segment_at(p) == Some(id)) {
+            if selected.is_some_and(|id| self.model.segment_at(p) == Some(id))
+                || (self.selected == Some(p) && matches!(tile, Tile::Source))
+            {
                 painter.rect_stroke(
                     tile_rect,
                     3.0,
@@ -1133,6 +1354,23 @@ impl Viewer {
                     egui::StrokeKind::Inside,
                 );
             }
+        }
+        if let Some(id) = selected
+            && let Ok(arms) = self.model.sim.line_path(id)
+        {
+            let stroke_width = (self.cell_size * 0.12).max(2.5);
+            for arm in arms {
+                let a = self.screen_point(arm.point(0.0));
+                let b = self.screen_point(arm.point(0.5));
+                painter.line_segment([a, b], Stroke::new(stroke_width, TEAL.gamma_multiply(0.55)));
+            }
+        }
+        if let Some(arm) = self.selected_arm
+            && self.model.segment_of_arm(arm).is_some()
+        {
+            let a = self.screen_point(arm.point(0.0));
+            let b = self.screen_point(arm.point(0.5));
+            painter.line_segment([a, b], Stroke::new((self.cell_size * 0.08).max(2.5), TEAL));
         }
         if self.debug {
             for id in self.model.sim.active_ids() {
@@ -1201,6 +1439,28 @@ impl Viewer {
                 }
             }
         }
+        if let Some(probe) = self.model.flow_probe()
+            && self.model.segment_of_arm(probe.arm).is_some()
+        {
+            let a = self.screen_point(probe.arm.point(0.0));
+            let b = self.screen_point(probe.arm.point(0.5));
+            let center = self.screen_point(probe.world_point);
+            let dir = b - a;
+            let len = dir.length();
+            if len > 0.1 {
+                let n = Vec2::new(-dir.y / len, dir.x / len);
+                let half_bar = (self.cell_size * 0.24).max(7.0);
+                painter.line_segment(
+                    [center - n * half_bar, center + n * half_bar],
+                    Stroke::new(4.5_f32, INK),
+                );
+                painter.line_segment(
+                    [center - n * half_bar, center + n * half_bar],
+                    Stroke::new(2.2_f32, TEAL),
+                );
+            }
+            painter.circle_filled(center, (self.cell_size * 0.08).max(3.0), TEAL);
+        }
         if hovered && let Some(p) = hover {
             let cell = self.world_cell(p);
             painter.rect_stroke(
@@ -1209,7 +1469,22 @@ impl Viewer {
                 Stroke::new(1.0_f32, Color32::from_white_alpha(100)),
                 egui::StrokeKind::Inside,
             );
-            if self.tool == Tool::MidBelt {
+            if self.tool == Tool::Inspect {
+                let world_pt = self.world_point(p);
+                if let Some((arm, _, pt)) = self.model.project_arm(world_pt) {
+                    let a = self.screen_point(arm.point(0.0));
+                    let b = self.screen_point(arm.point(0.5));
+                    painter.line_segment(
+                        [a, b],
+                        Stroke::new((self.cell_size * 0.07).max(2.0), TEAL.gamma_multiply(0.75)),
+                    );
+                    painter.circle_stroke(
+                        self.screen_point(pt),
+                        (self.cell_size * 0.12).max(4.0),
+                        Stroke::new(1.5_f32, TEAL),
+                    );
+                }
+            } else if self.tool == Tool::MidBelt {
                 let world_pt = self.world_point(p);
                 if let Some((arm, local, pt)) = self.model.project_arm(world_pt) {
                     let ok = self.model.can_insert_mid_belt(arm, local);
@@ -1283,10 +1558,16 @@ impl Viewer {
             egui::FontId::proportional(12.0),
             MUTED,
         );
-        let help = if self.tool == Tool::MidBelt {
-            "中段插拔模式：左键点击传送带精确放入（绿圈可放/红圈碰撞）   ·   右键点击物品或带面摘除（橙圈选中）"
-        } else {
-            "拖拽建造 / 拉出分支   ·   Shift 切换拐弯   ·   右键拖拽方框删除"
+        let help = match self.tool {
+            Tool::Inspect => {
+                "选择/检查模式：左键点击任意段或 0.5m 半格臂查看队列并挂截面流量探针   ·   右键清除选择与探针"
+            }
+            Tool::MidBelt => {
+                "中段插拔模式：左键点击传送带精确放入（绿圈可放/红圈碰撞）   ·   右键点击物品或带面摘除（橙圈选中）"
+            }
+            Tool::Belt | Tool::Source => {
+                "拖拽建造 / 拉出分支   ·   Shift 切换拐弯   ·   右键拖拽方框删除"
+            }
         };
         painter.text(
             rect.left_bottom() + Vec2::new(24.0, -43.0),
@@ -1492,6 +1773,9 @@ impl Viewer {
         self.timing_ns[5] = 0;
         if !frozen && !ctx.wants_keyboard_input() {
             ctx.input(|i| {
+                if i.key_pressed(egui::Key::Num0) {
+                    self.command(ViewerCommand::InspectTool);
+                }
                 if i.key_pressed(egui::Key::Num1) {
                     self.command(ViewerCommand::BeltTool);
                 }

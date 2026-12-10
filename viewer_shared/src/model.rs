@@ -1,11 +1,12 @@
 use rust_conveyor::grid_adapter::{
-    self, Cell, CellChange, CenterlineDelta, Config, Coord, Direction, Error, ItemId, ItemTag,
-    LineArm, PortState, RatioMode, SegmentId, Simulator, SlotFilter, SourceChange, SplitRouting,
+    self, Cell, CellChange, CenterlineDelta, Config, Coord, Direction, Error, Frame, ItemId,
+    ItemTag, LineArm, PortState, RatioMode, SegmentId, Simulator, SlotFilter, SourceChange,
+    SplitRouting,
 };
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::time::Instant;
 
-pub const SCENES: [&str; 10] = [
+pub const SCENES: [&str; 11] = [
     "长传送带",
     "简单环",
     "带输入的环",
@@ -16,6 +17,7 @@ pub const SCENES: [&str; 10] = [
     "三入一出",
     "一入三出",
     "空白世界",
+    "分合综合",
 ];
 pub const SIDES: [Direction; 4] = [
     Direction::North,
@@ -376,6 +378,91 @@ fn derive_cell(world: &World, patch: &TilePatch, p: Coord) -> Result<Option<Cell
     Ok(Some(cell))
 }
 
+pub const FLOW_HISTORY_MAX_FRAMES: usize = 300;
+
+#[derive(Clone, Copy, Debug)]
+pub struct FlowProbe {
+    pub arm: LineArm,
+    pub local_progress: f64,
+    pub world_point: [f64; 2],
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct FlowMetrics {
+    pub entered: u64,
+    pub exited: u64,
+    pub window_frames: usize,
+    pub entered_per_sec: f64,
+    pub exited_per_sec: f64,
+    pub capacity_per_sec: f64,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ProbeFlowMetrics {
+    pub crossings: u64,
+    pub window_frames: usize,
+    pub items_per_sec: f64,
+    pub capacity_per_sec: f64,
+}
+
+#[derive(Default)]
+struct FrameFlowRecord {
+    /// `(segment, entered_delta, exited_delta)` for segments touched in this tick.
+    segment_events: Vec<(SegmentId, u32, u32)>,
+    /// Number of items crossing the active `FlowProbe` during this tick.
+    probe_crossings: u32,
+}
+
+#[derive(Default)]
+struct FlowTracker {
+    frames: VecDeque<FrameFlowRecord>,
+    probe: Option<FlowProbe>,
+    probe_window_frames: usize,
+}
+
+impl FlowTracker {
+    fn clear(&mut self) {
+        self.frames.clear();
+        self.probe_window_frames = 0;
+    }
+    fn set_probe(&mut self, probe: Option<FlowProbe>) {
+        self.probe = probe;
+        self.probe_window_frames = 0;
+        for f in &mut self.frames {
+            f.probe_crossings = 0;
+        }
+    }
+    fn record_frame(&mut self, frame: &Frame, probe_crossings: u32) {
+        let mut counts: BTreeMap<SegmentId, (u32, u32)> = BTreeMap::new();
+        for t in &frame.transfers {
+            counts.entry(t.source).or_default().1 += 1;
+            counts.entry(t.target).or_default().0 += 1;
+        }
+        for e in &frame.exchanges {
+            let entry = counts.entry(e.segment).or_default();
+            if e.produced {
+                entry.0 += 1;
+            } else {
+                entry.1 += 1;
+            }
+        }
+        let segment_events = counts
+            .into_iter()
+            .map(|(seg, (en, ex))| (seg, en, ex))
+            .collect();
+        if self.frames.len() >= FLOW_HISTORY_MAX_FRAMES {
+            self.frames.pop_front();
+        }
+        self.frames.push_back(FrameFlowRecord {
+            segment_events,
+            probe_crossings,
+        });
+        if self.probe.is_some() {
+            self.probe_window_frames = (self.probe_window_frames + 1).min(FLOW_HISTORY_MAX_FRAMES);
+        }
+    }
+}
+
 pub struct Model {
     pub sim: Simulator,
     pub world: World,
@@ -383,6 +470,7 @@ pub struct Model {
     pub recorder: Option<crate::diagnostics::Recorder>,
     pub last_patch_work: usize,
     pub edit_timing: EditTiming,
+    flow: FlowTracker,
 }
 impl Model {
     pub fn new(scene: usize) -> Result<Self, String> {
@@ -445,6 +533,111 @@ impl Model {
                 }
             }
             9 => {}
+            10 => {
+                // Row 1 (y ∈ [-12..-6]): 跨速合并与分流满载区
+                // A: 1x + 1x -> 2x 合并 + 合并优先级 (T0 西 + T1 北 -> 2x 东)
+                add(&[(-14, -9), (-8, -9)]);
+                add(&[(-11, -11), (-11, -9)]);
+
+                // B: 3x -> 2x + 1x 异速轮询满载分流 (T2)
+                add(&[(-3, -9), (3, -9)]);
+                add(&[(0, -9), (0, -7)]);
+
+                // C: 1x + 1x + 1x -> 3x 三入一出满载合并 (T0/T1/T2)
+                add(&[(8, -9), (14, -9)]);
+                add(&[(11, -11), (11, -9)]);
+                add(&[(11, -7), (11, -9)]);
+
+                // Row 2 (y ∈ [-3..3]): 分流器路由策略与多物品分拣区
+                // D: 三入混料(T1/T2/T3) -> 3x 主干 -> 严格标签过滤分拣 (东T1 / 北T2 / 南T3)
+                add(&[(-15, 0), (-8, 0)]);
+                add(&[(-14, -2), (-14, 0)]);
+                add(&[(-14, 2), (-14, 0)]);
+                add(&[(-10, 0), (-10, -2)]);
+                add(&[(-10, 0), (-10, 2)]);
+
+                // E1: 2x -> 比例分流 3:1 (WorkConserving, T0)
+                add(&[(-3, -3), (3, -3)]);
+                add(&[(0, -3), (0, -1), (2, -1)]);
+
+                // E2: 2x -> 优先级分流溢出 (高优先东口 0.5x 满后溢出至低优先南口 2x, T3)
+                add(&[(-3, 1), (3, 1)]);
+                add(&[(0, 1), (0, 3), (2, 3)]);
+
+                // F: 2->2 优先合并 + 严格配比 2:1 (Strict)
+                add(&[(8, 0), (14, 0)]);
+                add(&[(10, -2), (10, 0)]);
+                add(&[(11, 0), (11, 2)]);
+
+                // Row 3 (y ∈ [6..12]): 复杂环路与混合带速闭环区
+                // G: 异速 8 字环 (右环 0.5x 高优先，左环 3x 溢出回流，中心 2x)
+                add(&[
+                    (-11, 10),
+                    (-15, 10),
+                    (-15, 7),
+                    (-12, 7),
+                    (-12, 9),
+                    (-11, 9),
+                    (-11, 10),
+                ]);
+                add(&[(-11, 10), (-7, 10), (-7, 7), (-10, 7), (-10, 9), (-11, 9)]);
+
+                // H: 2x 循环环 + 优先自循环补料 (T1) + 定向过滤排出 T1 (T0/T2/T3 永久循环)
+                add(&[(-2, 7), (2, 7), (2, 11), (-2, 11), (-2, 7)]);
+                add(&[(-4, 9), (-2, 9)]);
+                add(&[(2, 9), (4, 9)]);
+
+                // I: 嵌套回流缓冲环 (2x) + 暂停态高优先旁路 (0x -> 可手动切速恢复)
+                add(&[(8, 9), (14, 9)]);
+                add(&[(12, 9), (12, 6), (9, 6), (9, 9)]);
+                add(&[(11, 9), (11, 11), (14, 11)]);
+
+                // 所有区域的无限源（供料源 & 吸收源）
+                for &(x, y) in &[
+                    // A
+                    (-15, -9),
+                    (-11, -12),
+                    (-7, -9),
+                    // B
+                    (-4, -9),
+                    (4, -9),
+                    (0, -6),
+                    // C
+                    (7, -9),
+                    (11, -12),
+                    (11, -6),
+                    (15, -9),
+                    // D
+                    (-16, 0),
+                    (-14, -3),
+                    (-14, 3),
+                    (-10, -3),
+                    (-10, 3),
+                    (-7, 0),
+                    // E1
+                    (-4, -3),
+                    (4, -3),
+                    (3, -1),
+                    // E2
+                    (-4, 1),
+                    (4, 1),
+                    (3, 3),
+                    // F
+                    (7, 0),
+                    (10, -3),
+                    (15, 0),
+                    (11, 3),
+                    // H
+                    (-5, 9),
+                    (5, 9),
+                    // I
+                    (7, 9),
+                    (15, 9),
+                    (15, 11),
+                ] {
+                    world.insert(coord(x, y), Tile::Source);
+                }
+            }
             _ => return Err("未知预设".into()),
         }
         let mut model = Self {
@@ -454,27 +647,235 @@ impl Model {
             recorder: None,
             last_patch_work: 0,
             edit_timing: EditTiming::default(),
+            flow: FlowTracker::default(),
         };
         model.initialize(world)?;
-        let mut seeds = Vec::new();
-        for (i, &p) in model.cells.keys().enumerate() {
-            if scene == 4 || scene == 5 {
-                for progress in [0.125, 0.375, 0.625, 0.875] {
-                    if scene == 5 && i == 0 && progress == 0.125 {
-                        continue;
+        if scene == 10 {
+            model.configure_showcase_scene()?;
+        } else {
+            let mut seeds = Vec::new();
+            for (i, &p) in model.cells.keys().enumerate() {
+                if scene == 4 || scene == 5 {
+                    for progress in [0.125, 0.375, 0.625, 0.875] {
+                        if scene == 5 && i == 0 && progress == 0.125 {
+                            continue;
+                        }
+                        seeds.push((p, progress));
                     }
-                    seeds.push((p, progress));
+                } else if i % 3 == 0 {
+                    seeds.push((p, 0.5));
                 }
-            } else if i % 3 == 0 {
-                seeds.push((p, 0.5));
             }
+            model
+                .sim
+                .seed_grid_items(&seeds)
+                .map_err(|e| e.to_string())?;
         }
-        model
-            .sim
-            .seed_grid_items(&seeds)
-            .map_err(|e| e.to_string())?;
         model.recorder = Some(crate::diagnostics::Recorder::new(scene));
         Ok(model)
+    }
+
+    fn configure_showcase_scene(&mut self) -> Result<(), String> {
+        use Direction as D;
+        const HALF_X: u64 = 32_000;
+        const ONE_X: u64 = 64_000;
+        const TWO_X: u64 = 128_000;
+        const THREE_X: u64 = 192_000;
+
+        let merge_levels = |model: &Model, p: Coord, by_dir: &[(D, u32)]| -> Vec<u32> {
+            let cell = model.cells[&p];
+            cell.inputs
+                .into_iter()
+                .flatten()
+                .map(|dir| {
+                    by_dir
+                        .iter()
+                        .find_map(|&(d, lvl)| (d == dir).then_some(lvl))
+                        .unwrap_or(0)
+                })
+                .collect()
+        };
+        let split_values = |model: &Model, p: Coord, by_dir: &[(D, u32)]| -> [u32; 3] {
+            let cell = model.cells[&p];
+            let mut out = [0u32; 3];
+            for (slot, dir) in cell.outputs.into_iter().flatten().enumerate() {
+                out[slot] = by_dir
+                    .iter()
+                    .find_map(|&(d, v)| (d == dir).then_some(v))
+                    .unwrap_or(0);
+            }
+            out
+        };
+        let split_filters =
+            |model: &Model, p: Coord, by_dir: &[(D, SlotFilter)]| -> [SlotFilter; 3] {
+                let cell = model.cells[&p];
+                let mut out = [SlotFilter::Any; 3];
+                for (slot, dir) in cell.outputs.into_iter().flatten().enumerate() {
+                    out[slot] = by_dir
+                        .iter()
+                        .find_map(|&(d, f)| (d == dir).then_some(f))
+                        .unwrap_or(SlotFilter::Any);
+                }
+                out
+            };
+
+        // A: 1x + 1x -> 2x, 北优先于西, T0/T1
+        self.set_source_tag(coord(-15, -9), ItemTag(0))?;
+        self.set_source_tag(coord(-11, -12), ItemTag(1))?;
+        self.set_segment_step(coord(-11, -9), TWO_X)?;
+        let levels = merge_levels(self, coord(-11, -9), &[(D::North, 2), (D::West, 1)]);
+        self.set_merge_priorities(coord(-11, -9), &levels)?;
+
+        // B: 3x -> 2x + 1x (RoundRobin, T2)
+        self.set_source_tag(coord(-4, -9), ItemTag(2))?;
+        self.set_segment_step(coord(-2, -9), THREE_X)?;
+        self.set_segment_step(coord(2, -9), TWO_X)?;
+        self.set_segment_step(coord(0, -7), ONE_X)?;
+
+        // C: 1x + 1x + 1x -> 3x (T0/T1/T2)
+        self.set_source_tag(coord(7, -9), ItemTag(0))?;
+        self.set_source_tag(coord(11, -12), ItemTag(1))?;
+        self.set_source_tag(coord(11, -6), ItemTag(2))?;
+        self.set_segment_step(coord(11, -9), THREE_X)?;
+
+        // D: T1/T2/T3 三入汇流 3x -> 严格标签过滤分拣 (东T1 / 北T2 / 南T3)
+        self.set_source_tag(coord(-16, 0), ItemTag(1))?;
+        self.set_source_tag(coord(-14, -3), ItemTag(2))?;
+        self.set_source_tag(coord(-14, 3), ItemTag(3))?;
+        self.set_segment_step(coord(-14, 0), THREE_X)?;
+        let filters = split_filters(
+            self,
+            coord(-10, 0),
+            &[
+                (D::East, SlotFilter::Only(ItemTag(1))),
+                (D::North, SlotFilter::Only(ItemTag(2))),
+                (D::South, SlotFilter::Only(ItemTag(3))),
+            ],
+        );
+        self.set_split_routing(
+            coord(-10, 0),
+            SplitRouting::Filter {
+                filters,
+                strict: true,
+            },
+        )?;
+
+        // E1: 2x -> 比例分流 3:1 (东=3, 南=1, WorkConserving)
+        self.set_source_tag(coord(-4, -3), ItemTag(0))?;
+        self.set_segment_step(coord(-2, -3), TWO_X)?;
+        self.set_segment_step(coord(2, -3), TWO_X)?;
+        self.set_segment_step(coord(0, -1), ONE_X)?;
+        let weights = split_values(self, coord(0, -3), &[(D::East, 3), (D::South, 1)]);
+        self.set_split_routing(
+            coord(0, -3),
+            SplitRouting::Ratio {
+                weights,
+                mode: RatioMode::WorkConserving,
+            },
+        )?;
+
+        // E2: 2x -> 优先级分流溢出 (东高优先 0.5x, 南低优先 2x)
+        self.set_source_tag(coord(-4, 1), ItemTag(3))?;
+        self.set_segment_step(coord(-2, 1), TWO_X)?;
+        self.set_segment_step(coord(2, 1), HALF_X)?;
+        self.set_segment_step(coord(0, 3), TWO_X)?;
+        let prio = split_values(self, coord(0, 1), &[(D::East, 2), (D::South, 1)]);
+        self.set_split_routing(coord(0, 1), SplitRouting::Priority { levels: prio })?;
+
+        // F: 2->2 优先合并 (北 2x T1 > 西 1x T0) + 严格配比 2:1 (Strict)
+        self.set_source_tag(coord(7, 0), ItemTag(0))?;
+        self.set_source_tag(coord(10, -3), ItemTag(1))?;
+        self.set_segment_step(coord(10, -2), TWO_X)?;
+        self.set_segment_step(coord(10, 0), TWO_X)?;
+        let levels = merge_levels(self, coord(10, 0), &[(D::North, 2), (D::West, 1)]);
+        self.set_merge_priorities(coord(10, 0), &levels)?;
+        let weights = split_values(self, coord(11, 0), &[(D::East, 2), (D::South, 1)]);
+        self.set_split_routing(
+            coord(11, 0),
+            SplitRouting::Ratio {
+                weights,
+                mode: RatioMode::Strict,
+            },
+        )?;
+
+        // G: 异速 8 字环 (中心 2x, 左环 3x, 右环 0.5x; 优先右环, 溢出左环)
+        self.set_segment_step(coord(-11, 9), TWO_X)?;
+        self.set_segment_step(coord(-14, 7), THREE_X)?;
+        self.set_segment_step(coord(-8, 7), HALF_X)?;
+        let prio = split_values(self, coord(-11, 10), &[(D::East, 2), (D::West, 1)]);
+        self.set_split_routing(coord(-11, 10), SplitRouting::Priority { levels: prio })?;
+        for (i, &(x, y, side, incoming)) in [
+            (-15, 10, D::North, false),
+            (-15, 8, D::North, false),
+            (-13, 7, D::East, false),
+            (-12, 8, D::South, false),
+            (-9, 10, D::East, false),
+            (-7, 9, D::North, false),
+            (-8, 7, D::West, false),
+            (-10, 8, D::South, false),
+        ]
+        .iter()
+        .enumerate()
+        {
+            let arm = LineArm {
+                position: coord(x, y),
+                side,
+                incoming,
+            };
+            self.insert_mid_belt_tagged(arm, 0.25, ItemTag((i % 4) as u32))?;
+        }
+
+        // H: 2x 循环环 + 自循环优先合并 + 过滤排出 T1 (T0/T2/T3 永久循环)
+        self.set_source_tag(coord(-5, 9), ItemTag(1))?;
+        self.set_segment_step(coord(0, 7), TWO_X)?;
+        self.set_segment_step(coord(0, 11), TWO_X)?;
+        let levels = merge_levels(self, coord(-2, 9), &[(D::South, 2), (D::West, 1)]);
+        self.set_merge_priorities(coord(-2, 9), &levels)?;
+        let filters = split_filters(
+            self,
+            coord(2, 9),
+            &[
+                (D::East, SlotFilter::Only(ItemTag(1))),
+                (D::South, SlotFilter::Any),
+            ],
+        );
+        self.set_split_routing(
+            coord(2, 9),
+            SplitRouting::Filter {
+                filters,
+                strict: true,
+            },
+        )?;
+        for &(x, y, side, tag) in &[
+            (-1, 7, D::East, 0u32),
+            (1, 7, D::East, 2),
+            (2, 8, D::South, 3),
+            (1, 11, D::West, 0),
+            (-1, 11, D::West, 2),
+            (-2, 10, D::North, 3),
+        ] {
+            let arm = LineArm {
+                position: coord(x, y),
+                side,
+                incoming: false,
+            };
+            self.insert_mid_belt_tagged(arm, 0.25, ItemTag(tag))?;
+        }
+
+        // I: 嵌套双速回流缓冲环 (2x) + 暂停态高优先旁路 (0x)
+        self.set_source_tag(coord(7, 9), ItemTag(0))?;
+        self.set_segment_step(coord(9, 9), TWO_X)?;
+        self.set_segment_step(coord(11, 9), TWO_X)?;
+        self.set_segment_step(coord(12, 9), TWO_X)?;
+        self.set_segment_step(coord(13, 9), TWO_X)?;
+        self.set_segment_step(coord(10, 6), TWO_X)?;
+        self.set_segment_step(coord(12, 11), 0)?; // 暂停态：可手动切到 1x/2x 恢复分流
+        let levels = merge_levels(self, coord(9, 9), &[(D::North, 2), (D::West, 1)]);
+        self.set_merge_priorities(coord(9, 9), &levels)?;
+        let prio = split_values(self, coord(11, 9), &[(D::South, 2), (D::East, 1)]);
+        self.set_split_routing(coord(11, 9), SplitRouting::Priority { levels: prio })?;
+
+        Ok(())
     }
 
     /// Explicit full input for small-world reference tests only.
@@ -576,6 +977,11 @@ impl Model {
         self.edit_timing.total_ns = nanos(total);
         result
     }
+    pub fn clear_retained_failure(&mut self) {
+        if let Some(recorder) = &mut self.recorder {
+            recorder.failure = None;
+        }
+    }
     fn capture_failure(&mut self, result: &Result<(), String>) {
         if let Err(error) = result
             && self.recorder.is_some()
@@ -661,19 +1067,226 @@ impl Model {
             .map_err(|e| format!("编辑未应用：{e}"))?;
         self.cells = cells;
         self.world = world;
+        self.flow.clear();
         Ok(())
     }
-    pub fn step(&mut self) -> Result<(), String> {
-        let result = self
+    fn probe_segment_and_pos(&self, probe: FlowProbe) -> Option<(SegmentId, u64)> {
+        let arm_id = self.sim.arm_id(probe.arm)?;
+        let at = self.sim.locate_arm(arm_id).ok()?;
+        let half = self.sim.config().half_cell_units().ok()?;
+        let local_u = self
             .sim
-            .step_centerline(None, None)
-            .map(|_| ())
-            .map_err(|e| e.to_string());
+            .config()
+            .meters_to_units(probe.local_progress.clamp(0.0, 0.5))
+            .ok()?
+            .min(half);
+        let pos_u = at.rank as u64 * half + local_u;
+        Some((at.segment, pos_u))
+    }
+    pub fn set_flow_probe(&mut self, probe: Option<(LineArm, f64)>) {
+        let resolved = probe.map(|(arm, local_progress)| {
+            let clamped = local_progress.clamp(0.0, 0.5);
+            FlowProbe {
+                arm,
+                local_progress: clamped,
+                world_point: arm.point(clamped),
+            }
+        });
+        self.flow.set_probe(resolved);
+    }
+    pub fn flow_probe(&self) -> Option<FlowProbe> {
+        self.flow.probe
+    }
+    pub fn clear_flow_history(&mut self) {
+        self.flow.clear();
+    }
+    pub fn step(&mut self) -> Result<(), String> {
+        let probe_before = self.flow.probe.and_then(|probe| {
+            let (seg, pos_u) = self.probe_segment_and_pos(probe)?;
+            let count = self.sim.count_at_or_after_units(seg, pos_u).ok()?;
+            Some((seg, pos_u, count))
+        });
+        let raw = self.sim.step_centerline(None, None);
+        let result = match &raw {
+            Ok(frame) => {
+                let crossings = if let Some((seg, pos_u, before_count)) = probe_before {
+                    if let Ok(after_count) = self.sim.count_at_or_after_units(seg, pos_u) {
+                        let exited = frame.transfers.iter().filter(|t| t.source == seg).count()
+                            + frame
+                                .exchanges
+                                .iter()
+                                .filter(|e| !e.produced && e.segment == seg)
+                                .count();
+                        let delta = after_count as isize - before_count as isize + exited as isize;
+                        delta.max(0) as u32
+                    } else {
+                        0
+                    }
+                } else {
+                    0
+                };
+                self.flow.record_frame(frame, crossings);
+                Ok(())
+            }
+            Err(e) => Err(e.to_string()),
+        };
         if let Some(recorder) = &mut self.recorder {
             recorder.step(&result);
             self.capture_failure(&result);
         }
         result
+    }
+    pub fn segment_of_arm(&self, arm: LineArm) -> Option<SegmentId> {
+        let arm_id = self.sim.arm_id(arm)?;
+        self.sim.locate_arm(arm_id).ok().map(|at| at.segment)
+    }
+    pub fn segment_flow(&self, seg: SegmentId, window_frames: usize) -> FlowMetrics {
+        let w = window_frames
+            .clamp(1, FLOW_HISTORY_MAX_FRAMES)
+            .min(self.flow.frames.len());
+        let cfg = self.sim.config();
+        let step_u = self.sim.segment_step_units(seg).unwrap_or(0);
+        let capacity_per_sec = if cfg.minimum == 0 {
+            0.0
+        } else {
+            (step_u as f64 / cfg.minimum as f64) * 60.0
+        };
+        if w == 0 {
+            return FlowMetrics {
+                capacity_per_sec,
+                ..FlowMetrics::default()
+            };
+        }
+        let mut entered = 0u64;
+        let mut exited = 0u64;
+        for record in self.flow.frames.iter().rev().take(w) {
+            for &(s, en, ex) in &record.segment_events {
+                if s == seg {
+                    entered += u64::from(en);
+                    exited += u64::from(ex);
+                }
+            }
+        }
+        let secs = w as f64 / 60.0;
+        FlowMetrics {
+            entered,
+            exited,
+            window_frames: w,
+            entered_per_sec: entered as f64 / secs,
+            exited_per_sec: exited as f64 / secs,
+            capacity_per_sec,
+        }
+    }
+    pub fn probe_flow(&self, window_frames: usize) -> Option<ProbeFlowMetrics> {
+        let probe = self.flow.probe?;
+        let (seg, _) = self.probe_segment_and_pos(probe)?;
+        let cfg = self.sim.config();
+        let step_u = self.sim.segment_step_units(seg).unwrap_or(0);
+        let capacity_per_sec = if cfg.minimum == 0 {
+            0.0
+        } else {
+            (step_u as f64 / cfg.minimum as f64) * 60.0
+        };
+        let w = window_frames
+            .clamp(1, FLOW_HISTORY_MAX_FRAMES)
+            .min(self.flow.probe_window_frames)
+            .min(self.flow.frames.len());
+        if w == 0 {
+            return Some(ProbeFlowMetrics {
+                capacity_per_sec,
+                ..ProbeFlowMetrics::default()
+            });
+        }
+        let crossings: u64 = self
+            .flow
+            .frames
+            .iter()
+            .rev()
+            .take(w)
+            .map(|r| u64::from(r.probe_crossings))
+            .sum();
+        let secs = w as f64 / 60.0;
+        Some(ProbeFlowMetrics {
+            crossings,
+            window_frames: w,
+            items_per_sec: crossings as f64 / secs,
+            capacity_per_sec,
+        })
+    }
+    pub fn source_flow(&self, source_pos: Coord, window_frames: usize) -> FlowMetrics {
+        let w = window_frames
+            .clamp(1, FLOW_HISTORY_MAX_FRAMES)
+            .min(self.flow.frames.len());
+        if w == 0 {
+            return FlowMetrics::default();
+        }
+        let mut prod_segs = Vec::new();
+        let mut cons_segs = Vec::new();
+        for side in SIDES {
+            let Ok(neighbor) = source_pos.neighbor(side) else {
+                continue;
+            };
+            let in_arm = LineArm {
+                position: neighbor,
+                side: side.opposite(),
+                incoming: true,
+            };
+            if let Some(arm_id) = self.sim.arm_id(in_arm)
+                && let Ok(at) = self.sim.locate_arm(arm_id)
+                && at.rank == 0
+                && self.sim.object(at.segment).is_ok_and(|o| {
+                    matches!(
+                        o.inputs[0],
+                        rust_conveyor::grid_adapter::Input::Producer { .. }
+                    )
+                })
+            {
+                prod_segs.push(at.segment);
+            }
+            let out_arm = LineArm {
+                position: neighbor,
+                side: side.opposite(),
+                incoming: false,
+            };
+            if let Some(arm_id) = self.sim.arm_id(out_arm)
+                && let Ok(at) = self.sim.locate_arm(arm_id)
+                && self
+                    .sim
+                    .line_path(at.segment)
+                    .ok()
+                    .and_then(|path| path.last())
+                    .is_some_and(|r| r.arm == out_arm)
+                && self.sim.object(at.segment).is_ok_and(|o| {
+                    matches!(
+                        o.output,
+                        rust_conveyor::grid_adapter::Output::Consumer { .. }
+                    )
+                })
+            {
+                cons_segs.push(at.segment);
+            }
+        }
+        let mut produced = 0u64;
+        let mut consumed = 0u64;
+        for record in self.flow.frames.iter().rev().take(w) {
+            for &(s, en, ex) in &record.segment_events {
+                if prod_segs.contains(&s) {
+                    produced += u64::from(en);
+                }
+                if cons_segs.contains(&s) {
+                    consumed += u64::from(ex);
+                }
+            }
+        }
+        let secs = w as f64 / 60.0;
+        FlowMetrics {
+            entered: produced,
+            exited: consumed,
+            window_frames: w,
+            entered_per_sec: produced as f64 / secs,
+            exited_per_sec: consumed as f64 / secs,
+            capacity_per_sec: 0.0,
+        }
     }
     pub fn seed_items(&mut self, items: &[(Coord, f64)]) -> Result<(), String> {
         self.sim.seed_grid_items(items).map_err(|e| e.to_string())?;

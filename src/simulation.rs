@@ -693,6 +693,17 @@ impl Simulator {
     pub fn segment_step_units(&self, id: SegmentId) -> Result<u64, Error> {
         Ok(self.object(id)?.step)
     }
+    /// O(log B) read-only count of items on `id` at or downstream of `pos_units`
+    /// (`position >= pos_units`, i.e. `distance_to_outlet <= length_units - pos_units`).
+    pub fn count_at_or_after_units(&self, id: SegmentId, pos_units: u64) -> Result<usize, Error> {
+        let o = self.object(id)?;
+        let len = o.length_units();
+        if pos_units > len {
+            return Err(Error::InvalidConfig);
+        }
+        let dist = Distance::from_units((len - pos_units) as i64);
+        Ok(o.queue.ordinal_at_distance(dist))
+    }
     pub fn stats(&self) -> Stats {
         self.scalars.stats
     }

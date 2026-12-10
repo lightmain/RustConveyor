@@ -197,6 +197,24 @@ pub enum Operation {
         step: u64,
     },
 }
+impl Operation {
+    fn error(&self) -> Option<String> {
+        match self {
+            Self::Gesture { error, .. }
+            | Self::Edit { error, .. }
+            | Self::MidBeltInsert { error, .. }
+            | Self::MidBeltExtract { error, .. } => error.clone(),
+            Self::FailedStep { error } => Some(error.clone()),
+            Self::SeedGrid { .. }
+            | Self::Import { .. }
+            | Self::MergePriorities { .. }
+            | Self::Steps { .. }
+            | Self::SplitRouting { .. }
+            | Self::SourceTag { .. }
+            | Self::SegmentStep { .. } => None,
+        }
+    }
+}
 pub struct Recorder {
     pub scene: usize,
     pub operations: LinkedList<Operation>,
@@ -491,7 +509,12 @@ impl Snapshot {
     /// Materialize the frozen failure only on explicit diagnostic export.
     pub fn failure(model: &Model) -> Result<Self, String> {
         let Some(failure) = model.recorder.as_ref().and_then(|r| r.failure.as_ref()) else {
-            return Ok(Self::capture(model, None));
+            let last_error = model
+                .recorder
+                .as_ref()
+                .and_then(|r| r.operations.back())
+                .and_then(Operation::error);
+            return Ok(Self::capture(model, last_error));
         };
         let mut snapshot = Self::journal(model, Some(failure.error.clone()));
         snapshot.operations.truncate(failure.operation_count);
