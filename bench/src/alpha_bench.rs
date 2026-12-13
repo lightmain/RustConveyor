@@ -83,13 +83,12 @@ impl Case {
             sim.link(*ids.last().unwrap(), ids[0], 0)?;
         }
         if matches!(self.layout, Layout::Device) {
-            let frame = sim.step_with_keys(
+            let frame = sim.step(
                 Some(Edit::Junction {
                     segment: ids[0],
                     at: 0.0,
                     side: None,
                 }),
-                &[LogicalKey(100_000_001), LogicalKey(100_000_002)],
                 None,
             )?;
             let EditResult::Junction { node, .. } = frame.edit.unwrap() else {
