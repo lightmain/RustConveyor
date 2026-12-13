@@ -30,11 +30,11 @@ fn main() -> eframe::Result {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([width as f32, height as f32])
             .with_min_inner_size([850.0, 600.0])
-            .with_title("RustConveyor · 方格世界"),
+            .with_title("conveyor-belt-engine · 方格世界"),
         ..Default::default()
     };
     eframe::run_native(
-        "RustConveyor · 方格世界",
+        "conveyor-belt-engine · 方格世界",
         options,
         Box::new(move |cc| {
             configure_context(&cc.egui_ctx);

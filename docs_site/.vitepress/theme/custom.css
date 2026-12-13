@@ -1,0 +1,78 @@
+:root {
+  --vp-c-brand-1: #0d8a72;
+  --vp-c-brand-2: #0a735e;
+  --vp-c-brand-3: #085f4e;
+  --vp-c-brand-soft: rgba(13, 138, 114, 0.12);
+  --vp-font-family-mono: 'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.dark {
+  --vp-c-bg: #11171d;
+  --vp-c-bg-alt: #0c1116;
+  --vp-c-bg-elv: #161e26;
+  --vp-c-bg-soft: #172029;
+  --vp-c-border: #253340;
+  --vp-c-divider: #202c37;
+  --vp-c-gutter: #0a0e13;
+
+  --vp-c-brand-1: #60dcc1;
+  --vp-c-brand-2: #48c9ad;
+  --vp-c-brand-3: #34b297;
+  --vp-c-brand-soft: rgba(96, 220, 193, 0.14);
+
+  --vp-c-text-1: #e4ecf2;
+  --vp-c-text-2: #9db0c0;
+  --vp-c-text-3: #6c8091;
+
+  --vp-code-block-bg: #0c1116;
+  --vp-code-bg: rgba(96, 220, 193, 0.1);
+}
+
+.VPNavBarTitle .title {
+  font-family: var(--vp-font-family-mono);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.vp-doc h1 {
+  font-size: 1.75rem;
+  letter-spacing: -0.01em;
+}
+
+.vp-doc h2 {
+  font-size: 1.25rem;
+  margin-top: 2.25rem;
+  padding-top: 1.25rem;
+}
+
+.vp-doc h3 {
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.98rem;
+  font-weight: 600;
+  margin-top: 1.75rem;
+  padding-left: 10px;
+  border-left: 2px solid var(--vp-c-brand-1);
+}
+
+.vp-doc table {
+  display: table;
+  width: 100%;
+  font-size: 0.88rem;
+}
+
+.vp-doc th,
+.vp-doc td {
+  padding: 6px 10px;
+  vertical-align: top;
+}
+
+.vp-doc td code,
+.vp-doc th code {
+  font-size: 0.84em;
+  white-space: nowrap;
+}
+
+.vp-doc div[class*='language-'] pre {
+  padding: 14px 0;
+}

@@ -30,6 +30,10 @@ const TEAL: Color32 = Color32::from_rgb(96, 220, 193);
 const ORANGE: Color32 = Color32::from_rgb(255, 170, 67);
 const GREEN: Color32 = Color32::from_rgb(110, 234, 142);
 const MUTED: Color32 = Color32::from_rgb(142, 157, 166);
+#[cfg(target_arch = "wasm32")]
+const DOCS_URL: &str = "./docs/zh/";
+#[cfg(not(target_arch = "wasm32"))]
+const DOCS_URL: &str = "https://lightmain.github.io/conveyor-belt-engine/docs/zh/";
 const TAG_PALETTE: [(u32, &str, Color32); 4] = [
     (0, "T0", Color32::from_rgb(88, 174, 255)),
     (1, "T1", Color32::from_rgb(255, 196, 61)),
@@ -377,16 +381,27 @@ impl Viewer {
         self.hits.clear();
         ui.add_space(12.0);
         ui.label(
-            egui::RichText::new("RUST / CONVEYOR")
-                .size(19.0)
+            egui::RichText::new("conveyor-belt-engine")
+                .size(18.0)
                 .strong()
                 .color(TEAL),
         );
-        ui.label(
-            egui::RichText::new("二维方格 · 队列技术验证")
-                .size(12.0)
-                .color(MUTED),
-        );
+        ui.horizontal(|ui| {
+            ui.label(
+                egui::RichText::new("二维方格 · 队列技术验证")
+                    .size(12.0)
+                    .color(MUTED),
+            );
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let r = ui
+                    .small_button(egui::RichText::new("文档 ↗").color(TEAL).size(12.0))
+                    .on_hover_text("打开在线文档（API 与技术原理）");
+                self.hits.insert("文档".into(), r.rect);
+                if r.clicked() {
+                    ui.ctx().open_url(egui::OpenUrl::new_tab(DOCS_URL));
+                }
+            });
+        });
         ui.add_space(20.0);
         ui.label(egui::RichText::new("预设世界").color(MUTED));
         let previous = self.scene;

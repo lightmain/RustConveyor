@@ -19,3 +19,6 @@ __pycache__/
 /godot/tests/override.cfg
 /godot/addons/rust_conveyor/bin/
 /viewer_web/dist/
+/docs_site/node_modules/
+/docs_site/.vitepress/cache/
+/docs_site/.vitepress/dist/

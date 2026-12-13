@@ -29,6 +29,25 @@ jobs:
       - name: Build web viewer (WASM)
         working-directory: viewer_web
         run: trunk build --release --public-url ./
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: docs_site/package-lock.json
+      - name: Install VitePress docs dependencies
+        working-directory: docs_site
+        run: npm ci
+      - name: Build VitePress docs
+        working-directory: docs_site
+        env:
+          DOCS_BASE: /${{ github.event.repository.name }}/docs/
+        run: npm run docs:build
+      - name: Combine web viewer and docs artifacts
+        run: |
+          rm -rf viewer_web/dist/docs
+          cp -r docs_site/.vitepress/dist viewer_web/dist/docs
+
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
