@@ -276,6 +276,19 @@ dependencies = [
  "rust_conveyor",
  "serde",
  "serde_json",
+ "web-time",
+]
+
+[[package]]
+name = "conveyor_viewer_web"
+version = "0.1.0"
+dependencies = [
+ "conveyor_viewer_shared",
+ "eframe",
+ "js-sys",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
 ]
 
 [[package]]

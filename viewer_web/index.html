@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>RustConveyor · 方格世界</title>
+  <link data-trunk rel="rust" data-cargo-profile-release="wasm-release" />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #11171d;
+      color: #dfe8e8;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+    #loading {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: #11171d;
+      z-index: 10;
+    }
+    #loading .title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #60dcc1;
+      letter-spacing: 0.06em;
+    }
+    #loading .sub {
+      font-size: 13px;
+      color: #8e9da6;
+    }
+  </style>
+</head>
+<body>
+  <div id="loading">
+    <div class="title">RUST / CONVEYOR</div>
+    <div id="loading_text" class="sub">正在加载 WebAssembly 仿真核心…</div>
+  </div>
+  <canvas id="conveyor_canvas"></canvas>
+  <script>
+    const canvas = document.getElementById("conveyor_canvas");
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+    canvas.addEventListener("mousedown", (e) => {
+      if (e.button === 1) e.preventDefault();
+    });
+  </script>
+</body>
+</html>

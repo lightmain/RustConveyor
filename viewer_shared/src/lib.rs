@@ -4,7 +4,9 @@ pub mod inspect;
 pub mod model;
 #[cfg(test)]
 mod model_tests;
+#[cfg(not(target_arch = "wasm32"))]
 mod profile;
+#[cfg(not(target_arch = "wasm32"))]
 mod ui_verify;
 #[cfg(test)]
 mod viewer_tests;
@@ -12,12 +14,16 @@ mod viewer_tests;
 use canvas::{CanvasFrame, CanvasPainter};
 use egui::{self, Color32, Pos2, Rect, Stroke, Vec2};
 use model::{Model, SCENES, Tile, TilePatch, coord, rectangle, route, vector};
+#[cfg(not(target_arch = "wasm32"))]
+use rust_conveyor::grid_adapter::Output;
 use rust_conveyor::grid_adapter::{
-    Cell, Coord, Direction, ItemTag, LineArm, Output, RatioMode, SegmentId, SlotFilter,
-    SplitRouting,
+    Cell, Coord, Direction, ItemTag, LineArm, RatioMode, SegmentId, SlotFilter, SplitRouting,
 };
 use std::collections::BTreeMap;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use web_time::Instant;
+
+type SnapshotExporter = Box<dyn FnMut(&str, &str) -> Result<String, String>>;
 
 const INK: Color32 = Color32::from_rgb(17, 23, 29);
 const TEAL: Color32 = Color32::from_rgb(96, 220, 193);
@@ -91,17 +97,23 @@ pub struct Viewer {
     canvas_rect: Rect,
     origin: Pos2,
     cell_size: f32,
+    #[cfg(not(target_arch = "wasm32"))]
     verification: Option<ui_verify::Verification>,
+    #[cfg(not(target_arch = "wasm32"))]
     snapshot_directory: std::path::PathBuf,
+    #[cfg(not(target_arch = "wasm32"))]
     last_snapshot: Option<std::path::PathBuf>,
+    snapshot_exporter: Option<SnapshotExporter>,
     timing_ns: [u64; 8],
     native_canvas: bool,
     canvas_texture: Option<egui::TextureId>,
     canvas_frame: Option<CanvasFrame>,
     startup_fit: bool,
+    #[cfg(not(target_arch = "wasm32"))]
     profile: Option<profile::Profile>,
     display_items: Vec<(Pos2, f32, ItemTag)>,
     display_extract_ns: u64,
+    #[cfg(not(target_arch = "wasm32"))]
     idle_probe: Option<profile::IdleProbe>,
 }
 impl Viewer {
@@ -171,19 +183,63 @@ impl Viewer {
             canvas_rect: Rect::NOTHING,
             origin: Pos2::ZERO,
             cell_size: 44.0,
+            #[cfg(not(target_arch = "wasm32"))]
             verification: None,
+            #[cfg(not(target_arch = "wasm32"))]
             snapshot_directory: diagnostics::default_directory(),
+            #[cfg(not(target_arch = "wasm32"))]
             last_snapshot: None,
+            snapshot_exporter: None,
             timing_ns: [0; 8],
             native_canvas: false,
             canvas_texture: None,
             canvas_frame: None,
             startup_fit: true,
+            #[cfg(not(target_arch = "wasm32"))]
             profile: None,
             display_items: Vec::new(),
             display_extract_ns: 0,
+            #[cfg(not(target_arch = "wasm32"))]
             idle_probe: None,
         }
+    }
+    /// Register a custom snapshot exporter (e.g. browser file download on WebAssembly).
+    pub fn set_snapshot_exporter(
+        &mut self,
+        exporter: impl FnMut(&str, &str) -> Result<String, String> + 'static,
+    ) {
+        self.snapshot_exporter = Some(Box::new(exporter));
+    }
+    /// Load a diagnostic snapshot JSON from raw bytes (used by drag-and-drop import).
+    pub fn load_snapshot_bytes(&mut self, data: &[u8]) -> Result<(), String> {
+        let snapshot = diagnostics::Snapshot::from_bytes(data)?;
+        let legacy = snapshot.is_legacy();
+        let model = snapshot.resume()?;
+        self.scene = model
+            .recorder
+            .as_ref()
+            .map(|r| r.scene)
+            .unwrap_or(self.scene)
+            .min(SCENES.len() - 1);
+        self.model = model;
+        self.running = false;
+        self.accumulator = 0.0;
+        self.gesture = None;
+        self.selected_arm = None;
+        self.selected = self
+            .model
+            .cells
+            .iter()
+            .find(|(_, cell)| cell.is_merge())
+            .map(|(&p, _)| p);
+        self.fit = true;
+        self.error = false;
+        self.message = if legacy {
+            "已迁移旧快照布局与物品；帧、计数、身份和游标重新初始化".into()
+        } else {
+            "已重放快照操作；点击运行继续观察".into()
+        };
+        Ok(())
     }
     fn button(&mut self, ui: &mut egui::Ui, label: &str) -> egui::Response {
         let response = ui.button(label);
@@ -266,18 +322,38 @@ impl Viewer {
         if snapshot.view.is_none() {
             snapshot.view = Some(self.view_context(self.gesture.as_ref()));
         }
+        let kind = if exporting_retained_failure {
+            "最近错误"
+        } else {
+            "当前"
+        };
+        if let Some(exporter) = &mut self.snapshot_exporter {
+            let filename = snapshot.filename();
+            let json = match snapshot.to_compact_json() {
+                Ok(json) => json,
+                Err(error) => {
+                    self.message = error;
+                    self.error = true;
+                    return;
+                }
+            };
+            match exporter(&filename, &json) {
+                Ok(detail) => {
+                    self.message = format!("已导出{kind}快照：{detail}");
+                    self.error = false;
+                }
+                Err(error) => {
+                    self.message = error;
+                    self.error = true;
+                }
+            }
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
         match snapshot.write(&self.snapshot_directory) {
             Ok(path) => {
                 println!("SNAPSHOT {}", path.display());
-                self.message = format!(
-                    "已导出{}快照：{}",
-                    if exporting_retained_failure {
-                        "最近错误"
-                    } else {
-                        "当前"
-                    },
-                    path.display()
-                );
+                self.message = format!("已导出{kind}快照：{}", path.display());
                 self.last_snapshot = Some(path);
                 self.error = false;
             }
@@ -285,6 +361,11 @@ impl Viewer {
                 self.message = error;
                 self.error = true;
             }
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.message = "未配置网页快照导出器".into();
+            self.error = true;
         }
     }
     fn toggle(&mut self) {
@@ -1720,6 +1801,7 @@ impl Viewer {
     }
 
     /// Host CPU spans differ by framework; see the paired measurement report.
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn record_host_timing(
         &mut self,
         ctx: &egui::Context,
@@ -1742,9 +1824,17 @@ impl Viewer {
     }
 
     pub fn capture_pending(&self) -> bool {
-        self.verification.as_ref().is_some_and(|v| v.is_capturing())
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.verification.as_ref().is_some_and(|v| v.is_capturing())
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            false
+        }
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn raw_input(&mut self, raw: &mut egui::RawInput) {
         if let Some(v) = &mut self.verification {
             v.input(raw);
@@ -1752,7 +1842,11 @@ impl Viewer {
     }
     pub fn update(&mut self, ctx: &egui::Context) {
         let now = Instant::now();
-        let seconds = if self.verification.is_some() || self.profile.is_some() {
+        #[cfg(not(target_arch = "wasm32"))]
+        let fixed_step = self.verification.is_some() || self.profile.is_some();
+        #[cfg(target_arch = "wasm32")]
+        let fixed_step = false;
+        let seconds = if fixed_step {
             1.0 / 60.0
         } else {
             (now - self.clock).as_secs_f64()
@@ -1764,9 +1858,29 @@ impl Viewer {
     /// Both hosts use the same time input and step/keyboard/panel/edit ordering.
     pub fn update_with_time(&mut self, ctx: &egui::Context, seconds: f64) {
         let update = Instant::now();
+        #[cfg(not(target_arch = "wasm32"))]
         if let Some(mut profile) = self.profile.take() {
             profile.prepare(self);
             self.profile = Some(profile);
+        }
+        let dropped = ctx.input(|i| i.raw.dropped_files.clone());
+        if let Some(file) = dropped.first() {
+            let loaded = file
+                .bytes
+                .as_ref()
+                .map(|bytes| self.load_snapshot_bytes(bytes));
+            #[cfg(not(target_arch = "wasm32"))]
+            let loaded = loaded.or_else(|| {
+                file.path.as_ref().map(|path| {
+                    std::fs::read(path)
+                        .map_err(|e| format!("读取文件失败：{e}"))
+                        .and_then(|bytes| self.load_snapshot_bytes(&bytes))
+                })
+            });
+            if let Some(Err(err)) = loaded {
+                self.error = true;
+                self.message = err;
+            }
         }
         let clock_before_keys = self.clock;
         let frozen = self.capture_pending();
@@ -1836,11 +1950,13 @@ impl Viewer {
         egui::CentralPanel::default()
             .frame(egui::Frame::NONE)
             .show(ctx, |ui| self.canvas(ui));
+        #[cfg(not(target_arch = "wasm32"))]
         if let Some(mut v) = self.verification.take() {
             v.after_draw(self, ctx);
             self.verification = Some(v);
         }
         self.timing_ns[7] = elapsed_ns(update);
+        #[cfg(not(target_arch = "wasm32"))]
         if let Some(idle) = &mut self.idle_probe {
             idle.update(ctx);
         }
@@ -1850,6 +1966,7 @@ fn elapsed_ns(start: Instant) -> u64 {
     start.elapsed().as_nanos().min(u64::MAX as u128) as u64
 }
 /// Handle shared headless modes, then construct the identical interactive state.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn from_args(args: &[String]) -> Option<Viewer> {
     if let Some(path) = args.windows(2).find(|a| a[0] == "--replay").map(|a| &a[1]) {
         match diagnostics::Snapshot::read(std::path::Path::new(path)).and_then(|s| {
@@ -2011,6 +2128,7 @@ pub fn from_args(args: &[String]) -> Option<Viewer> {
     Some(viewer)
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn cjk_font_candidates() -> Vec<std::path::PathBuf> {
     let mut paths = vec![
         std::path::PathBuf::from("/System/Library/Fonts/Hiragino Sans GB.ttc"),
@@ -2027,21 +2145,18 @@ fn cjk_font_candidates() -> Vec<std::path::PathBuf> {
     paths
 }
 
-pub fn configure_context(ctx: &egui::Context) {
+pub fn configure_context_with_cjk_font(ctx: &egui::Context, cjk_font: Option<Vec<u8>>) {
     ctx.set_theme(egui::Theme::Dark);
     ctx.options_mut(|o| o.max_passes = std::num::NonZeroUsize::new(1).unwrap());
     let mut fonts = egui::FontDefinitions::default();
-    for path in cjk_font_candidates() {
-        if let Ok(data) = std::fs::read(&path) {
-            fonts
-                .font_data
-                .insert("cjk".into(), egui::FontData::from_owned(data).into());
-            for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
-                if let Some(list) = fonts.families.get_mut(&family) {
-                    list.push("cjk".into());
-                }
+    if let Some(data) = cjk_font {
+        fonts
+            .font_data
+            .insert("cjk".into(), egui::FontData::from_owned(data).into());
+        for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
+            if let Some(list) = fonts.families.get_mut(&family) {
+                list.push("cjk".into());
             }
-            break;
         }
     }
     ctx.set_fonts(fonts);
@@ -2052,7 +2167,16 @@ pub fn configure_context(ctx: &egui::Context) {
     ctx.set_style(style);
 }
 
-/// Logical content size shared by both native hosts.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn configure_context(ctx: &egui::Context) {
+    let cjk = cjk_font_candidates()
+        .into_iter()
+        .find_map(|path| std::fs::read(&path).ok());
+    configure_context_with_cjk_font(ctx, cjk);
+}
+
+/// Logical content size shared by native hosts.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn window_size(args: &[String]) -> [u32; 2] {
     args.windows(2)
         .find(|a| a[0] == "--size")

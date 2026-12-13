@@ -4,7 +4,7 @@ use rust_conveyor::grid_adapter::{
     SplitRouting,
 };
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
-use std::time::Instant;
+use web_time::Instant;
 
 pub const SCENES: [&str; 11] = [
     "长传送带",

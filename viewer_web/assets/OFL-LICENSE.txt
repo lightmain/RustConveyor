@@ -1,0 +1,6 @@
+NotoSansSC-Subset.ttf is a subsetted static Regular (wght=400) instance
+generated from Google Noto Sans SC (NotoSansSC-VF.ttf).
+
+Noto Sans SC is Copyright 2014-2024 Google LLC and licensed under the
+SIL Open Font License, Version 1.1 (OFL-1.1):
+https://scripts.sil.org/OFL

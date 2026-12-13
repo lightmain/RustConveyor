@@ -18,3 +18,4 @@ __pycache__/
 /godot/tests/addons/
 /godot/tests/override.cfg
 /godot/addons/rust_conveyor/bin/
+/viewer_web/dist/

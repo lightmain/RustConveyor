@@ -4,8 +4,9 @@ use crate::model::{Model, SCENES, SIDES, Tile, TilePatch, World, coord};
 use rust_conveyor::grid_adapter::{Cell, Config, LineArm, PortState};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, LinkedList};
+#[cfg(not(target_arch = "wasm32"))]
 use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
+use web_time::{SystemTime, UNIX_EPOCH};
 
 const SCHEMA: u32 = 4;
 
@@ -528,9 +529,13 @@ impl Snapshot {
         snapshot.state = state.ok();
         Ok(snapshot)
     }
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn read(path: &Path) -> Result<Self, String> {
         let data = std::fs::read(path).map_err(|e| format!("读取快照失败：{e}"))?;
         Self::decode(&data)
+    }
+    pub fn from_bytes(data: &[u8]) -> Result<Self, String> {
+        Self::decode(data)
     }
     /// Accept old route-spacing journals without restoring the removed mode.
     /// Reject journals that ever used it instead of silently changing physics.
@@ -588,17 +593,21 @@ impl Snapshot {
         let value = serde_json::to_value(self).map_err(|e| e.to_string())?;
         Ok(format_compact_json(&value))
     }
-    pub fn write(&self, directory: &Path) -> Result<PathBuf, String> {
-        std::fs::create_dir_all(directory).map_err(|e| format!("创建诊断目录失败：{e}"))?;
-        let data = self.to_compact_json()?;
+    pub fn filename(&self) -> String {
         let timestamp = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
             .as_nanos();
-        let path = directory.join(format!(
+        format!(
             "snapshot-{timestamp}-frame-{}.json",
             self.state.as_ref().map_or(0, |s| s.frame)
-        ));
+        )
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn write(&self, directory: &Path) -> Result<PathBuf, String> {
+        std::fs::create_dir_all(directory).map_err(|e| format!("创建诊断目录失败：{e}"))?;
+        let data = self.to_compact_json()?;
+        let path = directory.join(self.filename());
         std::fs::write(&path, data).map_err(|e| format!("写入快照失败：{e}"))?;
         Ok(path)
     }
@@ -900,6 +909,7 @@ impl Snapshot {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 pub fn default_directory() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()

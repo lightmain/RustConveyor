@@ -10,7 +10,31 @@ use crate::segment::apply_motion;
 use crate::topology::{Edit, EditResult};
 use crate::{Error, ItemId, ItemTag, LogicalKey, SegmentId};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
-use std::time::Instant;
+
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Clone, Copy)]
+struct Clock(std::time::Instant);
+#[cfg(not(target_arch = "wasm32"))]
+impl Clock {
+    fn now() -> Self {
+        Self(std::time::Instant::now())
+    }
+    fn elapsed_ns(self) -> u64 {
+        self.0.elapsed().as_nanos().min(u64::MAX as u128) as u64
+    }
+}
+#[cfg(target_arch = "wasm32")]
+#[derive(Clone, Copy)]
+struct Clock;
+#[cfg(target_arch = "wasm32")]
+impl Clock {
+    fn now() -> Self {
+        Self
+    }
+    fn elapsed_ns(self) -> u64 {
+        0
+    }
+}
 
 use crate::grid_adapter::centerline_edit::ObjectSummary;
 
@@ -2663,7 +2687,7 @@ impl Simulator {
         if !self.grid.arms.is_empty() && (edit.is_some() || grid_edit.is_some()) {
             return Err(Error::UnsupportedObject);
         }
-        let t = Instant::now();
+        let t = Clock::now();
         let grid_result = grid_edit
             .map(|edit| self.apply_grid_edit(edit, tx))
             .transpose();
@@ -2680,7 +2704,7 @@ impl Simulator {
             return Err(Error::Injected);
         }
         tx.editing = false;
-        let t = Instant::now();
+        let t = Clock::now();
         self.prepare_center_holds(tx)?;
         let result = motion_plan::plan(self, fault, &mut frame.planning);
         frame.boundary_plan_ns = elapsed(t);
@@ -2750,7 +2774,7 @@ impl Simulator {
         let ports = self.planning_cache.borrow().ports();
         frame.planning = plan.work;
         frame.boundary_plan_ns = elapsed(t);
-        let t = Instant::now();
+        let t = Clock::now();
         let mut motion_result = Ok(());
         for (number, planned) in plan.objects.iter().enumerate() {
             let id = planned.id;
@@ -2790,7 +2814,7 @@ impl Simulator {
         }
         frame.motion_ns = elapsed(t);
         motion_result?;
-        let t = Instant::now();
+        let t = Clock::now();
         let result = (|| {
             for planned in &plan.objects {
                 for event in &planned.motion.departures {
@@ -2902,7 +2926,7 @@ impl Simulator {
         if fault == Some(Fault::AfterCommit) {
             return Err(Error::Injected);
         }
-        let t = Instant::now();
+        let t = Clock::now();
         let result = self.collect_stats();
         frame.stats_ns = elapsed(t);
         result?;
@@ -2991,7 +3015,7 @@ impl Simulator {
         fault: Option<Fault>,
     ) -> Result<Frame, Error> {
         let (edit, metric_boundary) = edit;
-        let total = Instant::now();
+        let total = Clock::now();
         let reads_before = crate::item_queue::read_work();
         let geometry_before = crate::item_queue::geometry_read_work();
         let allocation_before = crate::allocation::trajectory_counts();
@@ -3019,10 +3043,10 @@ impl Simulator {
             before: before.stats,
             ..Frame::default()
         };
-        let execute_start = Instant::now();
+        let execute_start = Clock::now();
         let result = (|| {
             if let Some(delta) = delta {
-                let t = Instant::now();
+                let t = Clock::now();
                 frame.centerline_edit =
                     Some(self.edit_centerlines(delta, &mut tx, &mut frame.edit_work)?);
                 self.update_edit_stats(&tx)?;
@@ -3034,7 +3058,7 @@ impl Simulator {
                 frame.edit_ns += edit_ns;
                 result
             } else if let Some(edit) = edit {
-                let t = Instant::now();
+                let t = Clock::now();
                 frame.edit = Some(self.apply_edit(edit, &mut tx)?);
                 if !tx.keys.is_empty() {
                     return Err(Error::InvalidConfig);
@@ -3061,7 +3085,7 @@ impl Simulator {
             + frame.stats_ns;
         frame.stats_ns += elapsed(execute_start).saturating_sub(measured_steps);
         frame.edit_work.map_writes = tx.map_writes;
-        let t = Instant::now();
+        let t = Clock::now();
         let mutated = tx.changed
             || tx.map_writes > 0
             || tx.nodes.changed()
@@ -3118,6 +3142,6 @@ fn finish_counts(
     frame.planning.trajectory_buffers = after.buffers - allocated.buffers;
     frame.planning.trajectory_buffers_released = after.released - allocated.released;
 }
-fn elapsed(t: Instant) -> u64 {
-    t.elapsed().as_nanos().min(u64::MAX as u128) as u64
+fn elapsed(t: Clock) -> u64 {
+    t.elapsed_ns()
 }

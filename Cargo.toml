@@ -15,9 +15,17 @@ path = "src/lib.rs"
 [profile.release]
 debug = 1
 
+[profile.wasm-release]
+inherits = "release"
+debug = 0
+strip = "symbols"
+lto = true
+codegen-units = 1
+opt-level = "s"
+
 [dependencies]
 
 [workspace]
-members = ["bench", "viewer", "viewer_shared", "godot"]
+members = ["bench", "viewer", "viewer_shared", "viewer_web", "godot"]
 default-members = ["."]
 resolver = "3"
