@@ -8,7 +8,10 @@ fn main() {
 
 #[cfg(target_arch = "wasm32")]
 mod web {
-    use conveyor_viewer_shared::{Viewer, configure_context_with_cjk_font, model::SCENES};
+    use conveyor_viewer_shared::{
+        Viewer, configure_context_with_cjk_font,
+        model::{DEFAULT_SCENE, SCENES},
+    };
     use eframe::egui;
     use wasm_bindgen::JsCast;
 
@@ -24,7 +27,7 @@ mod web {
 
     fn initial_scene(window: &web_sys::Window) -> usize {
         let Ok(search) = window.location().search() else {
-            return 0;
+            return DEFAULT_SCENE;
         };
         for pair in search.trim_start_matches('?').split('&') {
             if let Some(value) = pair.strip_prefix("scene=")
@@ -33,7 +36,7 @@ mod web {
                 return index.min(SCENES.len() - 1);
             }
         }
-        0
+        DEFAULT_SCENE
     }
 
     fn download_snapshot(filename: &str, json: &str) -> Result<String, String> {

@@ -6,6 +6,7 @@ use rust_conveyor::grid_adapter::{
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use web_time::Instant;
 
+pub const DEFAULT_SCENE: usize = 10;
 pub const SCENES: [&str; 11] = [
     "长传送带",
     "简单环",

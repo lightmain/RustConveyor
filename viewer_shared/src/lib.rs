@@ -2076,7 +2076,7 @@ pub fn from_args(args: &[String]) -> Option<Viewer> {
             args.windows(2)
                 .find(|a| a[0] == "--scene")
                 .and_then(|a| a[1].parse().ok())
-                .unwrap_or(0)
+                .unwrap_or(model::DEFAULT_SCENE)
                 .min(SCENES.len() - 1)
         });
     let verify = args
