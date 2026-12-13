@@ -2,7 +2,7 @@
 //! directed paths; the host owns geometry, types, inventories and rendering.
 //! Edits occur between fixed ticks. Invalid caller input is rejected before
 //! publication; an internal mutation failure stops the instance.
-use super::{Object, SegmentGeometry, Simulator};
+use crate::core::simulation::{MetricBoundary, Object, SegmentGeometry, Simulator};
 use crate::distance::Distance;
 pub use crate::distance::{DEFAULT_UNITS_PER_METER, MAX_UNITS};
 use crate::item_queue::{Index, ItemQueue, Journal};
@@ -146,7 +146,7 @@ pub struct DeviceCommand {
 
 /// Owns the authoritative queues. `Network` is deliberately not Send/Sync.
 pub struct Network {
-    pub(super) sim: Simulator,
+    pub(crate) sim: Simulator,
     paths: path::Paths,
     routes: std::collections::BTreeMap<ItemId, RememberedRoute>,
 }
@@ -373,7 +373,7 @@ impl Network {
     pub fn segment_length_units(&self, key: SegmentKey) -> Result<u64, Error> {
         Ok(self.sim.object(self.id(key)?)?.length_units())
     }
-    pub(super) fn quantize_seed_gaps(
+    pub(crate) fn quantize_seed_gaps(
         &self,
         seeds: &[SeedGap],
     ) -> Result<Vec<(ItemId, u64)>, Error> {
@@ -660,7 +660,7 @@ impl Network {
             at: self.config().distance_to_meters(at),
         };
         self.sim.run_transaction_at_cut(
-            (Some(edit), Some(super::MetricBoundary::Cut(at))),
+            (Some(edit), Some(MetricBoundary::Cut(at))),
             None,
             &keys,
             None,
@@ -689,7 +689,7 @@ impl Network {
             downstream: self.id(downstream)?,
         };
         let boundary = if weighted {
-            Some(super::MetricBoundary::Join {
+            Some(MetricBoundary::Join {
                 upstream: self.paths.length_compensated(upstream),
                 downstream: self.paths.length_compensated(downstream),
             })
@@ -1180,12 +1180,9 @@ impl Network {
     }
 }
 
-#[path = "api_path.rs"]
 mod path;
 pub use path::{PathChange, PieceId, PieceLocation, PieceSpec};
 
-#[path = "api_exchange.rs"]
 mod exchange;
 
-#[path = "api_snapshot.rs"]
 mod snapshot;

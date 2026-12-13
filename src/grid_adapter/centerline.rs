@@ -1,6 +1,6 @@
 //! Full construction for initialization/import and explicit reference tests.
 //! Half-cell identities preserve physical positions through path split/join.
-use super::{Object, SegmentGeometry, Simulator, Transaction};
+use crate::core::simulation::{Object, SegmentGeometry, Simulator, Transaction};
 use crate::grid::LineArm;
 use crate::grid::{Cell, CellId, Coord};
 use crate::item_queue::Distance;
@@ -11,7 +11,7 @@ use crate::{Error, ItemId, LogicalKey, SegmentId};
 use std::collections::{BTreeMap, BTreeSet};
 
 impl Simulator {
-    pub(super) fn validate_centerlines(&self) -> Result<(), Error> {
+    pub(crate) fn validate_centerlines(&self) -> Result<(), Error> {
         let mut total = 0;
         for (&id, o) in &self.objects {
             if let Some(path) = o.line_path() {
@@ -60,7 +60,7 @@ impl Simulator {
 
     /// Check transparent seams and merge approaches before publishing queues.
     /// Split arms intentionally do not constrain unrelated output routes.
-    pub(super) fn check_center_spacing<'a>(
+    pub(crate) fn check_center_spacing<'a>(
         &self,
         queue: impl Fn(SegmentId) -> Option<&'a ItemQueue>,
     ) -> Result<(), Error> {
@@ -119,7 +119,7 @@ impl Simulator {
         self.grid.arms.get(&arm).copied()
     }
 
-    pub(super) fn line_position(o: &Object, distance: Distance) -> (Distance, usize) {
+    pub(crate) fn line_position(o: &Object, distance: Distance) -> (Distance, usize) {
         let total = o.length_distance();
         let position = total.minus(distance).max(Distance::ZERO).min(total);
         let count = o.line_path().unwrap().len();
@@ -464,7 +464,7 @@ impl Simulator {
         Ok(())
     }
 
-    pub(super) fn seed_line_position(
+    pub(crate) fn seed_line_position(
         &self,
         coord: Coord,
         progress: f64,
@@ -555,7 +555,7 @@ impl Simulator {
         })
     }
 
-    pub(super) fn prepare_center_holds(&mut self, tx: &mut Transaction) -> Result<(), Error> {
+    pub(crate) fn prepare_center_holds(&mut self, tx: &mut Transaction) -> Result<(), Error> {
         let min_dist = self.config.minimum_distance();
         let ids: Vec<_> = self
             .active_ids()

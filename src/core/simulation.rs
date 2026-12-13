@@ -12,15 +12,7 @@ use crate::{Error, ItemId, ItemTag, LogicalKey, SegmentId};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::time::Instant;
 
-#[path = "centerline.rs"]
-mod centerline;
-#[path = "centerline_edit.rs"]
-mod centerline_edit;
-use centerline_edit::ObjectSummary;
-#[path = "grid_world.rs"]
-mod grid_world;
-#[path = "api.rs"]
-pub(crate) mod host_api;
+use crate::grid_adapter::centerline_edit::ObjectSummary;
 
 use crate::distance::Distance;
 pub use crate::distance::{DEFAULT_UNITS_PER_METER, MAX_UNITS};
@@ -212,7 +204,7 @@ pub struct Object {
     pub(crate) node_hold: Option<(ItemId, usize)>,
     pub(crate) units_per_meter: u64,
     pub(crate) step: u64,
-    active: bool,
+    pub(crate) active: bool,
 }
 impl Object {
     /// Exact fixed-point transport length in internal integer units.
@@ -256,19 +248,19 @@ impl Object {
             _ => None,
         }
     }
-    fn legacy_path(&self) -> Option<&ItemQueue> {
+    pub(crate) fn legacy_path(&self) -> Option<&ItemQueue> {
         match &self.geometry {
             SegmentGeometry::LegacyGrid { path, .. } => Some(path),
             _ => None,
         }
     }
-    fn legacy_path_mut(&mut self) -> Option<&mut ItemQueue> {
+    pub(crate) fn legacy_path_mut(&mut self) -> Option<&mut ItemQueue> {
         match &mut self.geometry {
             SegmentGeometry::LegacyGrid { path, .. } => Some(path),
             _ => None,
         }
     }
-    fn take_legacy_path(&mut self) -> Option<ItemQueue> {
+    pub(crate) fn take_legacy_path(&mut self) -> Option<ItemQueue> {
         let length = self.length();
         match std::mem::replace(&mut self.geometry, SegmentGeometry::Abstract { length }) {
             SegmentGeometry::LegacyGrid { path, .. } => Some(path),
@@ -278,7 +270,7 @@ impl Object {
             }
         }
     }
-    fn set_legacy_path(&mut self, path: ItemQueue) {
+    pub(crate) fn set_legacy_path(&mut self, path: ItemQueue) {
         self.geometry = SegmentGeometry::LegacyGrid {
             length: self.length(),
             path,
@@ -307,14 +299,14 @@ impl Object {
     pub(crate) fn step_distance(&self) -> Distance {
         Distance::from_units(self.step as i64)
     }
-    fn grid_position(&self, distance: Distance) -> (Distance, usize) {
+    pub(crate) fn grid_position(&self, distance: Distance) -> (Distance, usize) {
         let total = self.length_distance();
         let position = total.minus(distance).max(Distance::ZERO).min(total);
         let scale = self.units_per_meter as i64;
         let rank = ((position.units() / scale) as usize).min(self.length() as usize - 1);
         (position, rank)
     }
-    fn ordinary(
+    pub(crate) fn ordinary(
         length: u32,
         queue: ItemQueue,
         key: LogicalKey,
@@ -367,7 +359,7 @@ impl Object {
             self.extra_outputs[slot - 1]
         })
     }
-    fn write_output(&mut self, slot: usize, output: Output) {
+    pub(crate) fn write_output(&mut self, slot: usize, output: Output) {
         if slot == 0 {
             self.output = output;
         } else {
@@ -556,7 +548,7 @@ pub enum Diagnostic {
 }
 
 #[derive(Clone, Copy)]
-enum MetricBoundary {
+pub(crate) enum MetricBoundary {
     Cut(crate::distance::Distance),
     Join {
         upstream: crate::distance::Distance,
@@ -564,22 +556,22 @@ enum MetricBoundary {
     },
 }
 
-struct Transaction {
-    nodes: Journal,
-    geometry: Journal,
-    retired: BTreeSet<SegmentId>,
-    retired_neighbors: BTreeMap<SegmentId, BTreeSet<SegmentId>>,
-    keys: VecDeque<LogicalKey>,
-    neighbors: u64,
-    lines: GeometryJournal,
-    map_writes: usize,
-    original: BTreeMap<SegmentId, Option<ObjectSummary>>,
-    editing: bool,
-    changed: bool,
-    metric_boundary: Option<MetricBoundary>,
+pub(crate) struct Transaction {
+    pub(crate) nodes: Journal,
+    pub(crate) geometry: Journal,
+    pub(crate) retired: BTreeSet<SegmentId>,
+    pub(crate) retired_neighbors: BTreeMap<SegmentId, BTreeSet<SegmentId>>,
+    pub(crate) keys: VecDeque<LogicalKey>,
+    pub(crate) neighbors: u64,
+    pub(crate) lines: GeometryJournal,
+    pub(crate) map_writes: usize,
+    pub(crate) original: BTreeMap<SegmentId, Option<ObjectSummary>>,
+    pub(crate) editing: bool,
+    pub(crate) changed: bool,
+    pub(crate) metric_boundary: Option<MetricBoundary>,
 }
 impl Transaction {
-    fn save(&mut self, id: SegmentId, object: &Object) {
+    pub(crate) fn save(&mut self, id: SegmentId, object: &Object) {
         self.changed = true;
         if self.editing {
             self.original
@@ -589,24 +581,24 @@ impl Transaction {
     }
 }
 #[derive(Clone, Copy)]
-struct Scalars {
-    stats: Stats,
-    last_segment: u32,
-    last_item: u64,
+pub(crate) struct Scalars {
+    pub(crate) stats: Stats,
+    pub(crate) last_segment: u32,
+    pub(crate) last_item: u64,
 }
 
 pub struct Simulator {
-    config: Config,
-    objects: BTreeMap<SegmentId, Object>,
-    keys: BTreeMap<LogicalKey, SegmentId>,
-    index: Index,
-    grid: Grid,
-    scalars: Scalars,
-    item_limit: u64,
-    last_attempt: Option<Frame>,
-    capture: bool,
-    heights: BTreeMap<usize, usize>,
-    failure: Option<Error>,
+    pub(crate) config: Config,
+    pub(crate) objects: BTreeMap<SegmentId, Object>,
+    pub(crate) keys: BTreeMap<LogicalKey, SegmentId>,
+    pub(crate) index: Index,
+    pub(crate) grid: Grid,
+    pub(crate) scalars: Scalars,
+    pub(crate) item_limit: u64,
+    pub(crate) last_attempt: Option<Frame>,
+    pub(crate) capture: bool,
+    pub(crate) heights: BTreeMap<usize, usize>,
+    pub(crate) failure: Option<Error>,
     pub(crate) planning_cache: std::cell::RefCell<crate::planning_cache::Cache>,
     pub(crate) planning_buffers: std::rc::Rc<std::cell::RefCell<crate::motion_plan::Buffers>>,
     pub(crate) departure_pool: crate::segment::DeparturePool,
@@ -644,7 +636,7 @@ impl Simulator {
     pub fn failure(&self) -> Option<&Error> {
         self.failure.as_ref()
     }
-    fn ensure_running(&self) -> Result<(), Error> {
+    pub(crate) fn ensure_running(&self) -> Result<(), Error> {
         if self.failure.is_some() {
             Err(Error::Stopped)
         } else {
@@ -758,7 +750,7 @@ impl Simulator {
     pub(crate) fn diagnostics_enabled(&self) -> bool {
         self.capture
     }
-    fn segment_id(&mut self) -> Result<SegmentId, Error> {
+    pub(crate) fn segment_id(&mut self) -> Result<SegmentId, Error> {
         self.scalars.last_segment = self
             .scalars
             .last_segment
@@ -1643,7 +1635,11 @@ impl Simulator {
             progress: progress.clamp(0.0, 1.0),
         })
     }
-    fn boundary_cell(&self, id: SegmentId, entrance: bool) -> Result<Option<Cell>, Error> {
+    pub(crate) fn boundary_cell(
+        &self,
+        id: SegmentId,
+        entrance: bool,
+    ) -> Result<Option<Cell>, Error> {
         let o = self.object(id)?;
         o.legacy_path()
             .map(|path| {
@@ -1670,7 +1666,7 @@ impl Simulator {
         }
         Ok(result)
     }
-    fn collect_stats(&mut self) -> Result<(), Error> {
+    pub(crate) fn collect_stats(&mut self) -> Result<(), Error> {
         let mut stats = self.scalars.stats;
         stats.blocks = 0;
         stats.items = 0;
@@ -1768,7 +1764,11 @@ impl Simulator {
         }
         Ok(())
     }
-    fn insert(&mut self, object: Object, tx: &mut Transaction) -> Result<SegmentId, Error> {
+    pub(crate) fn insert(
+        &mut self,
+        object: Object,
+        tx: &mut Transaction,
+    ) -> Result<SegmentId, Error> {
         let len_units = object.length_distance().units();
         if object.length() == 0
             || object.length() > 1 << 30
@@ -1801,7 +1801,7 @@ impl Simulator {
         self.objects.insert(id, object);
         Ok(id)
     }
-    fn retire(&mut self, id: SegmentId, tx: &mut Transaction) -> Result<Object, Error> {
+    pub(crate) fn retire(&mut self, id: SegmentId, tx: &mut Transaction) -> Result<Object, Error> {
         tx.save(id, self.object(id)?);
         let object = self.objects.remove(&id).ok_or(Error::InvalidSegment)?;
         let mut neighbors = BTreeSet::new();
@@ -1821,7 +1821,7 @@ impl Simulator {
         tx.retired.insert(id);
         Ok(object)
     }
-    fn replace_links(
+    pub(crate) fn replace_links(
         &mut self,
         old: SegmentId,
         incoming: SegmentId,
@@ -2981,7 +2981,7 @@ impl Simulator {
     ) -> Result<Frame, Error> {
         self.run_transaction_at_cut((edit, None), grid_edit, keys, delta, motion, fault)
     }
-    fn run_transaction_at_cut(
+    pub(crate) fn run_transaction_at_cut(
         &mut self,
         edit: (Option<Edit>, Option<MetricBoundary>),
         grid_edit: Option<GridEdit>,

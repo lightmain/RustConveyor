@@ -1,8 +1,12 @@
 //! Historical grid initialization/import and shared item seeding helpers.
 //! The production editor uses centerline deltas; rebuild_grid is isolated
 //! from worlds containing centerline geometry.
-use super::*;
-use crate::item_queue::Distance;
+use crate::core::simulation::*;
+use crate::grid::{Cell, CellId, Coord};
+use crate::item_queue::{Distance, Index, ItemQueue, Journal, with_geometry};
+use crate::ports::{Input, Output};
+use crate::{Error, ItemId, LogicalKey, SegmentId};
+use std::collections::{BTreeMap, BTreeSet};
 
 impl Simulator {
     /// Atomically replace grid topology without advancing time. Surviving cells
@@ -206,7 +210,7 @@ impl Simulator {
         self.load_positioned_items(&positioned)
     }
 
-    pub(super) fn load_positioned_items(
+    pub(crate) fn load_positioned_items(
         &mut self,
         items: &[(ItemId, crate::ItemTag, SegmentId, Distance)],
     ) -> Result<(), Error> {

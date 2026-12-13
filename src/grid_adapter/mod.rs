@@ -7,15 +7,23 @@
 //!   [`CenterlineDelta`], [`build`], [`delete`]) directly for live-edit tooling
 //!   and inspection viewers.
 
-pub use crate::belt_operation::{build, delete};
-pub use crate::centerline_delta::{CellChange, CenterlineDelta, SourceChange};
-pub use crate::grid::{Cell, CellId, Coord, Direction, JunctionState, LineArm, PortState};
+pub mod belt_operation;
+pub(crate) mod centerline;
+pub mod centerline_delta;
+pub(crate) mod centerline_edit;
+pub mod grid;
+pub(crate) mod grid_world;
+pub mod line_path;
+
 pub use crate::ports::{
     EntryPolicy, ExitPolicy, Input, MAX_FILTER_TAGS, Output, RatioMode, SlotFilter, SmallTagSet,
     SplitRouting,
 };
 pub use crate::simulation::{Config, DEFAULT_UNITS_PER_METER, Fault, Frame, MAX_UNITS, Simulator};
 pub use crate::{Error, ItemId, ItemTag, SegmentId};
+pub use belt_operation::{build, delete};
+pub use centerline_delta::{CellChange, CenterlineDelta, SourceChange};
+pub use grid::{Cell, CellId, Coord, Direction, JunctionState, LineArm, PortState};
 
 use crate::api::{PieceId, PieceSpec};
 

@@ -11,46 +11,21 @@
 //! Other modules are hidden internal/experimental interfaces kept for
 //! regression tests and the `conveyor_bench` crate.
 
-#[doc(hidden)]
-pub mod allocation;
-mod avl_rope;
-#[doc(hidden)]
-pub mod belt_operation;
-mod branch_plan;
-#[doc(hidden)]
-pub mod centerline_delta;
-mod distance;
-#[doc(hidden)]
-pub mod grid;
+/// Supported host-facing transport API.
+pub mod api;
+mod core;
 /// 2D four-connected grid centerline adapter and operation helpers.
 pub mod grid_adapter;
-mod inline_vec;
+
 #[doc(hidden)]
-pub mod item_queue;
+pub use core::{
+    allocation, item_queue, junction, metrics, motion_plan, ports, segment, segment_view,
+    simulation, topology,
+};
 #[doc(hidden)]
-pub mod junction;
-#[doc(hidden)]
-pub mod line_path;
-#[doc(hidden)]
-pub mod metrics;
-#[doc(hidden)]
-pub mod motion_plan;
-mod planning_cache;
-#[doc(hidden)]
-pub mod ports;
-#[doc(hidden)]
-pub mod segment;
-#[doc(hidden)]
-pub mod segment_view;
-#[doc(hidden)]
-pub mod simulation;
-/// Supported host-facing transport API.
-pub mod api {
-    pub use crate::simulation::host_api::*;
-}
-#[doc(hidden)]
-pub mod topology;
-mod trajectory;
+pub use grid_adapter::{belt_operation, centerline_delta, grid, line_path};
+
+pub(crate) use core::{avl_rope, branch_plan, distance, inline_vec, planning_cache, trajectory};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ItemId(pub u64);

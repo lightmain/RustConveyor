@@ -1,7 +1,7 @@
 //! Local centerline operations. Only changed arms, path endpoints, and their
 //! fixed-degree port neighbors enter the work set.
-use super::{Object, SegmentGeometry, Simulator, Transaction};
 use crate::centerline_delta::{CenterlineChangeSet, CenterlineDelta, EditWork};
+use crate::core::simulation::{Object, SegmentGeometry, Simulator, Transaction};
 use crate::grid::{Cell, CellId};
 use crate::grid::{Direction, LineArm};
 use crate::item_queue::Distance;
@@ -33,14 +33,14 @@ fn path(object: &mut Object) -> Result<LinePath, Error> {
     }
 }
 #[derive(Clone, Copy)]
-pub(super) struct ObjectSummary {
+pub(crate) struct ObjectSummary {
     items: usize,
     blocks: usize,
     height: usize,
     length: u64,
 }
 impl ObjectSummary {
-    pub(super) fn of(o: &Object) -> Self {
+    pub(crate) fn of(o: &Object) -> Self {
         Self {
             items: o.queue.len(),
             blocks: o.queue.blocks(),
@@ -94,7 +94,7 @@ impl Simulator {
         Ok(a.inputs.iter().any(|i| i.source().is_some_and(|(s, _)| s == down))
             || (0..b.output_count()).any(|slot| matches!(b.output_at(slot), Ok(Output::Downstream { segment, .. }) if segment == up)))
     }
-    pub(super) fn initialize_guards(&mut self) -> Result<(), Error> {
+    pub(crate) fn initialize_guards(&mut self) -> Result<(), Error> {
         let mut guards = Vec::new();
         for id in self.active_ids() {
             let last = self.line_path(id)?.last().unwrap();
@@ -112,7 +112,7 @@ impl Simulator {
         }
         Ok(())
     }
-    pub(super) fn validate_compression(&self) -> Result<(), Error> {
+    pub(crate) fn validate_compression(&self) -> Result<(), Error> {
         if self.grid.guards.len() != self.grid.guard_heads.len() {
             return Err(Error::Invariant);
         }
@@ -147,7 +147,7 @@ impl Simulator {
         }
         Ok(())
     }
-    pub(super) fn sync_junction(
+    pub(crate) fn sync_junction(
         &mut self,
         id: SegmentId,
         mut tx: Option<&mut Transaction>,
@@ -542,7 +542,7 @@ impl Simulator {
         }
         Ok(())
     }
-    pub(super) fn edit_centerlines(
+    pub(crate) fn edit_centerlines(
         &mut self,
         mut delta: CenterlineDelta,
         tx: &mut Transaction,
@@ -995,7 +995,7 @@ impl Simulator {
         }
         Ok(())
     }
-    pub(super) fn sync_centerline_speed_boundaries(&mut self, id: SegmentId) -> Result<(), Error> {
+    pub(crate) fn sync_centerline_speed_boundaries(&mut self, id: SegmentId) -> Result<(), Error> {
         let mut tx = Transaction {
             nodes: crate::item_queue::Journal::new(self.index.clone()),
             geometry: crate::item_queue::Journal::new(self.grid.index.clone()),
@@ -1087,7 +1087,7 @@ impl Simulator {
         }
         Ok(())
     }
-    pub(super) fn update_edit_stats(&mut self, tx: &Transaction) -> Result<(), Error> {
+    pub(crate) fn update_edit_stats(&mut self, tx: &Transaction) -> Result<(), Error> {
         for (&id, old) in &tx.original {
             let after = self
                 .objects
