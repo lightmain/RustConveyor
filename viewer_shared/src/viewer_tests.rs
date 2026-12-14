@@ -727,3 +727,46 @@ fn bilingual_ui_toggles_cleanly_and_keeps_stable_hit_keys() {
     assert!(v.hits.contains_key("选择"));
     assert!(v.hits.contains_key("导出诊断快照 · F8"));
 }
+
+#[test]
+fn inspector_toggle_preserves_canvas_world_anchor() {
+    let mut v = Viewer::new(crate::model::DEFAULT_SCENE);
+    let ctx = egui::Context::default();
+    configure_context(&ctx);
+    let raw = || egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(
+            egui::Pos2::ZERO,
+            egui::vec2(1280.0, 820.0),
+        )),
+        ..Default::default()
+    };
+
+    // Initial settle frame with inspector closed.
+    let _ = ctx.run(raw(), |ctx| v.update_with_time(ctx, 1.0 / 60.0));
+    v.startup_fit = false;
+    let origin_closed = v.origin;
+    let probe_screen = egui::pos2(500.0, 360.0);
+    let world_before = v.world_point(probe_screen);
+    let width_closed = v.canvas_rect.width();
+
+    // Open right inspector by selecting an existing belt cell.
+    let any_cell = *v.model.cells.keys().next().unwrap();
+    v.selected = Some(any_cell);
+    let _ = ctx.run(raw(), |ctx| v.update_with_time(ctx, 1.0 / 60.0));
+    assert!(
+        v.canvas_rect.width() < width_closed - 200.0,
+        "right inspector should shrink canvas width"
+    );
+    assert!((v.origin.x - origin_closed.x).abs() < 1e-4);
+    assert!((v.origin.y - origin_closed.y).abs() < 1e-4);
+    let world_open = v.world_point(probe_screen);
+    assert!((world_open[0] - world_before[0]).abs() < 1e-6);
+    assert!((world_open[1] - world_before[1]).abs() < 1e-6);
+
+    // Close right inspector and verify exact round-trip with zero drift.
+    v.selected = None;
+    let _ = ctx.run(raw(), |ctx| v.update_with_time(ctx, 1.0 / 60.0));
+    assert!((v.canvas_rect.width() - width_closed).abs() < 1e-4);
+    assert!((v.origin.x - origin_closed.x).abs() < 1e-4);
+    assert!((v.origin.y - origin_closed.y).abs() < 1e-4);
+}

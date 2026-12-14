@@ -26,6 +26,10 @@ use web_time::Instant;
 type SnapshotExporter = Box<dyn FnMut(&str, &str) -> Result<String, String>>;
 
 const INK: Color32 = Color32::from_rgb(17, 23, 29);
+const PANEL_BG: Color32 = Color32::from_rgb(21, 28, 35);
+const PANEL_BORDER: Color32 = Color32::from_rgb(36, 48, 60);
+const CARD_BG: Color32 = Color32::from_rgb(27, 36, 45);
+const CARD_BORDER: Color32 = Color32::from_rgb(42, 56, 70);
 const TEAL: Color32 = Color32::from_rgb(96, 220, 193);
 const ORANGE: Color32 = Color32::from_rgb(255, 170, 67);
 const GREEN: Color32 = Color32::from_rgb(110, 234, 142);
@@ -134,6 +138,18 @@ const TAG_PALETTE: [(u32, &str, Color32); 4] = [
 
 fn tag_color(tag: ItemTag) -> Color32 {
     TAG_PALETTE[(tag.0 as usize) % TAG_PALETTE.len()].2
+}
+
+fn card(ui: &mut egui::Ui, add_contents: impl FnOnce(&mut egui::Ui)) {
+    egui::Frame::new()
+        .fill(CARD_BG)
+        .stroke(Stroke::new(1.0_f32, CARD_BORDER))
+        .corner_radius(6.0)
+        .inner_margin(egui::Margin::symmetric(10, 8))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            add_contents(ui);
+        });
 }
 
 /// Host-independent control actions. Pointer edits use the same gesture
@@ -503,22 +519,122 @@ impl Viewer {
         self.accumulator = 0.0;
         self.clock = Instant::now();
     }
-    fn controls(&mut self, ui: &mut egui::Ui) {
-        self.hits.clear();
+    fn top_bar(&mut self, ui: &mut egui::Ui) {
         let lang = self.lang;
-        ui.add_space(12.0);
-        ui.label(
-            egui::RichText::new("conveyor-belt-engine")
-                .size(18.0)
-                .strong()
-                .color(TEAL),
-        );
-        ui.horizontal(|ui| {
+        ui.horizontal_centered(|ui| {
+            ui.spacing_mut().item_spacing.x = 6.0;
             ui.label(
-                egui::RichText::new(tr(lang, "2D 模拟器", "2D Demo"))
-                    .size(12.0)
-                    .color(MUTED),
+                egui::RichText::new("conveyor-belt-engine")
+                    .size(14.5)
+                    .strong()
+                    .color(TEAL),
             );
+            ui.separator();
+            let previous = self.scene;
+            let preset = egui::ComboBox::from_id_salt("preset")
+                .width(146.0)
+                .height(320.0)
+                .selected_text(lang.scene_name(self.scene))
+                .show_ui(ui, |ui| {
+                    for i in 0..SCENES.len() {
+                        let r = ui.selectable_value(&mut self.scene, i, lang.scene_name(i));
+                        self.hits.insert(format!("preset-{i}"), r.rect);
+                    }
+                });
+            self.hits.insert("预设".into(), preset.response.rect);
+            if previous != self.scene {
+                self.reset();
+            }
+            ui.separator();
+            let (run_key, run_label) = if self.running {
+                ("暂停", tr(lang, "暂停", "Pause"))
+            } else {
+                ("运行", tr(lang, "运行", "Run"))
+            };
+            let run_btn = if self.running {
+                egui::Button::new(egui::RichText::new(run_label).color(INK).strong()).fill(TEAL)
+            } else {
+                egui::Button::new(run_label)
+            };
+            let run_resp = ui.add(run_btn);
+            self.hits.insert(run_key.into(), run_resp.rect);
+            if run_resp.clicked() {
+                self.command(ViewerCommand::ToggleRun);
+            }
+            if self
+                .button_key(ui, "单步", tr(lang, "单步", "Step"))
+                .clicked()
+            {
+                self.command(ViewerCommand::SingleStep);
+            }
+            if self
+                .button_key(ui, "重置", tr(lang, "重置", "Reset"))
+                .clicked()
+            {
+                self.command(ViewerCommand::Reset);
+            }
+            ui.spacing_mut().slider_width = 72.0;
+            ui.add(
+                egui::Slider::new(&mut self.rate, 0.1..=8.0)
+                    .logarithmic(true)
+                    .suffix("x")
+                    .max_decimals(2),
+            )
+            .on_hover_text(tr(lang, "模拟倍速", "Simulation speed multiplier"));
+            ui.separator();
+            let r = ui.checkbox(&mut self.debug, tr(lang, "段边界", "Bounds"));
+            self.hits.insert("显示段边界".into(), r.rect);
+            if self
+                .button_key(
+                    ui,
+                    "导出诊断快照 · F8",
+                    tr(lang, "快照 · F8", "Snapshot · F8"),
+                )
+                .on_hover_text(tr(
+                    lang,
+                    "导出诊断快照 JSON (F8)",
+                    "Export diagnostic snapshot JSON (F8)",
+                ))
+                .clicked()
+            {
+                self.command(ViewerCommand::ExportSnapshot);
+            }
+            if let Some(frame) = self
+                .model
+                .recorder
+                .as_ref()
+                .and_then(|r| r.failure.as_ref())
+                .map(|s| s.frame)
+            {
+                let mut clear_failure = false;
+                ui.label(
+                    egui::RichText::new(match lang {
+                        Lang::Zh => format!("错误: 帧 {frame}"),
+                        Lang::En => format!("Err: F{frame}"),
+                    })
+                    .color(Color32::LIGHT_RED)
+                    .size(11.5),
+                );
+                let r = ui.small_button("×").on_hover_text(tr(
+                    lang,
+                    "清除保留的错误帧，之后导出当前帧快照",
+                    "Clear retained error frame; future exports capture current frame",
+                ));
+                self.hits.insert("清除保留错误".into(), r.rect);
+                if r.clicked() {
+                    clear_failure = true;
+                }
+                if clear_failure {
+                    self.model.clear_retained_failure();
+                    self.error = false;
+                    self.message = tr(
+                        lang,
+                        "已清除保留错误 · 导出快照将捕获当前帧",
+                        "Cleared retained error · export will capture current frame",
+                    )
+                    .into();
+                }
+            }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let r = ui
                     .small_button(
@@ -539,7 +655,7 @@ impl Viewer {
                     .small_button(
                         egui::RichText::new(tr(lang, "EN", "中"))
                             .color(MUTED)
-                            .size(11.0),
+                            .size(11.5),
                     )
                     .on_hover_text(tr(lang, "Switch to English", "切换为中文"));
                 self.hits.insert("语言".into(), lang_btn.rect);
@@ -548,89 +664,51 @@ impl Viewer {
                 }
             });
         });
+    }
+    fn left_toolbox(&mut self, ui: &mut egui::Ui) {
         let lang = self.lang;
-        ui.add_space(20.0);
-        ui.label(egui::RichText::new(tr(lang, "预设世界", "Preset World")).color(MUTED));
-        let previous = self.scene;
-        let preset = egui::ComboBox::from_id_salt("preset")
-            .width(224.0)
-            .height(320.0)
-            .selected_text(lang.scene_name(self.scene))
-            .show_ui(ui, |ui| {
-                for i in 0..SCENES.len() {
-                    let r = ui.selectable_value(&mut self.scene, i, lang.scene_name(i));
-                    self.hits.insert(format!("preset-{i}"), r.rect);
-                }
-            });
-        self.hits.insert("预设".into(), preset.response.rect);
-        if previous != self.scene {
-            self.reset();
-        }
-        ui.add_space(8.0);
-        ui.horizontal(|ui| {
-            let (run_key, run_label) = if self.running {
-                ("暂停", tr(lang, "暂停", "Pause"))
-            } else {
-                ("运行", tr(lang, "运行", "Run"))
-            };
-            if self.button_key(ui, run_key, run_label).clicked() {
-                self.command(ViewerCommand::ToggleRun);
-            }
-            if self
-                .button_key(ui, "单步", tr(lang, "单步", "Step"))
-                .clicked()
-            {
-                self.command(ViewerCommand::SingleStep);
-            }
-            if self
-                .button_key(ui, "重置", tr(lang, "重置", "Reset"))
-                .clicked()
-            {
-                self.command(ViewerCommand::Reset);
-            }
-        });
-        ui.add(
-            egui::Slider::new(&mut self.rate, 0.1..=8.0)
-                .logarithmic(true)
-                .text(tr(lang, "倍速", "Speed")),
+        ui.label(
+            egui::RichText::new(tr(lang, "工具", "TOOLS"))
+                .size(11.0)
+                .color(MUTED),
         );
-        ui.add_space(12.0);
-        ui.separator();
-        ui.add_space(8.0);
-        ui.label(egui::RichText::new(tr(lang, "工具", "Tools")).color(MUTED));
-        ui.horizontal(|ui| {
-            let r = ui.selectable_label(
-                self.tool == Tool::Inspect,
+        ui.add_space(4.0);
+        let width = ui.available_width();
+        let tools = [
+            (
+                Tool::Inspect,
+                "选择",
                 tr(lang, "0  选择", "0  Inspect"),
-            );
-            self.hits.insert("选择".into(), r.rect);
-            if r.clicked() {
-                self.command(ViewerCommand::InspectTool);
-            }
-            let r = ui.selectable_label(self.tool == Tool::Belt, tr(lang, "1  传送带", "1  Belt"));
-            self.hits.insert("传送带".into(), r.rect);
-            if r.clicked() {
-                self.command(ViewerCommand::BeltTool);
-            }
-        });
-        ui.horizontal(|ui| {
-            let r = ui.selectable_label(
-                self.tool == Tool::Source,
+                ViewerCommand::InspectTool,
+            ),
+            (
+                Tool::Belt,
+                "传送带",
+                tr(lang, "1  传送带", "1  Belt"),
+                ViewerCommand::BeltTool,
+            ),
+            (
+                Tool::Source,
+                "无限源",
                 tr(lang, "2  无限源", "2  Source"),
-            );
-            self.hits.insert("无限源".into(), r.rect);
-            if r.clicked() {
-                self.command(ViewerCommand::SourceTool);
-            }
-            let r = ui.selectable_label(
-                self.tool == Tool::MidBelt,
+                ViewerCommand::SourceTool,
+            ),
+            (
+                Tool::MidBelt,
+                "中段插拔",
                 tr(lang, "3  中段插拔", "3  Mid-Belt"),
-            );
-            self.hits.insert("中段插拔".into(), r.rect);
+                ViewerCommand::MidBeltTool,
+            ),
+        ];
+        for (tool, hit_key, label, cmd) in tools {
+            let selected = self.tool == tool;
+            let btn = egui::Button::selectable(selected, label).min_size(Vec2::new(width, 28.0));
+            let r = ui.add(btn);
+            self.hits.insert(hit_key.into(), r.rect);
             if r.clicked() {
-                self.command(ViewerCommand::MidBeltTool);
+                self.command(cmd);
             }
-        });
+        }
         let arrow = match self.facing {
             Direction::North => "↑",
             Direction::East => "→",
@@ -640,199 +718,206 @@ impl Viewer {
         match self.tool {
             Tool::Inspect => {}
             Tool::Belt => {
-                ui.label(
-                    egui::RichText::new(match lang {
-                        Lang::Zh => format!("方向 {arrow}   R 旋转"),
-                        Lang::En => format!("Facing {arrow}   R Rotate"),
-                    })
-                    .color(MUTED)
-                    .size(12.0),
-                );
-            }
-            Tool::Source => {
-                ui.label(
-                    egui::RichText::new(tr(
-                        lang,
-                        "无限源：出口指向吸收，入口接这里供料",
-                        "Source: consumes pointing-in belts, feeds attached inlets",
-                    ))
-                    .color(MUTED)
-                    .size(12.0),
-                );
-            }
-            Tool::MidBelt => {
-                ui.horizontal(|ui| {
+                ui.add_space(8.0);
+                card(ui, |ui| {
                     ui.label(
-                        egui::RichText::new(tr(lang, "标签", "Tag"))
-                            .color(MUTED)
-                            .size(12.0),
+                        egui::RichText::new(tr(lang, "方向", "Facing"))
+                            .size(11.0)
+                            .color(MUTED),
                     );
-                    for (id, label, color) in TAG_PALETTE {
-                        let selected = self.insert_tag == ItemTag(id);
-                        let text = egui::RichText::new(label).color(color);
-                        if ui.selectable_label(selected, text).clicked() {
-                            self.insert_tag = ItemTag(id);
-                        }
+                    ui.add_space(4.0);
+                    let rot = ui.add_sized(
+                        [ui.available_width(), 24.0],
+                        egui::Button::new(match lang {
+                            Lang::Zh => format!("{arrow}  旋转 (R)"),
+                            Lang::En => format!("{arrow}  Rotate (R)"),
+                        }),
+                    );
+                    if rot.clicked() {
+                        self.command(ViewerCommand::Rotate);
                     }
                 });
             }
+            Tool::Source => {
+                ui.add_space(8.0);
+                card(ui, |ui| {
+                    ui.label(
+                        egui::RichText::new(tr(
+                            lang,
+                            "出口指向 → 吸收\n入口接这里 → 供料",
+                            "Outlet in → sink\nInlet out → feed",
+                        ))
+                        .size(11.0)
+                        .color(MUTED),
+                    );
+                });
+            }
+            Tool::MidBelt => {
+                ui.add_space(8.0);
+                card(ui, |ui| {
+                    ui.label(
+                        egui::RichText::new(tr(lang, "放入标签", "Insert Tag"))
+                            .size(11.0)
+                            .color(MUTED),
+                    );
+                    ui.add_space(4.0);
+                    egui::Grid::new("insert_tag_grid")
+                        .num_columns(2)
+                        .spacing([4.0, 4.0])
+                        .show(ui, |ui| {
+                            for (idx, (id, label, color)) in TAG_PALETTE.iter().enumerate() {
+                                let selected = self.insert_tag == ItemTag(*id);
+                                let text = egui::RichText::new(*label).color(*color);
+                                if ui.selectable_label(selected, text).clicked() {
+                                    self.insert_tag = ItemTag(*id);
+                                }
+                                if idx % 2 == 1 {
+                                    ui.end_row();
+                                }
+                            }
+                        });
+                });
+            }
         }
-        ui.add_space(10.0);
-        let r = ui.checkbox(
-            &mut self.debug,
-            tr(lang, "显示段边界", "Show Segment Bounds"),
-        );
-        self.hits.insert("显示段边界".into(), r.rect);
         if self.debug {
-            ui.horizontal(|ui| {
+            ui.add_space(10.0);
+            card(ui, |ui| {
+                ui.label(
+                    egui::RichText::new(tr(lang, "段边界", "Bounds"))
+                        .size(11.0)
+                        .color(MUTED),
+                );
                 ui.colored_label(ORANGE, tr(lang, "● 段头", "● Head"));
                 ui.colored_label(Color32::WHITE, tr(lang, "┄ 路径", "┄ Path"));
                 ui.colored_label(GREEN, tr(lang, "● 段尾", "● Tail"));
             });
         }
-        ui.add_space(10.0);
-        if self
-            .button_key(
-                ui,
-                "导出诊断快照 · F8",
-                tr(lang, "导出诊断快照 · F8", "Export Snapshot · F8"),
-            )
-            .clicked()
-        {
-            self.command(ViewerCommand::ExportSnapshot);
-        }
-        if let Some(frame) = self
-            .model
-            .recorder
-            .as_ref()
-            .and_then(|r| r.failure.as_ref())
-            .map(|s| s.frame)
-        {
-            let mut clear_failure = false;
-            ui.horizontal(|ui| {
-                ui.label(
-                    egui::RichText::new(match lang {
-                        Lang::Zh => format!("保留最近错误：帧 {frame}"),
-                        Lang::En => format!("Retained error: frame {frame}"),
-                    })
-                    .color(Color32::LIGHT_RED)
-                    .size(11.0),
-                );
-                let r = ui.small_button("×").on_hover_text(tr(
-                    lang,
-                    "清除保留的错误帧，之后导出当前帧快照",
-                    "Clear retained error frame; future exports capture current frame",
-                ));
-                self.hits.insert("清除保留错误".into(), r.rect);
-                if r.clicked() {
-                    clear_failure = true;
+    }
+    fn right_inspector(&mut self, ui: &mut egui::Ui) {
+        let lang = self.lang;
+        let mut close_inspector = false;
+        ui.horizontal(|ui| {
+            ui.strong(
+                egui::RichText::new(tr(lang, "检查", "Inspector"))
+                    .color(TEAL)
+                    .size(13.5),
+            );
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui
+                    .small_button("×")
+                    .on_hover_text(tr(lang, "清除选择", "Clear selection"))
+                    .clicked()
+                {
+                    close_inspector = true;
                 }
             });
-            if clear_failure {
-                self.model.clear_retained_failure();
-                self.error = false;
-                self.message = tr(
-                    lang,
-                    "已清除保留错误 · 导出快照将捕获当前帧",
-                    "Cleared retained error · export will capture current frame",
-                )
-                .into();
-            }
+        });
+        ui.separator();
+        if close_inspector {
+            self.startup_fit = false;
+            self.selected = None;
+            self.selected_arm = None;
+            self.model.set_flow_probe(None);
+            return;
         }
-        ui.separator();
-        ui.add_space(8.0);
-        self.selection(ui);
-        ui.add_space(12.0);
-        ui.separator();
+        egui::ScrollArea::vertical()
+            .id_salt("inspector_scroll")
+            .show(ui, |ui| {
+                self.selection(ui);
+            });
+    }
+    fn bottom_bar(&mut self, ui: &mut egui::Ui) {
+        let lang = self.lang;
         let stats = self.model.sim.stats();
-        ui.label(
-            egui::RichText::new(match lang {
-                Lang::Zh => format!(
-                    "{} 格  /  {} 段  /  {} 件",
-                    self.model.cells.len(),
-                    stats.objects,
-                    stats.items
-                ),
-                Lang::En => format!(
-                    "{} cells  /  {} segs  /  {} items",
-                    self.model.cells.len(),
-                    stats.objects,
-                    stats.items
-                ),
-            })
-            .color(MUTED),
-        );
-        ui.label(
-            egui::RichText::new(match lang {
-                Lang::Zh => format!("帧 {}   ·   {:.2} s", stats.frame, self.model.sim.time()),
-                Lang::En => format!("Frame {}   ·   {:.2} s", stats.frame, self.model.sim.time()),
-            })
-            .color(MUTED)
-            .size(12.0),
-        );
-        ui.label(
-            egui::RichText::new(match lang {
-                Lang::Zh => format!(
-                    "生成 {}   吸收 {}   删除 {}",
-                    stats.produced, stats.consumed, stats.removed
-                ),
-                Lang::En => format!(
-                    "In {}   Out {}   Del {}",
-                    stats.produced, stats.consumed, stats.removed
-                ),
-            })
-            .color(MUTED)
-            .size(12.0),
-        );
-        if let Some(f) = self.model.sim.last_attempt() {
+        ui.horizontal_centered(|ui| {
+            ui.spacing_mut().item_spacing.x = 8.0;
             ui.label(
                 egui::RichText::new(match lang {
                     Lang::Zh => format!(
-                        "模拟帧 {:>6.1} μs · dt 1/60 s",
-                        f.frame_total_ns as f64 / 1000.0
+                        "{:>4} 格 · {:>3} 段 · {:>4} 件",
+                        self.model.cells.len(),
+                        stats.objects,
+                        stats.items
                     ),
                     Lang::En => format!(
-                        "Sim {:>6.1} μs · dt 1/60 s",
-                        f.frame_total_ns as f64 / 1000.0
+                        "{:>4}c · {:>3}s · {:>4}i",
+                        self.model.cells.len(),
+                        stats.objects,
+                        stats.items
                     ),
                 })
                 .monospace()
                 .color(MUTED)
-                .size(11.0),
+                .size(11.5),
             );
-        }
-        if self.debug {
+            ui.separator();
+            ui.label(
+                egui::RichText::new(match lang {
+                    Lang::Zh => format!("帧 {:>6} ({:>6.2}s)", stats.frame, self.model.sim.time()),
+                    Lang::En => format!("F {:>6} ({:>6.2}s)", stats.frame, self.model.sim.time()),
+                })
+                .monospace()
+                .color(MUTED)
+                .size(11.5),
+            );
+            ui.separator();
             ui.label(
                 egui::RichText::new(match lang {
                     Lang::Zh => format!(
-                        "编辑 {:>5.1} · 运动 {:>5.1}\n绘制 {:>5.1} · 更新 {:>5.1} μs",
+                        "生成 {:>5} · 吸收 {:>5} · 删除 {:>4}",
+                        stats.produced, stats.consumed, stats.removed
+                    ),
+                    Lang::En => format!(
+                        "Prod {:>5} · Cons {:>5} · Rem {:>4}",
+                        stats.produced, stats.consumed, stats.removed
+                    ),
+                })
+                .monospace()
+                .color(MUTED)
+                .size(11.5),
+            );
+            if let Some(f) = self.model.sim.last_attempt() {
+                ui.separator();
+                let timing_text = match lang {
+                    Lang::Zh => format!("模拟 {:>6.1} μs", f.frame_total_ns as f64 / 1000.0),
+                    Lang::En => format!("Sim {:>6.1} μs", f.frame_total_ns as f64 / 1000.0),
+                };
+                let timing_hover = match lang {
+                    Lang::Zh => format!(
+                        "dt = 1/60 s\n编辑 {:>5.1} μs · 运动 {:>5.1} μs\n绘制 {:>5.1} μs · 更新 {:>5.1} μs",
                         self.timing_ns[0] as f64 / 1000.0,
                         self.timing_ns[5] as f64 / 1000.0,
                         self.timing_ns[6] as f64 / 1000.0,
                         self.timing_ns[7] as f64 / 1000.0,
                     ),
                     Lang::En => format!(
-                        "Edit {:>5.1} · Sim  {:>5.1}\nDraw {:>5.1} · Full {:>5.1} μs",
+                        "dt = 1/60 s\nEdit {:>5.1} μs · Sim  {:>5.1} μs\nDraw {:>5.1} μs · Full {:>5.1} μs",
                         self.timing_ns[0] as f64 / 1000.0,
                         self.timing_ns[5] as f64 / 1000.0,
                         self.timing_ns[6] as f64 / 1000.0,
                         self.timing_ns[7] as f64 / 1000.0,
                     ),
-                })
-                .monospace()
-                .color(MUTED)
-                .size(10.5),
-            );
-        }
-        ui.add_space(12.0);
-        ui.colored_label(
-            if self.error {
-                Color32::LIGHT_RED
-            } else {
-                MUTED
-            },
-            &self.message,
-        );
+                };
+                ui.label(
+                    egui::RichText::new(timing_text)
+                        .monospace()
+                        .color(MUTED)
+                        .size(11.5),
+                )
+                .on_hover_text(timing_hover);
+            }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.label(
+                    egui::RichText::new(&self.message)
+                        .color(if self.error {
+                            Color32::LIGHT_RED
+                        } else {
+                            MUTED
+                        })
+                        .size(11.5),
+                );
+            });
+        });
     }
     fn flow_window_controls(&mut self, ui: &mut egui::Ui) {
         let lang = self.lang;
@@ -925,505 +1010,648 @@ impl Viewer {
     fn selection(&mut self, ui: &mut egui::Ui) {
         let lang = self.lang;
         let Some(p) = self.selected else {
-            ui.strong(tr(lang, "点击传送带查看队列", "Click a belt to inspect"));
             if self.model.flow_probe().is_some() {
-                ui.add_space(6.0);
-                self.flow_window_controls(ui);
-                self.probe_flow_panel(ui);
+                card(ui, |ui| {
+                    self.flow_window_controls(ui);
+                    ui.add_space(4.0);
+                    self.probe_flow_panel(ui);
+                });
             }
             return;
         };
         if matches!(self.model.world.get(&p), Some(Tile::Source)) {
-            ui.strong(tr(lang, "∞ 无限物品源", "∞ Infinite Source"));
-            ui.label(match lang {
-                Lang::Zh => format!("格子 ({}, {})", p.x, p.y),
-                Lang::En => format!("Cell ({}, {})", p.x, p.y),
-            });
-            ui.label(tr(
-                lang,
-                "出口指向这里：吸收\n入口接这里：供料",
-                "Outlet pointing in: sink\nInlet attached here: feed",
-            ));
-            ui.add_space(6.0);
-            let current = self.model.source_tag(p);
-            ui.horizontal(|ui| {
+            card(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.strong(tr(lang, "∞ 无限物品源", "∞ Infinite Source"));
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.monospace(
+                            egui::RichText::new(format!("({}, {})", p.x, p.y))
+                                .color(MUTED)
+                                .size(11.5),
+                        );
+                    });
+                });
+                ui.add_space(4.0);
                 ui.label(
-                    egui::RichText::new(tr(lang, "供料标签", "Feed Tag"))
-                        .color(MUTED)
-                        .size(12.0),
+                    egui::RichText::new(tr(
+                        lang,
+                        "出口指向这里：吸收\n入口接这里：供料",
+                        "Outlet pointing in: sink\nInlet attached here: feed",
+                    ))
+                    .color(MUTED)
+                    .size(11.5),
                 );
-                for (id, label, color) in TAG_PALETTE {
-                    let selected = current == ItemTag(id);
-                    if ui
-                        .selectable_label(selected, egui::RichText::new(label).color(color))
-                        .clicked()
-                    {
-                        match self.model.set_source_tag(p, ItemTag(id)) {
-                            Ok(()) => {
-                                self.error = false;
-                                self.message = match lang {
-                                    Lang::Zh => format!("已设置无限源供料标签为 T{id}"),
-                                    Lang::En => format!("Source feed tag set to T{id}"),
-                                };
-                            }
-                            Err(err) => {
-                                self.error = true;
-                                self.message = err;
+                ui.add_space(6.0);
+                let current = self.model.source_tag(p);
+                ui.horizontal(|ui| {
+                    ui.label(
+                        egui::RichText::new(tr(lang, "供料标签", "Feed Tag"))
+                            .color(MUTED)
+                            .size(12.0),
+                    );
+                    for (id, label, color) in TAG_PALETTE {
+                        let selected = current == ItemTag(id);
+                        if ui
+                            .selectable_label(selected, egui::RichText::new(label).color(color))
+                            .clicked()
+                        {
+                            match self.model.set_source_tag(p, ItemTag(id)) {
+                                Ok(()) => {
+                                    self.error = false;
+                                    self.message = match lang {
+                                        Lang::Zh => format!("已设置无限源供料标签为 T{id}"),
+                                        Lang::En => format!("Source feed tag set to T{id}"),
+                                    };
+                                }
+                                Err(err) => {
+                                    self.error = true;
+                                    self.message = err;
+                                }
                             }
                         }
                     }
-                }
+                });
             });
-            ui.add_space(6.0);
-            self.flow_window_controls(ui);
-            let sf = self.model.source_flow(p, self.flow_window_frames);
-            ui.label(
-                egui::RichText::new(match lang {
-                    Lang::Zh => format!(
-                        "供料 {:.2} · 吸收 {:.2} 件/s（{} 帧）",
-                        sf.entered_per_sec, sf.exited_per_sec, sf.window_frames
-                    ),
-                    Lang::En => format!(
-                        "Fed {:.2} · Sink {:.2}/s ({}f)",
-                        sf.entered_per_sec, sf.exited_per_sec, sf.window_frames
-                    ),
-                })
-                .color(TEAL)
-                .size(12.0),
-            );
-            self.probe_flow_panel(ui);
+            ui.add_space(8.0);
+            card(ui, |ui| {
+                ui.strong(
+                    egui::RichText::new(tr(lang, "实时流量", "Live Flow"))
+                        .size(12.5)
+                        .color(Color32::from_rgb(218, 232, 232)),
+                );
+                ui.add_space(4.0);
+                self.flow_window_controls(ui);
+                ui.add_space(4.0);
+                let sf = self.model.source_flow(p, self.flow_window_frames);
+                ui.label(
+                    egui::RichText::new(match lang {
+                        Lang::Zh => format!(
+                            "供料 {:>5.2} · 吸收 {:>5.2} 件/s ({}f)",
+                            sf.entered_per_sec, sf.exited_per_sec, sf.window_frames
+                        ),
+                        Lang::En => format!(
+                            "Fed {:>5.2} · Sink {:>5.2}/s ({}f)",
+                            sf.entered_per_sec, sf.exited_per_sec, sf.window_frames
+                        ),
+                    })
+                    .monospace()
+                    .color(TEAL)
+                    .size(12.0),
+                );
+                self.probe_flow_panel(ui);
+            });
             return;
         }
         let Some(id) = self.selected_segment() else {
             return;
         };
         let is_junction_stub = self.model.segment_at(p) != Some(id);
-        if !is_junction_stub && self.model.cells[&p].is_merge() {
+        let is_merge = !is_junction_stub && self.model.cells[&p].is_merge();
+        let is_split = !is_junction_stub && self.model.cells[&p].is_split();
+
+        // Card 1: Segment info & belt speed
+        card(ui, |ui| {
             let o = self.model.sim.object(id).unwrap();
-            let mut levels: Vec<_> = (0..o.input_count())
-                .map(|slot| o.merge_priorities().get(slot).copied().unwrap_or(0))
-                .collect();
-            ui.strong(tr(lang, "合并入口优先等级", "Merge Input Priorities"));
-            ui.label(
-                egui::RichText::new(tr(
-                    lang,
-                    "数值越大越优先；同级轮流，空入口跳过",
-                    "Higher value = higher priority; ties rotate, idle inputs skipped",
-                ))
-                .size(11.0)
-                .color(MUTED),
-            );
-            let mut changed = false;
-            for (slot, level) in levels.iter_mut().enumerate() {
-                ui.horizontal(|ui| {
-                    let side = self.model.cells[&p].inputs[slot].unwrap();
-                    ui.label(side_long(lang, side));
-                    let response = ui.add(egui::DragValue::new(level).range(0..=u32::MAX).speed(1));
-                    self.hits
-                        .insert(format!("merge-priority-{slot}"), response.rect);
-                    changed |= response.changed();
-                });
-            }
-            if changed {
-                if let Err(error) = self.model.set_merge_priorities(p, &levels) {
-                    self.message = error;
-                    self.error = true;
-                } else {
-                    self.message = tr(
-                        lang,
-                        "已调整合并入口优先等级",
-                        "Updated merge input priorities",
-                    )
-                    .into();
-                }
-            }
-            ui.add_space(6.0);
-        }
-        if !is_junction_stub && self.model.cells[&p].is_split() {
-            let o = self.model.sim.object(id).unwrap();
-            let count = o.output_count();
-            let current = o.split_routing();
-            let mut next_routing = current;
-            let mut changed = false;
-            ui.strong(tr(lang, "分流出口路由", "Split Output Routing"));
+            let current_step = o.step_units();
             ui.horizontal(|ui| {
-                if ui
-                    .selectable_label(
-                        matches!(current, SplitRouting::RoundRobin),
-                        tr(lang, "轮询", "RR"),
-                    )
-                    .clicked()
-                {
-                    next_routing = SplitRouting::RoundRobin;
-                    changed = true;
-                }
-                if ui
-                    .selectable_label(
-                        matches!(current, SplitRouting::Priority { .. }),
-                        tr(lang, "优先", "Prio"),
-                    )
-                    .clicked()
-                {
-                    let mut levels = [0u32; 3];
-                    levels[0] = 1;
-                    next_routing = SplitRouting::Priority { levels };
-                    changed = true;
-                }
-                if ui
-                    .selectable_label(
-                        matches!(current, SplitRouting::Filter { .. }),
-                        tr(lang, "过滤", "Filter"),
-                    )
-                    .clicked()
-                {
-                    next_routing = SplitRouting::Filter {
-                        filters: [SlotFilter::Any; 3],
-                        strict: true,
-                    };
-                    changed = true;
-                }
-                if ui
-                    .selectable_label(
-                        matches!(current, SplitRouting::Ratio { .. }),
-                        tr(lang, "比例", "Ratio"),
-                    )
-                    .clicked()
-                {
-                    let mut weights = [0u32; 3];
-                    for w in weights.iter_mut().take(count) {
-                        *w = 1;
-                    }
-                    next_routing = SplitRouting::Ratio {
-                        weights,
-                        mode: RatioMode::WorkConserving,
-                    };
-                    changed = true;
-                }
+                ui.strong(match lang {
+                    Lang::Zh => format!("段 S{}", id.0),
+                    Lang::En => format!("Seg S{}", id.0),
+                });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.monospace(
+                        egui::RichText::new(format!("L = {:.1} m", o.metric_length()))
+                            .color(MUTED)
+                            .size(11.5),
+                    );
+                });
             });
-            match &mut next_routing {
-                SplitRouting::RoundRobin => {}
-                SplitRouting::Priority { levels } => {
+            if is_junction_stub {
+                ui.label(
+                    egui::RichText::new(tr(
+                        lang,
+                        "交汇格过渡半臂（带速随格心同步，调速请点格心）",
+                        "Junction half-arm stub (synced to center; click center to change speed)",
+                    ))
+                    .color(ORANGE)
+                    .size(11.5),
+                );
+            } else {
+                if is_merge {
                     ui.label(
                         egui::RichText::new(tr(
                             lang,
-                            "数值越大越优先；堵塞时自动溢出至低优先级",
-                            "Higher value = higher priority; overflows when backed up",
+                            "合并中心 → 公共输出段",
+                            "Merge center → shared output segment",
                         ))
-                        .size(11.0)
-                        .color(MUTED),
-                    );
-                    for (slot, level) in levels.iter_mut().enumerate().take(count) {
-                        ui.horizontal(|ui| {
-                            ui.label(side_long(lang, self.model.cells[&p].outputs[slot].unwrap()));
-                            changed |= ui
-                                .add(egui::DragValue::new(level).range(0..=u32::MAX).speed(1))
-                                .changed();
-                        });
-                    }
-                }
-                SplitRouting::Filter { filters, strict } => {
-                    changed |= ui
-                        .checkbox(
-                            strict,
-                            tr(
-                                lang,
-                                "严格等待（匹配件不溢出到通配口）",
-                                "Strict (matched tags never overflow to Any)",
-                            ),
-                        )
-                        .changed();
-                    for (slot, filter) in filters.iter_mut().enumerate().take(count) {
-                        ui.horizontal(|ui| {
-                            ui.label(side_long(lang, self.model.cells[&p].outputs[slot].unwrap()));
-                            if ui
-                                .selectable_label(
-                                    *filter == SlotFilter::Any,
-                                    tr(lang, "通配", "Any"),
-                                )
-                                .clicked()
-                            {
-                                *filter = SlotFilter::Any;
-                                changed = true;
-                            }
-                            for (tid, label, color) in TAG_PALETTE {
-                                let target = SlotFilter::Only(ItemTag(tid));
-                                if ui
-                                    .selectable_label(
-                                        *filter == target,
-                                        egui::RichText::new(label).color(color),
-                                    )
-                                    .clicked()
-                                {
-                                    *filter = target;
-                                    changed = true;
-                                }
-                            }
-                        });
-                    }
-                }
-                SplitRouting::Ratio { weights, mode } => {
-                    let mut is_strict = *mode == RatioMode::Strict;
-                    if ui
-                        .checkbox(
-                            &mut is_strict,
-                            tr(
-                                lang,
-                                "严格配比（单口堵则反压等待）",
-                                "Strict ratio (backpressure on blocked outlet)",
-                            ),
-                        )
-                        .changed()
-                    {
-                        *mode = if is_strict {
-                            RatioMode::Strict
-                        } else {
-                            RatioMode::WorkConserving
-                        };
-                        changed = true;
-                    }
-                    for (slot, w) in weights.iter_mut().enumerate().take(count) {
-                        ui.horizontal(|ui| {
-                            ui.label(side_long(lang, self.model.cells[&p].outputs[slot].unwrap()));
-                            changed |= ui.add(egui::DragValue::new(w).range(0..=100)).changed();
-                        });
-                    }
-                }
-            }
-            if changed {
-                match self.model.set_split_routing(p, next_routing) {
-                    Ok(()) => {
-                        self.error = false;
-                        self.message =
-                            tr(lang, "已更新分流出口路由", "Updated split output routing").into();
-                    }
-                    Err(error) => {
-                        self.error = true;
-                        self.message = error;
-                    }
-                }
-            }
-            ui.add_space(6.0);
-        }
-        let o = self.model.sim.object(id).unwrap();
-        let cfg = self.model.sim.config();
-        let current_step = o.step_units();
-        ui.strong(match lang {
-            Lang::Zh => format!("段 S{}  ·  L = {}", id.0, o.metric_length()),
-            Lang::En => format!("Seg S{}  ·  L = {}", id.0, o.metric_length()),
-        });
-        if is_junction_stub {
-            ui.label(
-                egui::RichText::new(tr(
-                    lang,
-                    "交汇格过渡半臂（带速随格心同步，调速请点格心）",
-                    "Junction half-arm stub (synced to center; click center to change speed)",
-                ))
-                .color(ORANGE)
-                .size(12.0),
-            );
-        } else {
-            if self.model.cells[&p].is_merge() {
-                ui.label(tr(
-                    lang,
-                    "合并中心 → 公共输出段",
-                    "Merge center → shared output segment",
-                ));
-            }
-            if self.model.cells[&p].is_split() {
-                ui.label(tr(
-                    lang,
-                    "公共输入段 → 分流中心",
-                    "Shared input segment → split center",
-                ));
-            }
-            const SPEED_TIERS: [(u64, &str, &str, Color32); 5] = [
-                (0, "停", "0x", Color32::from_rgb(220, 118, 118)),
-                (32_000, "0.5x", "0.5x", Color32::from_rgb(122, 165, 224)),
-                (64_000, "1x", "1x", Color32::from_rgb(176, 198, 199)),
-                (128_000, "2x", "2x", Color32::from_rgb(245, 180, 72)),
-                (192_000, "3x", "3x", Color32::from_rgb(80, 224, 216)),
-            ];
-            let mut next_step = None;
-            ui.horizontal(|ui| {
-                ui.label(
-                    egui::RichText::new(tr(lang, "带速", "Belt"))
                         .color(MUTED)
-                        .size(12.0),
-                );
-                for (step_u, label_zh, label_en, color) in SPEED_TIERS {
-                    let label = tr(lang, label_zh, label_en);
-                    if ui
-                        .selectable_label(
-                            current_step == step_u,
-                            egui::RichText::new(label).color(color),
-                        )
-                        .clicked()
-                    {
-                        next_step = Some((step_u, label));
-                    }
+                        .size(11.5),
+                    );
                 }
-            });
-            if let Some((step_u, label)) = next_step {
-                match self.model.set_segment_step(p, step_u) {
-                    Ok(()) => {
-                        let current_id = self.selected_segment().unwrap_or(id);
-                        self.error = false;
-                        self.message = match lang {
-                            Lang::Zh => format!("已将段 S{} 带速设为 {label}", current_id.0),
-                            Lang::En => format!("Set segment S{} speed to {label}", current_id.0),
-                        };
+                if is_split {
+                    ui.label(
+                        egui::RichText::new(tr(
+                            lang,
+                            "公共输入段 → 分流中心",
+                            "Shared input segment → split center",
+                        ))
+                        .color(MUTED)
+                        .size(11.5),
+                    );
+                }
+                ui.add_space(4.0);
+                const SPEED_TIERS: [(u64, &str, &str, Color32); 5] = [
+                    (0, "停", "0x", Color32::from_rgb(220, 118, 118)),
+                    (32_000, "0.5x", "0.5x", Color32::from_rgb(122, 165, 224)),
+                    (64_000, "1x", "1x", Color32::from_rgb(176, 198, 199)),
+                    (128_000, "2x", "2x", Color32::from_rgb(245, 180, 72)),
+                    (192_000, "3x", "3x", Color32::from_rgb(80, 224, 216)),
+                ];
+                let mut next_step = None;
+                ui.horizontal(|ui| {
+                    ui.label(
+                        egui::RichText::new(tr(lang, "带速", "Belt"))
+                            .color(MUTED)
+                            .size(12.0),
+                    );
+                    for (step_u, label_zh, label_en, color) in SPEED_TIERS {
+                        let label = tr(lang, label_zh, label_en);
+                        if ui
+                            .selectable_label(
+                                current_step == step_u,
+                                egui::RichText::new(label).color(color),
+                            )
+                            .clicked()
+                        {
+                            next_step = Some((step_u, label));
+                        }
                     }
-                    Err(error) => {
-                        self.error = true;
-                        self.message = error;
+                });
+                if let Some((step_u, label)) = next_step {
+                    match self.model.set_segment_step(p, step_u) {
+                        Ok(()) => {
+                            let current_id = self.selected_segment().unwrap_or(id);
+                            self.error = false;
+                            self.message = match lang {
+                                Lang::Zh => format!("已将段 S{} 带速设为 {label}", current_id.0),
+                                Lang::En => {
+                                    format!("Set segment S{} speed to {label}", current_id.0)
+                                }
+                            };
+                        }
+                        Err(error) => {
+                            self.error = true;
+                            self.message = error;
+                        }
                     }
                 }
             }
-        }
+            if let Some(cur_id) = self.selected_segment() {
+                let o = self.model.sim.object(cur_id).unwrap();
+                let cfg = self.model.sim.config();
+                ui.add_space(4.0);
+                egui::Grid::new("seg_meta_grid")
+                    .num_columns(2)
+                    .spacing([12.0, 2.0])
+                    .show(ui, |ui| {
+                        ui.label(
+                            egui::RichText::new(tr(lang, "端口", "Ports"))
+                                .color(MUTED)
+                                .size(11.5),
+                        );
+                        ui.monospace(match lang {
+                            Lang::Zh => {
+                                format!(
+                                    "{} 入 / {} 出  ·  {} 件",
+                                    o.input_count(),
+                                    o.output_count(),
+                                    o.queue.len()
+                                )
+                            }
+                            Lang::En => {
+                                format!(
+                                    "{} in / {} out · {} items",
+                                    o.input_count(),
+                                    o.output_count(),
+                                    o.queue.len()
+                                )
+                            }
+                        });
+                        ui.end_row();
+                        ui.label(
+                            egui::RichText::new(tr(lang, "步进", "Step"))
+                                .color(MUTED)
+                                .size(11.5),
+                        );
+                        ui.monospace(format!(
+                            "{:.2}x ({} u/f)",
+                            o.step_units() as f64 / cfg.step.max(1) as f64,
+                            o.step_units()
+                        ));
+                        ui.end_row();
+                        ui.label(
+                            egui::RichText::new(tr(lang, "入口空余", "Inlet Space"))
+                                .color(MUTED)
+                                .size(11.5),
+                        );
+                        ui.monospace(format!("{:.4} m", o.entrance_space()));
+                        ui.end_row();
+                    });
+            }
+        });
+
         let Some(id) = self.selected_segment() else {
             return;
         };
-        let o = self.model.sim.object(id).unwrap();
-        ui.label(
-            egui::RichText::new(match lang {
-                Lang::Zh => format!(
-                    "{} 入 / {} 出   ·   {} 件   ·   {:.2}x ({} 单位/帧)",
-                    o.input_count(),
-                    o.output_count(),
-                    o.queue.len(),
-                    o.step_units() as f64 / cfg.step.max(1) as f64,
-                    o.step_units()
-                ),
-                Lang::En => format!(
-                    "{} in / {} out · {} items · {:.2}x ({} u/f)",
-                    o.input_count(),
-                    o.output_count(),
-                    o.queue.len(),
-                    o.step_units() as f64 / cfg.step.max(1) as f64,
-                    o.step_units()
-                ),
-            })
-            .color(MUTED),
-        );
-        ui.label(
-            egui::RichText::new(match lang {
-                Lang::Zh => format!("入口空余 {:.4} m", o.entrance_space()),
-                Lang::En => format!("Inlet space {:.4} m", o.entrance_space()),
-            })
-            .color(MUTED)
-            .size(12.0),
-        );
-        ui.add_space(6.0);
-        self.flow_window_controls(ui);
-        let seg_flow = self.model.segment_flow(id, self.flow_window_frames);
-        ui.label(
-            egui::RichText::new(match lang {
-                Lang::Zh => format!(
-                    "段流量：入 {:.2} · 出 {:.2} 件/s",
-                    seg_flow.entered_per_sec, seg_flow.exited_per_sec
-                ),
-                Lang::En => format!(
-                    "Seg flow: in {:.2} · out {:.2}/s",
-                    seg_flow.entered_per_sec, seg_flow.exited_per_sec
-                ),
-            })
-            .color(Color32::from_rgb(218, 232, 232))
-            .size(12.0),
-        );
-        if seg_flow.capacity_per_sec > 0.0 {
-            let load = (seg_flow.exited_per_sec / seg_flow.capacity_per_sec) * 100.0;
+
+        // Card 2: Merge priority or Split routing (only when applicable)
+        if is_merge {
+            ui.add_space(8.0);
+            card(ui, |ui| {
+                let o = self.model.sim.object(id).unwrap();
+                let mut levels: Vec<_> = (0..o.input_count())
+                    .map(|slot| o.merge_priorities().get(slot).copied().unwrap_or(0))
+                    .collect();
+                ui.strong(tr(lang, "合并入口优先等级", "Merge Input Priorities"));
+                ui.label(
+                    egui::RichText::new(tr(
+                        lang,
+                        "数值越大越优先；同级轮流，空入口跳过",
+                        "Higher value = higher priority; ties rotate, idle skipped",
+                    ))
+                    .size(11.0)
+                    .color(MUTED),
+                );
+                ui.add_space(2.0);
+                let mut changed = false;
+                for (slot, level) in levels.iter_mut().enumerate() {
+                    ui.horizontal(|ui| {
+                        let side = self.model.cells[&p].inputs[slot].unwrap();
+                        ui.label(side_long(lang, side));
+                        let response =
+                            ui.add(egui::DragValue::new(level).range(0..=u32::MAX).speed(1));
+                        self.hits
+                            .insert(format!("merge-priority-{slot}"), response.rect);
+                        changed |= response.changed();
+                    });
+                }
+                if changed {
+                    if let Err(error) = self.model.set_merge_priorities(p, &levels) {
+                        self.message = error;
+                        self.error = true;
+                    } else {
+                        self.message = tr(
+                            lang,
+                            "已调整合并入口优先等级",
+                            "Updated merge input priorities",
+                        )
+                        .into();
+                    }
+                }
+            });
+        }
+        if is_split {
+            ui.add_space(8.0);
+            card(ui, |ui| {
+                let o = self.model.sim.object(id).unwrap();
+                let count = o.output_count();
+                let current = o.split_routing();
+                let mut next_routing = current;
+                let mut changed = false;
+                ui.strong(tr(lang, "分流出口路由", "Split Output Routing"));
+                ui.add_space(2.0);
+                ui.horizontal(|ui| {
+                    if ui
+                        .selectable_label(
+                            matches!(current, SplitRouting::RoundRobin),
+                            tr(lang, "轮询", "RR"),
+                        )
+                        .clicked()
+                    {
+                        next_routing = SplitRouting::RoundRobin;
+                        changed = true;
+                    }
+                    if ui
+                        .selectable_label(
+                            matches!(current, SplitRouting::Priority { .. }),
+                            tr(lang, "优先", "Prio"),
+                        )
+                        .clicked()
+                    {
+                        let mut levels = [0u32; 3];
+                        levels[0] = 1;
+                        next_routing = SplitRouting::Priority { levels };
+                        changed = true;
+                    }
+                    if ui
+                        .selectable_label(
+                            matches!(current, SplitRouting::Filter { .. }),
+                            tr(lang, "过滤", "Filter"),
+                        )
+                        .clicked()
+                    {
+                        next_routing = SplitRouting::Filter {
+                            filters: [SlotFilter::Any; 3],
+                            strict: true,
+                        };
+                        changed = true;
+                    }
+                    if ui
+                        .selectable_label(
+                            matches!(current, SplitRouting::Ratio { .. }),
+                            tr(lang, "比例", "Ratio"),
+                        )
+                        .clicked()
+                    {
+                        let mut weights = [0u32; 3];
+                        for w in weights.iter_mut().take(count) {
+                            *w = 1;
+                        }
+                        next_routing = SplitRouting::Ratio {
+                            weights,
+                            mode: RatioMode::WorkConserving,
+                        };
+                        changed = true;
+                    }
+                });
+                match &mut next_routing {
+                    SplitRouting::RoundRobin => {}
+                    SplitRouting::Priority { levels } => {
+                        ui.label(
+                            egui::RichText::new(tr(
+                                lang,
+                                "数值越大越优先；堵塞时自动溢出至低优先级",
+                                "Higher value = higher priority; overflows when backed up",
+                            ))
+                            .size(11.0)
+                            .color(MUTED),
+                        );
+                        for (slot, level) in levels.iter_mut().enumerate().take(count) {
+                            ui.horizontal(|ui| {
+                                ui.label(side_long(
+                                    lang,
+                                    self.model.cells[&p].outputs[slot].unwrap(),
+                                ));
+                                changed |= ui
+                                    .add(egui::DragValue::new(level).range(0..=u32::MAX).speed(1))
+                                    .changed();
+                            });
+                        }
+                    }
+                    SplitRouting::Filter { filters, strict } => {
+                        changed |= ui
+                            .checkbox(
+                                strict,
+                                tr(
+                                    lang,
+                                    "严格等待（匹配件不溢出到通配口）",
+                                    "Strict (matched tags never overflow to Any)",
+                                ),
+                            )
+                            .changed();
+                        for (slot, filter) in filters.iter_mut().enumerate().take(count) {
+                            ui.horizontal(|ui| {
+                                ui.label(side_long(
+                                    lang,
+                                    self.model.cells[&p].outputs[slot].unwrap(),
+                                ));
+                                if ui
+                                    .selectable_label(
+                                        *filter == SlotFilter::Any,
+                                        tr(lang, "通配", "Any"),
+                                    )
+                                    .clicked()
+                                {
+                                    *filter = SlotFilter::Any;
+                                    changed = true;
+                                }
+                                for (tid, label, color) in TAG_PALETTE {
+                                    let target = SlotFilter::Only(ItemTag(tid));
+                                    if ui
+                                        .selectable_label(
+                                            *filter == target,
+                                            egui::RichText::new(label).color(color),
+                                        )
+                                        .clicked()
+                                    {
+                                        *filter = target;
+                                        changed = true;
+                                    }
+                                }
+                            });
+                        }
+                    }
+                    SplitRouting::Ratio { weights, mode } => {
+                        let mut is_strict = *mode == RatioMode::Strict;
+                        if ui
+                            .checkbox(
+                                &mut is_strict,
+                                tr(
+                                    lang,
+                                    "严格配比（单口堵则反压等待）",
+                                    "Strict ratio (backpressure on blocked outlet)",
+                                ),
+                            )
+                            .changed()
+                        {
+                            *mode = if is_strict {
+                                RatioMode::Strict
+                            } else {
+                                RatioMode::WorkConserving
+                            };
+                            changed = true;
+                        }
+                        for (slot, w) in weights.iter_mut().enumerate().take(count) {
+                            ui.horizontal(|ui| {
+                                ui.label(side_long(
+                                    lang,
+                                    self.model.cells[&p].outputs[slot].unwrap(),
+                                ));
+                                changed |= ui.add(egui::DragValue::new(w).range(0..=100)).changed();
+                            });
+                        }
+                    }
+                }
+                if changed {
+                    match self.model.set_split_routing(p, next_routing) {
+                        Ok(()) => {
+                            self.error = false;
+                            self.message =
+                                tr(lang, "已更新分流出口路由", "Updated split output routing")
+                                    .into();
+                        }
+                        Err(error) => {
+                            self.error = true;
+                            self.message = error;
+                        }
+                    }
+                }
+            });
+        }
+
+        // Card 3: Real-time Flow & Cross-section Probe
+        ui.add_space(8.0);
+        card(ui, |ui| {
+            ui.strong(
+                egui::RichText::new(tr(lang, "实时流量", "Live Flow"))
+                    .size(12.5)
+                    .color(Color32::from_rgb(218, 232, 232)),
+            );
+            ui.add_space(4.0);
+            self.flow_window_controls(ui);
+            ui.add_space(4.0);
+            let seg_flow = self.model.segment_flow(id, self.flow_window_frames);
             ui.label(
                 egui::RichText::new(match lang {
                     Lang::Zh => format!(
-                        "理论满载 {:.2} 件/s · 出口负载 {:.1}%（{} 帧）",
-                        seg_flow.capacity_per_sec, load, seg_flow.window_frames
+                        "入 {:>5.2} · 出 {:>5.2} 件/s",
+                        seg_flow.entered_per_sec, seg_flow.exited_per_sec
                     ),
                     Lang::En => format!(
-                        "Cap {:.2}/s · out load {:.1}% ({}f)",
-                        seg_flow.capacity_per_sec, load, seg_flow.window_frames
+                        "In {:>5.2} · Out {:>5.2}/s",
+                        seg_flow.entered_per_sec, seg_flow.exited_per_sec
                     ),
                 })
-                .color(MUTED)
-                .size(11.0),
+                .monospace()
+                .color(Color32::from_rgb(218, 232, 232))
+                .size(12.0),
             );
-        } else {
-            ui.label(
-                egui::RichText::new(match lang {
-                    Lang::Zh => format!("理论满载 0.00 件/s（{} 帧）", seg_flow.window_frames),
-                    Lang::En => format!("Cap 0.00/s ({}f)", seg_flow.window_frames),
-                })
-                .color(MUTED)
-                .size(11.0),
-            );
-        }
-        self.probe_flow_panel(ui);
+            if seg_flow.capacity_per_sec > 0.0 {
+                let load = (seg_flow.exited_per_sec / seg_flow.capacity_per_sec) * 100.0;
+                ui.add(
+                    egui::ProgressBar::new((load / 100.0).clamp(0.0, 1.0) as f32)
+                        .desired_height(4.0)
+                        .fill(TEAL),
+                );
+                ui.label(
+                    egui::RichText::new(match lang {
+                        Lang::Zh => format!(
+                            "满载 {:>5.2} 件/s · 负载 {:>5.1}% ({}f)",
+                            seg_flow.capacity_per_sec, load, seg_flow.window_frames
+                        ),
+                        Lang::En => format!(
+                            "Cap {:>5.2}/s · {:>5.1}% load ({}f)",
+                            seg_flow.capacity_per_sec, load, seg_flow.window_frames
+                        ),
+                    })
+                    .monospace()
+                    .color(MUTED)
+                    .size(11.0),
+                );
+            } else {
+                ui.label(
+                    egui::RichText::new(match lang {
+                        Lang::Zh => format!("满载  0.00 件/s ({}f)", seg_flow.window_frames),
+                        Lang::En => format!("Cap  0.00/s ({}f)", seg_flow.window_frames),
+                    })
+                    .monospace()
+                    .color(MUTED)
+                    .size(11.0),
+                );
+            }
+            if self.model.flow_probe().is_some() {
+                ui.add_space(4.0);
+                ui.separator();
+                ui.add_space(2.0);
+                self.probe_flow_panel(ui);
+            }
+        });
+
+        // Card 4: Item Queue Table
         let o = self.model.sim.object(id).unwrap();
-        ui.add_space(6.0);
-        ui.label(
-            egui::RichText::new(tr(
-                lang,
-                "d_0 到出口；其余 d_i 为前件间距",
-                "d_0 to outlet; remaining d_i are gaps to predecessor",
-            ))
-            .size(11.0)
-            .color(MUTED),
-        );
-        if o.queue.is_empty() {
-            ui.label(tr(lang, "队列为空", "Queue empty"));
-            return;
-        }
-        let cfg = self.model.sim.config();
-        let rows: Vec<_> = (0..o.queue.len())
-            .map(|i| {
-                let (item, d) = o.queue.at(i).unwrap();
-                let tag = self.model.sim.item_tag(item).unwrap_or_default();
-                (item, d, tag)
-            })
-            .collect();
+        ui.add_space(8.0);
         let mut extract_requested = None;
-        egui::ScrollArea::vertical()
-            .id_salt("queue")
-            .max_height(235.0)
-            .show(ui, |ui| {
-                egui::Grid::new("queue_values")
-                    .num_columns(4)
-                    .striped(true)
-                    .spacing([10.0, 4.0])
-                    .show(ui, |ui| {
-                        ui.label(tr(lang, "序", "#"));
-                        ui.label(tr(lang, "物品", "Item"));
-                        ui.label("d_i (m)");
-                        ui.label(tr(lang, "操作", "Act"));
-                        ui.end_row();
-                        for (i, (item, d, tag)) in rows.iter().enumerate() {
-                            ui.monospace(i.to_string());
-                            let label = if tag.0 == 0 {
-                                format!("#{}", item.0)
-                            } else {
-                                format!("#{} T{}", item.0, tag.0)
-                            };
-                            ui.label(
-                                egui::RichText::new(label)
-                                    .monospace()
-                                    .color(tag_color(*tag)),
-                            );
-                            let meters = cfg.units_to_meters((*d).max(0) as u64);
-                            ui.monospace(format!("{meters:.4}"))
-                                .on_hover_text(match lang {
-                                    Lang::Zh => {
-                                        format!("{d} 单位（1 格 = {} 单位）", cfg.units_per_meter)
-                                    }
-                                    Lang::En => {
-                                        format!("{d} units (1 m = {} units)", cfg.units_per_meter)
-                                    }
-                                });
-                            if ui.small_button(tr(lang, "摘", "Pop")).clicked() {
-                                extract_requested = Some(*item);
-                            }
-                            ui.end_row();
-                        }
-                    });
+        card(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.strong(
+                    egui::RichText::new(tr(lang, "物品队列", "Item Queue"))
+                        .size(12.5)
+                        .color(Color32::from_rgb(218, 232, 232)),
+                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.monospace(
+                        egui::RichText::new(format!("{}", o.queue.len()))
+                            .color(MUTED)
+                            .size(11.5),
+                    );
+                });
             });
+            ui.label(
+                egui::RichText::new(tr(
+                    lang,
+                    "d_0 到出口；其余 d_i 为前件间距",
+                    "d_0 to outlet; d_i = gap to predecessor",
+                ))
+                .size(10.5)
+                .color(MUTED),
+            );
+            ui.add_space(4.0);
+            if o.queue.is_empty() {
+                ui.label(
+                    egui::RichText::new(tr(lang, "队列为空", "Queue empty"))
+                        .color(MUTED)
+                        .size(12.0),
+                );
+                return;
+            }
+            let cfg = self.model.sim.config();
+            let rows: Vec<_> = (0..o.queue.len())
+                .map(|i| {
+                    let (item, d) = o.queue.at(i).unwrap();
+                    let tag = self.model.sim.item_tag(item).unwrap_or_default();
+                    (item, d, tag)
+                })
+                .collect();
+            egui::ScrollArea::vertical()
+                .id_salt("queue")
+                .max_height(240.0)
+                .show(ui, |ui| {
+                    egui::Grid::new("queue_values")
+                        .num_columns(4)
+                        .striped(true)
+                        .spacing([10.0, 4.0])
+                        .show(ui, |ui| {
+                            ui.label(tr(lang, "序", "#"));
+                            ui.label(tr(lang, "物品", "Item"));
+                            ui.label("d_i (m)");
+                            ui.label(tr(lang, "操作", "Act"));
+                            ui.end_row();
+                            for (i, (item, d, tag)) in rows.iter().enumerate() {
+                                ui.monospace(i.to_string());
+                                let label = if tag.0 == 0 {
+                                    format!("#{}", item.0)
+                                } else {
+                                    format!("#{} T{}", item.0, tag.0)
+                                };
+                                ui.label(
+                                    egui::RichText::new(label)
+                                        .monospace()
+                                        .color(tag_color(*tag)),
+                                );
+                                let meters = cfg.units_to_meters((*d).max(0) as u64);
+                                ui.monospace(format!("{meters:.4}"))
+                                    .on_hover_text(match lang {
+                                        Lang::Zh => {
+                                            format!(
+                                                "{d} 单位（1 格 = {} 单位）",
+                                                cfg.units_per_meter
+                                            )
+                                        }
+                                        Lang::En => {
+                                            format!(
+                                                "{d} units (1 m = {} units)",
+                                                cfg.units_per_meter
+                                            )
+                                        }
+                                    });
+                                if ui.small_button(tr(lang, "摘", "Pop")).clicked() {
+                                    extract_requested = Some(*item);
+                                }
+                                ui.end_row();
+                            }
+                        });
+                });
+        });
         if let Some(item) = extract_requested {
             match self.model.extract_mid_belt_item(item) {
                 Ok((seg, pos)) => {
@@ -1555,6 +1783,10 @@ impl Viewer {
         // Refit until the first actual input, when the window size settles.
         if self.startup_fit && rect != self.canvas_rect {
             self.fit = true;
+        } else if !self.fit && self.canvas_rect != Rect::NOTHING && rect != self.canvas_rect {
+            // Preserve the world position under the canvas top-left and mouse cursor
+            // when the right inspector opens/closes or the viewport resizes.
+            self.pan += self.canvas_rect.center() - rect.center();
         }
         self.canvas_rect = rect;
         if self.fit {
@@ -2044,50 +2276,44 @@ impl Viewer {
             tr(lang, "已暂停", "Paused")
         };
         painter.text(
-            rect.left_top() + Vec2::new(24.0, 22.0),
+            rect.left_top() + Vec2::new(16.0, 14.0),
             egui::Align2::LEFT_TOP,
-            format!("{}   /   {state}", lang.scene_name(self.scene)),
-            egui::FontId::proportional(17.0),
-            Color32::from_rgb(223, 232, 232),
+            format!("{}  ·  {state}", lang.scene_name(self.scene)),
+            egui::FontId::proportional(14.5),
+            Color32::from_rgb(205, 218, 222),
         );
         let help = match self.tool {
             Tool::Inspect => tr(
                 lang,
-                "选择模式：左键点击任意段或 0.5m 半格臂查看队列并挂截面流量探针   ·   右键清除选择与探针",
-                "Inspect: LMB on any segment or 0.5m half-arm to inspect & attach flow probe   ·   RMB to clear",
+                "左键点选段/半格臂并挂探针 · 右键清除",
+                "LMB select segment/half-arm & probe · RMB clear",
             ),
             Tool::MidBelt => tr(
                 lang,
-                "中段插拔：左键点击带面放入（绿圈可放 / 红圈碰撞）   ·   右键点击物品或带面摘除（橙圈选中）",
-                "Mid-Belt: LMB on belt to insert (green ok / red blocked)   ·   RMB on item or belt to extract",
+                "左键带面放入（绿可放/红碰撞）· 右键摘除",
+                "LMB insert on belt (green/red) · RMB extract",
             ),
             Tool::Belt => tr(
                 lang,
-                "传送带：左键拖拽建造 / 拉出分支   ·   Shift 切换拐弯   ·   右键拖拽方框删除",
-                "Belt: LMB drag to build / branch   ·   Shift flips corner   ·   RMB drag box to erase",
+                "左键拖拽建造/分支 · Shift 拐弯 · 右键框删",
+                "LMB drag build/branch · Shift corner · RMB erase",
             ),
             Tool::Source => tr(
                 lang,
-                "无限源：左键点击或拖拽放置无限源（出口指向吸收，入口接这里供料）   ·   右键拖拽删除",
-                "Source: LMB click/drag to place infinite source (sink/feed)   ·   RMB drag to erase",
+                "左键放置无限源 · 右键框删",
+                "LMB place source · RMB erase",
             ),
         };
-        painter.text(
-            rect.left_bottom() + Vec2::new(24.0, -43.0),
-            egui::Align2::LEFT_BOTTOM,
-            help,
-            egui::FontId::proportional(12.0),
-            MUTED,
+        let nav_hint = tr(
+            lang,
+            "滚轮缩放 · 中键/空格平移 · F 居中 · P 运行 · . 单步",
+            "Scroll zoom · MMB/Space pan · F fit · P run · . step",
         );
         painter.text(
-            rect.left_bottom() + Vec2::new(24.0, -20.0),
+            rect.left_bottom() + Vec2::new(16.0, -14.0),
             egui::Align2::LEFT_BOTTOM,
-            tr(
-                lang,
-                "滚轮缩放   ·   中键 / 空格拖拽平移   ·   F 居中   ·   P 运行   ·   . 单步",
-                "Scroll zoom   ·   MMB / Space drag pan   ·   F fit   ·   P run   ·   . step",
-            ),
-            egui::FontId::proportional(12.0),
+            format!("{help}   |   {nav_hint}"),
+            egui::FontId::proportional(11.5),
             MUTED,
         );
         self.timing_ns[6] = elapsed_ns(drawing);
@@ -2366,17 +2592,51 @@ impl Viewer {
             }
             ctx.request_repaint_after(Duration::from_millis(16));
         }
-        egui::SidePanel::left("controls")
-            .exact_width(270.0)
+        self.hits.clear();
+        egui::TopBottomPanel::top("top_bar")
+            .exact_height(38.0)
+            .frame(
+                egui::Frame::new()
+                    .fill(PANEL_BG)
+                    .stroke(Stroke::new(1.0_f32, PANEL_BORDER))
+                    .inner_margin(egui::Margin::symmetric(12, 5)),
+            )
+            .show(ctx, |ui| self.top_bar(ui));
+        egui::TopBottomPanel::bottom("status_bar")
+            .exact_height(26.0)
+            .frame(
+                egui::Frame::new()
+                    .fill(PANEL_BG)
+                    .stroke(Stroke::new(1.0_f32, PANEL_BORDER))
+                    .inner_margin(egui::Margin::symmetric(12, 4)),
+            )
+            .show(ctx, |ui| self.bottom_bar(ui));
+        egui::SidePanel::left("toolbox")
+            .exact_width(126.0)
             .resizable(false)
             .frame(
                 egui::Frame::new()
-                    .fill(Color32::from_rgb(23, 30, 37))
-                    .inner_margin(18.0),
+                    .fill(PANEL_BG)
+                    .stroke(Stroke::new(1.0_f32, PANEL_BORDER))
+                    .inner_margin(egui::Margin::symmetric(10, 10)),
             )
             .show(ctx, |ui| {
-                egui::ScrollArea::vertical().show(ui, |ui| self.controls(ui));
+                egui::ScrollArea::vertical()
+                    .id_salt("toolbox_scroll")
+                    .show(ui, |ui| self.left_toolbox(ui));
             });
+        if self.selected.is_some() || self.model.flow_probe().is_some() {
+            egui::SidePanel::right("inspector")
+                .exact_width(292.0)
+                .resizable(false)
+                .frame(
+                    egui::Frame::new()
+                        .fill(PANEL_BG)
+                        .stroke(Stroke::new(1.0_f32, PANEL_BORDER))
+                        .inner_margin(egui::Margin::symmetric(12, 10)),
+                )
+                .show(ctx, |ui| self.right_inspector(ui));
+        }
         egui::CentralPanel::default()
             .frame(egui::Frame::NONE)
             .show(ctx, |ui| self.canvas(ui));
