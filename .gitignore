@@ -1,23 +1,19 @@
 /target/
-/.venv-alpha12/
 .DS_Store
 __pycache__/
 *.py[cod]
 
-# Keep large per-frame traces local; version the aggregated results.
-/results/**/*.csv
-/results/**/*.log
-!/results/summary.csv
-/results/grid-ui/
-/results/snapshot-ui/
-/results/centerline-ui/
-/results/merge-priority-ui/
+# Local benchmark outputs and diagnostic snapshots
+/results/
 /diagnostics/
-/.local-tools/
+
+# Godot local build and test cache
 /godot/tests/.godot/
 /godot/tests/addons/
 /godot/tests/override.cfg
 /godot/addons/rust_conveyor/bin/
+
+# Web viewer & VitePress docs build artifacts
 /viewer_web/dist/
 /docs_site/node_modules/
 /docs_site/.vitepress/cache/

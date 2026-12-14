@@ -1,17 +1,11 @@
-pub mod canvas;
 pub mod diagnostics;
 pub mod inspect;
 pub mod model;
 #[cfg(test)]
 mod model_tests;
-#[cfg(not(target_arch = "wasm32"))]
-mod profile;
-#[cfg(not(target_arch = "wasm32"))]
-mod ui_verify;
 #[cfg(test)]
 mod viewer_tests;
 
-use canvas::{CanvasFrame, CanvasPainter};
 use egui::{self, Color32, Pos2, Rect, Stroke, Vec2};
 use model::{Model, SCENES, SCENES_EN, Tile, TilePatch, coord, rectangle, route, vector};
 #[cfg(not(target_arch = "wasm32"))]
@@ -152,8 +146,7 @@ fn card(ui: &mut egui::Ui, add_contents: impl FnOnce(&mut egui::Ui)) {
         });
 }
 
-/// Host-independent control actions. Pointer edits use the same gesture
-/// processor below, so neither host mutates the simulator through its ECS.
+/// Host-independent control actions shared by desktop and web viewers.
 #[derive(Clone, Copy)]
 pub enum ViewerCommand {
     ToggleRun,
@@ -210,23 +203,11 @@ pub struct Viewer {
     origin: Pos2,
     cell_size: f32,
     #[cfg(not(target_arch = "wasm32"))]
-    verification: Option<ui_verify::Verification>,
-    #[cfg(not(target_arch = "wasm32"))]
     snapshot_directory: std::path::PathBuf,
-    #[cfg(not(target_arch = "wasm32"))]
-    last_snapshot: Option<std::path::PathBuf>,
     snapshot_exporter: Option<SnapshotExporter>,
     timing_ns: [u64; 8],
-    native_canvas: bool,
-    canvas_texture: Option<egui::TextureId>,
-    canvas_frame: Option<CanvasFrame>,
     startup_fit: bool,
-    #[cfg(not(target_arch = "wasm32"))]
-    profile: Option<profile::Profile>,
     display_items: Vec<(Pos2, f32, ItemTag)>,
-    display_extract_ns: u64,
-    #[cfg(not(target_arch = "wasm32"))]
-    idle_probe: Option<profile::IdleProbe>,
 }
 impl Viewer {
     pub fn command(&mut self, command: ViewerCommand) {
@@ -295,23 +276,11 @@ impl Viewer {
             origin: Pos2::ZERO,
             cell_size: 44.0,
             #[cfg(not(target_arch = "wasm32"))]
-            verification: None,
-            #[cfg(not(target_arch = "wasm32"))]
             snapshot_directory: diagnostics::default_directory(),
-            #[cfg(not(target_arch = "wasm32"))]
-            last_snapshot: None,
             snapshot_exporter: None,
             timing_ns: [0; 8],
-            native_canvas: false,
-            canvas_texture: None,
-            canvas_frame: None,
             startup_fit: true,
-            #[cfg(not(target_arch = "wasm32"))]
-            profile: None,
             display_items: Vec::new(),
-            display_extract_ns: 0,
-            #[cfg(not(target_arch = "wasm32"))]
-            idle_probe: None,
         }
     }
     pub fn lang(&self) -> Lang {
@@ -495,7 +464,6 @@ impl Viewer {
                     Lang::Zh => format!("已导出{kind}快照：{}", path.display()),
                     Lang::En => format!("Exported {kind}snapshot: {}", path.display()),
                 };
-                self.last_snapshot = Some(path);
                 self.error = false;
             }
             Err(error) => {
@@ -1825,62 +1793,49 @@ impl Viewer {
             scroll,
         ) = input;
         let hovered = hover.is_some_and(|p| rect.contains(p)) && response.contains_pointer();
-        if !self.capture_pending() {
-            if primary || secondary || middle || scroll != 0.0 {
-                self.startup_fit = false;
+        if primary || secondary || middle || scroll != 0.0 {
+            self.startup_fit = false;
+        }
+        if hovered {
+            if middle || (space && primary) {
+                self.panning = true;
             }
-            if hovered {
-                if middle || (space && primary) {
-                    self.panning = true;
-                }
-                if !self.panning && (primary || secondary) {
-                    let hover_pos = hover.unwrap();
-                    let p = self.world_cell(hover_pos);
-                    if self.tool == Tool::Inspect {
-                        let world_pt = self.world_point(hover_pos);
-                        if primary {
-                            if matches!(self.model.world.get(&p), Some(Tile::Source)) {
-                                self.selected = Some(p);
-                                self.selected_arm = None;
-                                self.model.set_flow_probe(None);
-                                self.error = false;
-                                self.message = match self.lang {
-                                    Lang::Zh => format!("已选中无限物品源 ({}, {})", p.x, p.y),
-                                    Lang::En => {
-                                        format!("Selected infinite source ({}, {})", p.x, p.y)
-                                    }
-                                };
-                            } else if let Some((arm, local, _)) = self.model.project_arm(world_pt) {
-                                self.selected = Some(arm.position);
-                                self.selected_arm = Some(arm);
-                                self.model.set_flow_probe(Some((arm, local)));
-                                self.error = false;
-                                let kind = arm_kind(self.lang, arm.incoming);
-                                if let Some(seg) = self.model.segment_of_arm(arm) {
-                                    self.message = match self.lang {
-                                        Lang::Zh => format!(
-                                            "已选中段 S{} @ ({}, {}) {kind} {:.2}m · 已挂截面流量探针",
-                                            seg.0, arm.position.x, arm.position.y, local
-                                        ),
-                                        Lang::En => format!(
-                                            "Selected S{} @ ({}, {}) {kind} {:.2}m · flow probe attached",
-                                            seg.0, arm.position.x, arm.position.y, local
-                                        ),
-                                    };
+            if !self.panning && (primary || secondary) {
+                let hover_pos = hover.unwrap();
+                let p = self.world_cell(hover_pos);
+                if self.tool == Tool::Inspect {
+                    let world_pt = self.world_point(hover_pos);
+                    if primary {
+                        if matches!(self.model.world.get(&p), Some(Tile::Source)) {
+                            self.selected = Some(p);
+                            self.selected_arm = None;
+                            self.model.set_flow_probe(None);
+                            self.error = false;
+                            self.message = match self.lang {
+                                Lang::Zh => format!("已选中无限物品源 ({}, {})", p.x, p.y),
+                                Lang::En => {
+                                    format!("Selected infinite source ({}, {})", p.x, p.y)
                                 }
-                            } else {
-                                self.selected = None;
-                                self.selected_arm = None;
-                                self.model.set_flow_probe(None);
-                                self.error = false;
-                                self.message = tr(
-                                    self.lang,
-                                    "已清除选择与流量探针",
-                                    "Selection and flow probe cleared",
-                                )
-                                .into();
+                            };
+                        } else if let Some((arm, local, _)) = self.model.project_arm(world_pt) {
+                            self.selected = Some(arm.position);
+                            self.selected_arm = Some(arm);
+                            self.model.set_flow_probe(Some((arm, local)));
+                            self.error = false;
+                            let kind = arm_kind(self.lang, arm.incoming);
+                            if let Some(seg) = self.model.segment_of_arm(arm) {
+                                self.message = match self.lang {
+                                    Lang::Zh => format!(
+                                        "已选中段 S{} @ ({}, {}) {kind} {:.2}m · 已挂截面流量探针",
+                                        seg.0, arm.position.x, arm.position.y, local
+                                    ),
+                                    Lang::En => format!(
+                                        "Selected S{} @ ({}, {}) {kind} {:.2}m · flow probe attached",
+                                        seg.0, arm.position.x, arm.position.y, local
+                                    ),
+                                };
                             }
-                        } else if secondary {
+                        } else {
                             self.selected = None;
                             self.selected_arm = None;
                             self.model.set_flow_probe(None);
@@ -1892,149 +1847,152 @@ impl Viewer {
                             )
                             .into();
                         }
-                    } else if self.tool == Tool::MidBelt {
-                        let world_pt = self.world_point(hover_pos);
-                        self.selected = self.model.world.contains_key(&p).then_some(p);
+                    } else if secondary {
+                        self.selected = None;
                         self.selected_arm = None;
-                        if primary {
-                            if let Some((arm, local, _)) = self.model.project_arm(world_pt) {
-                                let tag = self.insert_tag;
-                                match self.model.insert_mid_belt_tagged(arm, local, tag) {
-                                    Ok(item) => {
-                                        self.error = false;
-                                        let kind = arm_kind(self.lang, arm.incoming);
-                                        self.message = match self.lang {
-                                            Lang::Zh => format!(
-                                                "中段放入 #{} [T{}] @ ({}, {}) {kind} {:.3} m",
-                                                item.0, tag.0, p.x, p.y, local
-                                            ),
-                                            Lang::En => format!(
-                                                "Inserted #{} [T{}] @ ({}, {}) {kind} {:.3} m",
-                                                item.0, tag.0, p.x, p.y, local
-                                            ),
-                                        };
-                                    }
-                                    Err(err) => {
-                                        self.error = true;
-                                        self.message = err;
-                                    }
-                                }
-                            } else {
-                                self.error = true;
-                                self.message = tr(
-                                    self.lang,
-                                    "请点击传送带格进行中段放入",
-                                    "Click a belt cell to insert an item",
-                                )
-                                .into();
-                            }
-                        } else if secondary {
-                            if let Some((item, _)) = self.model.nearest_item(world_pt, 0.38) {
-                                match self.model.extract_mid_belt_item(item) {
-                                    Ok((seg, pos)) => {
-                                        self.error = false;
-                                        self.message = match self.lang {
-                                            Lang::Zh => format!(
-                                                "中段摘除 #{}（段 S{} · 位置 {:.4} m）",
-                                                item.0, seg.0, pos
-                                            ),
-                                            Lang::En => format!(
-                                                "Extracted #{} (Seg S{} @ {:.4} m)",
-                                                item.0, seg.0, pos
-                                            ),
-                                        };
-                                    }
-                                    Err(err) => {
-                                        self.error = true;
-                                        self.message = err;
-                                    }
-                                }
-                            } else if let Some((arm, _, _)) = self.model.project_arm(world_pt) {
-                                match self.model.extract_mid_belt_on_arm(arm) {
-                                    Ok(Some((item, seg, pos))) => {
-                                        self.error = false;
-                                        self.message = match self.lang {
-                                            Lang::Zh => format!(
-                                                "中段摘除 #{}（段 S{} · 位置 {:.4} m）",
-                                                item.0, seg.0, pos
-                                            ),
-                                            Lang::En => format!(
-                                                "Extracted #{} (Seg S{} @ {:.4} m)",
-                                                item.0, seg.0, pos
-                                            ),
-                                        };
-                                    }
-                                    Ok(None) => {
-                                        self.error = false;
-                                        self.message = tr(
-                                            self.lang,
-                                            "该传送带臂上没有物品可摘除",
-                                            "No item on this belt arm to extract",
-                                        )
-                                        .into();
-                                    }
-                                    Err(err) => {
-                                        self.error = true;
-                                        self.message = err;
-                                    }
-                                }
-                            } else {
-                                self.error = false;
-                                self.message =
-                                    tr(self.lang, "附近无物品可摘除", "No nearby item to extract")
-                                        .into();
-                            }
-                        }
-                    } else {
-                        self.gesture = Some(Gesture {
-                            start: p,
-                            end: p,
-                            erase: secondary,
-                            vertical_first: false,
-                        });
-                        self.selected = self.model.world.contains_key(&p).then_some(p);
-                        self.selected_arm = None;
+                        self.model.set_flow_probe(None);
+                        self.error = false;
+                        self.message = tr(
+                            self.lang,
+                            "已清除选择与流量探针",
+                            "Selection and flow probe cleared",
+                        )
+                        .into();
                     }
-                }
-                if scroll != 0.0 && self.gesture.is_none() {
-                    let p = hover.unwrap();
-                    let before = (p - self.origin) / self.cell_size;
-                    self.zoom = (self.zoom * (scroll * 0.002).exp()).clamp(0.25, 3.0);
-                    self.cell_size = 44.0 * self.zoom;
-                    self.pan = p - rect.center() + (self.center - before) * self.cell_size;
+                } else if self.tool == Tool::MidBelt {
+                    let world_pt = self.world_point(hover_pos);
+                    self.selected = self.model.world.contains_key(&p).then_some(p);
+                    self.selected_arm = None;
+                    if primary {
+                        if let Some((arm, local, _)) = self.model.project_arm(world_pt) {
+                            let tag = self.insert_tag;
+                            match self.model.insert_mid_belt_tagged(arm, local, tag) {
+                                Ok(item) => {
+                                    self.error = false;
+                                    let kind = arm_kind(self.lang, arm.incoming);
+                                    self.message = match self.lang {
+                                        Lang::Zh => format!(
+                                            "中段放入 #{} [T{}] @ ({}, {}) {kind} {:.3} m",
+                                            item.0, tag.0, p.x, p.y, local
+                                        ),
+                                        Lang::En => format!(
+                                            "Inserted #{} [T{}] @ ({}, {}) {kind} {:.3} m",
+                                            item.0, tag.0, p.x, p.y, local
+                                        ),
+                                    };
+                                }
+                                Err(err) => {
+                                    self.error = true;
+                                    self.message = err;
+                                }
+                            }
+                        } else {
+                            self.error = true;
+                            self.message = tr(
+                                self.lang,
+                                "请点击传送带格进行中段放入",
+                                "Click a belt cell to insert an item",
+                            )
+                            .into();
+                        }
+                    } else if secondary {
+                        if let Some((item, _)) = self.model.nearest_item(world_pt, 0.38) {
+                            match self.model.extract_mid_belt_item(item) {
+                                Ok((seg, pos)) => {
+                                    self.error = false;
+                                    self.message = match self.lang {
+                                        Lang::Zh => format!(
+                                            "中段摘除 #{}（段 S{} · 位置 {:.4} m）",
+                                            item.0, seg.0, pos
+                                        ),
+                                        Lang::En => format!(
+                                            "Extracted #{} (Seg S{} @ {:.4} m)",
+                                            item.0, seg.0, pos
+                                        ),
+                                    };
+                                }
+                                Err(err) => {
+                                    self.error = true;
+                                    self.message = err;
+                                }
+                            }
+                        } else if let Some((arm, _, _)) = self.model.project_arm(world_pt) {
+                            match self.model.extract_mid_belt_on_arm(arm) {
+                                Ok(Some((item, seg, pos))) => {
+                                    self.error = false;
+                                    self.message = match self.lang {
+                                        Lang::Zh => format!(
+                                            "中段摘除 #{}（段 S{} · 位置 {:.4} m）",
+                                            item.0, seg.0, pos
+                                        ),
+                                        Lang::En => format!(
+                                            "Extracted #{} (Seg S{} @ {:.4} m)",
+                                            item.0, seg.0, pos
+                                        ),
+                                    };
+                                }
+                                Ok(None) => {
+                                    self.error = false;
+                                    self.message = tr(
+                                        self.lang,
+                                        "该传送带臂上没有物品可摘除",
+                                        "No item on this belt arm to extract",
+                                    )
+                                    .into();
+                                }
+                                Err(err) => {
+                                    self.error = true;
+                                    self.message = err;
+                                }
+                            }
+                        } else {
+                            self.error = false;
+                            self.message =
+                                tr(self.lang, "附近无物品可摘除", "No nearby item to extract")
+                                    .into();
+                        }
+                    }
+                } else {
+                    self.gesture = Some(Gesture {
+                        start: p,
+                        end: p,
+                        erase: secondary,
+                        vertical_first: false,
+                    });
+                    self.selected = self.model.world.contains_key(&p).then_some(p);
+                    self.selected_arm = None;
                 }
             }
-            if self.panning {
-                self.pan += delta;
-                if !middle_down && !primary_down {
-                    self.panning = false;
-                }
+            if scroll != 0.0 && self.gesture.is_none() {
+                let p = hover.unwrap();
+                let before = (p - self.origin) / self.cell_size;
+                self.zoom = (self.zoom * (scroll * 0.002).exp()).clamp(0.25, 3.0);
+                self.cell_size = 44.0 * self.zoom;
+                self.pan = p - rect.center() + (self.center - before) * self.cell_size;
             }
-            self.origin = rect.center() + self.pan - self.center * self.cell_size;
-            if let Some(p) = hover {
-                let end = self.world_cell(p);
-                if let Some(g) = &mut self.gesture {
-                    g.end = end;
-                    g.vertical_first =
-                        ((g.end.y - g.start.y).abs() > (g.end.x - g.start.x).abs()) ^ shift;
-                }
+        }
+        if self.panning {
+            self.pan += delta;
+            if !middle_down && !primary_down {
+                self.panning = false;
             }
-            if (release || erase_release)
-                && let Some(g) = self.gesture.take()
-            {
-                self.commit_gesture(g);
+        }
+        self.origin = rect.center() + self.pan - self.center * self.cell_size;
+        if let Some(p) = hover {
+            let end = self.world_cell(p);
+            if let Some(g) = &mut self.gesture {
+                g.end = end;
+                g.vertical_first =
+                    ((g.end.y - g.start.y).abs() > (g.end.x - g.start.x).abs()) ^ shift;
             }
+        }
+        if (release || erase_release)
+            && let Some(g) = self.gesture.take()
+        {
+            self.commit_gesture(g);
         }
         let drawing = Instant::now();
-        if let Some(texture) = self.canvas_texture {
-            ui.painter_at(rect).image(
-                texture,
-                rect,
-                Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
-                Color32::WHITE,
-            );
-        }
-        let painter = CanvasPainter::new(ui.painter_at(rect), self.native_canvas);
+        let painter = ui.painter_at(rect);
         painter.rect_filled(rect, 0.0, INK);
         let from = self.world_cell(rect.min);
         let to = self.world_cell(rect.max);
@@ -2119,7 +2077,6 @@ impl Viewer {
                 }
             }
         }
-        let extraction = Instant::now();
         self.display_items.clear();
         for (item, _, _) in self.model.sim.export().unwrap_or_default() {
             let pos = self.screen_point(self.model.sim.grid_point(item).unwrap());
@@ -2127,7 +2084,6 @@ impl Viewer {
             let tag = self.model.sim.item_tag(item).unwrap_or_default();
             self.display_items.push((pos, size, tag));
         }
-        self.display_extract_ns = elapsed_ns(extraction);
         for &(pos, size, tag) in &self.display_items {
             let fill = tag_color(tag);
             let border = Color32::from_rgb(fill.r() / 3, fill.g() / 3, fill.b() / 3);
@@ -2317,13 +2273,12 @@ impl Viewer {
             MUTED,
         );
         self.timing_ns[6] = elapsed_ns(drawing);
-        self.canvas_frame = Some(painter.finish(rect));
         if hovered && let Some(p) = hover {
             let c = self.world_cell(p);
             response.on_hover_text(format!("({}, {})", c.x, c.y));
         }
     }
-    fn paint_belt(&self, painter: &CanvasPainter, cell: Cell) {
+    fn paint_belt(&self, painter: &egui::Painter, cell: Cell) {
         let p = cell.position;
         let center = self.screen_cell(p);
         let default_step = self.model.sim.config().step;
@@ -2395,7 +2350,7 @@ impl Viewer {
             );
         }
     }
-    fn paint_source(&self, painter: &CanvasPainter, p: Coord) {
+    fn paint_source(&self, painter: &egui::Painter, p: Coord) {
         let rect = self.tile_rect(p);
         let purple = Color32::from_rgb(184, 157, 247);
         painter.rect_filled(rect, 6.0, Color32::from_rgb(57, 46, 79));
@@ -2414,7 +2369,7 @@ impl Viewer {
         );
     }
 }
-fn dashed(painter: &CanvasPainter, a: Pos2, b: Pos2, color: Color32) {
+fn dashed(painter: &egui::Painter, a: Pos2, b: Pos2, color: Color32) {
     let length = a.distance(b);
     if length < 0.1 {
         return;
@@ -2430,15 +2385,6 @@ fn dashed(painter: &CanvasPainter, a: Pos2, b: Pos2, color: Color32) {
     }
 }
 impl Viewer {
-    pub fn enable_native_canvas(&mut self, texture: egui::TextureId) {
-        self.native_canvas = true;
-        self.canvas_texture = Some(texture);
-    }
-
-    pub fn take_canvas_frame(&mut self) -> Option<CanvasFrame> {
-        self.canvas_frame.take()
-    }
-
     pub fn simulation_frame(&self) -> u64 {
         self.model.sim.stats().frame
     }
@@ -2452,69 +2398,15 @@ impl Viewer {
         self.timing_ns
     }
 
-    /// Host CPU spans differ by framework; see the paired measurement report.
-    #[cfg(not(target_arch = "wasm32"))]
-    pub fn record_host_timing(
-        &mut self,
-        ctx: &egui::Context,
-        cpu_ns: u64,
-        tessellation_ns: u64,
-        mesh_prepare_ns: u64,
-        vertices: usize,
-    ) {
-        if let Some(mut profile) = self.profile.take() {
-            profile.record(
-                self,
-                ctx,
-                cpu_ns,
-                tessellation_ns,
-                mesh_prepare_ns,
-                vertices,
-            );
-            self.profile = Some(profile);
-        }
-    }
-
-    pub fn capture_pending(&self) -> bool {
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            self.verification.as_ref().is_some_and(|v| v.is_capturing())
-        }
-        #[cfg(target_arch = "wasm32")]
-        {
-            false
-        }
-    }
-
-    #[cfg(not(target_arch = "wasm32"))]
-    pub fn raw_input(&mut self, raw: &mut egui::RawInput) {
-        if let Some(v) = &mut self.verification {
-            v.input(raw);
-        }
-    }
     pub fn update(&mut self, ctx: &egui::Context) {
         let now = Instant::now();
-        #[cfg(not(target_arch = "wasm32"))]
-        let fixed_step = self.verification.is_some() || self.profile.is_some();
-        #[cfg(target_arch = "wasm32")]
-        let fixed_step = false;
-        let seconds = if fixed_step {
-            1.0 / 60.0
-        } else {
-            (now - self.clock).as_secs_f64()
-        };
+        let seconds = (now - self.clock).as_secs_f64();
         self.update_with_time(ctx, seconds);
         self.clock = now;
     }
 
-    /// Both hosts use the same time input and step/keyboard/panel/edit ordering.
     pub fn update_with_time(&mut self, ctx: &egui::Context, seconds: f64) {
         let update = Instant::now();
-        #[cfg(not(target_arch = "wasm32"))]
-        if let Some(mut profile) = self.profile.take() {
-            profile.prepare(self);
-            self.profile = Some(profile);
-        }
         let dropped = ctx.input(|i| i.raw.dropped_files.clone());
         if let Some(file) = dropped.first() {
             let loaded = file
@@ -2539,9 +2431,8 @@ impl Viewer {
             }
         }
         let clock_before_keys = self.clock;
-        let frozen = self.capture_pending();
         self.timing_ns[5] = 0;
-        if !frozen && !ctx.wants_keyboard_input() {
+        if !ctx.wants_keyboard_input() {
             ctx.input(|i| {
                 if i.key_pressed(egui::Key::Num0) {
                     self.command(ViewerCommand::InspectTool);
@@ -2575,7 +2466,7 @@ impl Viewer {
                 }
             });
         }
-        if self.running && !frozen {
+        if self.running {
             let seconds = if self.clock != clock_before_keys {
                 0.0
             } else {
@@ -2640,16 +2531,7 @@ impl Viewer {
         egui::CentralPanel::default()
             .frame(egui::Frame::NONE)
             .show(ctx, |ui| self.canvas(ui));
-        #[cfg(not(target_arch = "wasm32"))]
-        if let Some(mut v) = self.verification.take() {
-            v.after_draw(self, ctx);
-            self.verification = Some(v);
-        }
         self.timing_ns[7] = elapsed_ns(update);
-        #[cfg(not(target_arch = "wasm32"))]
-        if let Some(idle) = &mut self.idle_probe {
-            idle.update(ctx);
-        }
     }
 }
 fn elapsed_ns(start: Instant) -> u64 {
@@ -2769,20 +2651,10 @@ pub fn from_args(args: &[String]) -> Option<Viewer> {
                 .unwrap_or(model::DEFAULT_SCENE)
                 .min(SCENES.len() - 1)
         });
-    let verify = args
-        .windows(2)
-        .find(|a| {
-            matches!(
-                a[0].as_str(),
-                "--verify-ui" | "--verify-loaded" | "--verify-resize"
-            )
-        })
-        .map(|a| a[1].clone());
     let snapshot_directory = args
         .windows(2)
         .find(|a| a[0] == "--snapshot-dir")
         .map(|a| std::path::PathBuf::from(&a[1]))
-        .or_else(|| verify.as_ref().map(std::path::PathBuf::from))
         .unwrap_or_else(diagnostics::default_directory);
     let mut viewer = Viewer::new(scene);
     if let Some(lang) = args
@@ -2817,21 +2689,6 @@ pub fn from_args(args: &[String]) -> Option<Viewer> {
         };
     }
     viewer.snapshot_directory = snapshot_directory;
-    if let Some(path) = verify {
-        viewer.verification = Some(if args.iter().any(|a| a == "--verify-resize") {
-            ui_verify::Verification::resized(path)
-        } else if args.iter().any(|a| a == "--verify-loaded") {
-            ui_verify::Verification::loaded(path)
-        } else {
-            ui_verify::Verification::new(path)
-        });
-    }
-    if let Some(path) = args.windows(2).find(|a| a[0] == "--profile-ui") {
-        viewer.profile = Some(profile::Profile::new(std::path::PathBuf::from(&path[1])));
-    }
-    if let Some(path) = args.windows(2).find(|a| a[0] == "--profile-idle") {
-        viewer.idle_probe = Some(profile::IdleProbe::new(std::path::PathBuf::from(&path[1])));
-    }
     Some(viewer)
 }
 

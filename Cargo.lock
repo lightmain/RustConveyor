@@ -272,7 +272,6 @@ name = "conveyor_viewer_shared"
 version = "0.1.2"
 dependencies = [
  "egui",
- "image",
  "rust_conveyor",
  "serde",
  "serde_json",

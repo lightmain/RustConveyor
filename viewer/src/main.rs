@@ -4,19 +4,8 @@ use eframe::egui;
 struct EframeViewer(Viewer);
 
 impl eframe::App for EframeViewer {
-    fn raw_input_hook(&mut self, _: &egui::Context, raw: &mut egui::RawInput) {
-        self.0.raw_input(raw);
-    }
-
-    fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.0.update(ctx);
-        self.0.record_host_timing(
-            ctx,
-            (frame.info().cpu_usage.unwrap_or(0.0) as f64 * 1e9) as u64,
-            0,
-            0,
-            0,
-        );
     }
 }
 

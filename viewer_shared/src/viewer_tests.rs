@@ -4,31 +4,26 @@ use rust_conveyor::grid_adapter::Fault;
 
 #[test]
 fn shared_gestures_delete_the_rectangle_and_replay_the_same_port_intents() {
-    for native in [false, true] {
-        let mut v = Viewer::new(9);
-        if native {
-            v.enable_native_canvas(egui::TextureId::User(1));
-        }
-        for y in -1..=1 {
-            v.commit_gesture(crate::Gesture {
-                start: coord(-1, y),
-                end: coord(1, y),
-                erase: false,
-                vertical_first: false,
-            });
-            assert!(!v.error);
-        }
-        assert_eq!(v.model.cells.len(), 9);
+    let mut v = Viewer::new(9);
+    for y in -1..=1 {
         v.commit_gesture(crate::Gesture {
-            start: coord(-1, -1),
-            end: coord(1, 1),
-            erase: true,
+            start: coord(-1, y),
+            end: coord(1, y),
+            erase: false,
             vertical_first: false,
         });
-        assert!(v.model.world.is_empty());
-        assert_eq!(rectangle(coord(1, 1), coord(-1, -1)).unwrap().len(), 9);
-        v.diagnostic_snapshot().replay().unwrap();
+        assert!(!v.error);
     }
+    assert_eq!(v.model.cells.len(), 9);
+    v.commit_gesture(crate::Gesture {
+        start: coord(-1, -1),
+        end: coord(1, 1),
+        erase: true,
+        vertical_first: false,
+    });
+    assert!(v.model.world.is_empty());
+    assert_eq!(rectangle(coord(1, 1), coord(-1, -1)).unwrap().len(), 9);
+    v.diagnostic_snapshot().replay().unwrap();
 }
 
 #[test]
@@ -131,47 +126,42 @@ fn original_endpoint_gesture_at_sixteen_four_builds_and_runs_the_open_west_exit(
 }
 
 #[test]
-fn stopped_core_halts_run_and_keeps_original_failure_in_both_drawing_modes() {
-    for native in [false, true] {
-        let ctx = egui::Context::default();
-        configure_context(&ctx);
-        let mut viewer = Viewer::new(6);
-        if native {
-            viewer.enable_native_canvas(egui::TextureId::User(1));
-        }
+fn stopped_core_halts_run_and_keeps_original_failure() {
+    let ctx = egui::Context::default();
+    configure_context(&ctx);
+    let mut viewer = Viewer::new(6);
+    viewer
+        .model
+        .sim
+        .step_centerline(None, Some(Fault::AfterPlan))
+        .unwrap_err();
+    let original = format!("{:?}", viewer.model.sim.failure());
+    viewer.command(ViewerCommand::ToggleRun);
+    let _ = ctx.run(
+        egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(1280.0, 820.0),
+            )),
+            ..Default::default()
+        },
+        |ctx| viewer.update_with_time(ctx, 1.0 / 60.0),
+    );
+    assert!(!viewer.running);
+    assert!(viewer.error);
+    assert_eq!(format!("{:?}", viewer.model.sim.failure()), original);
+    assert!(
         viewer
             .model
-            .sim
-            .step_centerline(None, Some(Fault::AfterPlan))
-            .unwrap_err();
-        let original = format!("{:?}", viewer.model.sim.failure());
-        viewer.command(ViewerCommand::ToggleRun);
-        let _ = ctx.run(
-            egui::RawInput {
-                screen_rect: Some(egui::Rect::from_min_size(
-                    egui::Pos2::ZERO,
-                    egui::vec2(1280.0, 820.0),
-                )),
-                ..Default::default()
-            },
-            |ctx| viewer.update_with_time(ctx, 1.0 / 60.0),
-        );
-        assert!(!viewer.running);
-        assert!(viewer.error);
-        assert_eq!(format!("{:?}", viewer.model.sim.failure()), original);
-        assert!(
-            viewer
-                .model
-                .recorder
-                .as_ref()
-                .unwrap()
-                .failure
-                .as_ref()
-                .unwrap()
-                .view
-                .is_some()
-        );
-    }
+            .recorder
+            .as_ref()
+            .unwrap()
+            .failure
+            .as_ref()
+            .unwrap()
+            .view
+            .is_some()
+    );
 }
 
 #[test]
