@@ -25,7 +25,7 @@ export default defineConfig({
           label: 'On this page',
         },
         nav: [
-          { text: 'Live Demo', link: viewerUrl },
+          { text: 'Live Demo', link: `${viewerUrl}?lang=en` },
         ],
         sidebar: [
           {
@@ -74,7 +74,7 @@ export default defineConfig({
           label: '本页目录',
         },
         nav: [
-          { text: '演示器', link: viewerUrl },
+          { text: '演示器', link: `${viewerUrl}?lang=zh` },
         ],
         sidebar: [
           {

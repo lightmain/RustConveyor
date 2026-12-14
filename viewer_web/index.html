@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>conveyor-belt-engine · 方格世界</title>
+  <title>conveyor-belt-engine · Live Demo</title>
   <link data-trunk rel="rust" data-cargo-profile-release="wasm-release" />
   <style>
     html, body {
@@ -48,10 +48,21 @@
 <body>
   <div id="loading">
     <div class="title">conveyor-belt-engine</div>
-    <div id="loading_text" class="sub">正在加载 WebAssembly 仿真核心…</div>
+    <div id="loading_text" class="sub">Loading WebAssembly simulation core…</div>
   </div>
   <canvas id="conveyor_canvas"></canvas>
   <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const q = (params.get("lang") || "").toLowerCase();
+      const isZh = q.startsWith("zh") || (!q.startsWith("en") && (navigator.language || "").toLowerCase().startsWith("zh"));
+      if (isZh) {
+        document.documentElement.lang = "zh-CN";
+        document.title = "conveyor-belt-engine · 方格世界";
+        const el = document.getElementById("loading_text");
+        if (el) el.textContent = "正在加载 WebAssembly 仿真核心…";
+      }
+    })();
     const canvas = document.getElementById("conveyor_canvas");
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
     canvas.addEventListener("mousedown", (e) => {

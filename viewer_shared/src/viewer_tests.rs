@@ -694,3 +694,36 @@ fn showcase_preset_runs_all_nine_regions_cleanly_and_verifies_key_throughput_and
     // Strict diagnostic replay of the entire showcase preset must succeed.
     v.diagnostic_snapshot().replay().unwrap();
 }
+
+#[test]
+fn bilingual_ui_toggles_cleanly_and_keeps_stable_hit_keys() {
+    assert_eq!(crate::Lang::parse("en"), Some(crate::Lang::En));
+    assert_eq!(crate::Lang::parse("en-US"), Some(crate::Lang::En));
+    assert_eq!(crate::Lang::parse("zh-CN"), Some(crate::Lang::Zh));
+    assert_eq!(crate::Lang::parse("fr"), None);
+    assert_eq!(crate::Lang::Zh.toggle(), crate::Lang::En);
+    assert_eq!(crate::Lang::En.toggle(), crate::Lang::Zh);
+    assert!(crate::Lang::En.docs_url().ends_with("/docs/"));
+    assert!(crate::Lang::Zh.docs_url().ends_with("/docs/zh/"));
+
+    let mut v = Viewer::new(crate::model::DEFAULT_SCENE);
+    v.set_lang(crate::Lang::En);
+    assert_eq!(v.lang(), crate::Lang::En);
+    assert!(v.message.contains("Press P"));
+
+    let ctx = egui::Context::default();
+    configure_context(&ctx);
+    let raw = egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(
+            egui::Pos2::ZERO,
+            egui::vec2(1280.0, 820.0),
+        )),
+        ..Default::default()
+    };
+    let _ = ctx.run(raw, |ctx| v.update_with_time(ctx, 1.0 / 60.0));
+    assert!(v.hits.contains_key("语言"));
+    assert!(v.hits.contains_key("文档"));
+    assert!(v.hits.contains_key("运行"));
+    assert!(v.hits.contains_key("选择"));
+    assert!(v.hits.contains_key("导出诊断快照 · F8"));
+}

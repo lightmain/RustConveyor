@@ -14,11 +14,24 @@ pub const SCENES: [&str; 11] = [
     "8 字环",
     "塞满的环",
     "仅一件空隙的环",
-    "2 → 2 分流汇入",
+    "2 → 2 分流合并",
     "三入一出",
     "一入三出",
     "空白世界",
     "分合综合",
+];
+pub const SCENES_EN: [&str; 11] = [
+    "Long Belt",
+    "Simple Loop",
+    "Fed Loop",
+    "Figure-8 Loop",
+    "Full Loop",
+    "Single-Gap Loop",
+    "2 → 2 Split & Merge",
+    "3-to-1 Merge",
+    "1-to-3 Split",
+    "Empty World",
+    "Junction Showcase",
 ];
 pub const SIDES: [Direction; 4] = [
     Direction::North,
